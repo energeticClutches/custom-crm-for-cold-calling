@@ -63,6 +63,35 @@ Smoke mode is controlled by `AI_LEAD_DESK_SMOKE_TEST=1` (see `electron/main/inde
 - Manual run of the built app with a temp data folder, driven over the Chrome DevTools protocol: window opens on Dashboard; all 9 sidebar pages render; Settings shows app info and the default lists from the database; app menu > About opens the dialog with version and data folder; in the page `require`, `process` and `module` are undefined, `window.api` has only `app` and `settings`, `eval` is blocked by the CSP.
 - `npm run dev` started with a temp data folder: Vite dev server and Electron start, the Dashboard renders from the dev server, database created (schema 0 -> 1).
 
+**2026-12-11, independent test of Phases 1-2 (commit `53d79bb`):**
+
+All runs used temporary data folders. `%APPDATA%\AI Lead Desk` and `%APPDATA%\AI Lead Desk Dev` did not exist before or after.
+
+| Item | Result |
+|---|---|
+| Type check, lint, original 56 tests | PASS |
+| `test:electron`, `pack`, `pack:smoke`, SQLite probe | PASS |
+| Built app: 9 pages, "not available yet" states, unknown route, app menu, About (Close, X, Escape), Enter on sidebar link, no console errors | PASS |
+| Open data folder (clicked; Explorer opened it); failure shows a toast | PASS |
+| Settings load error shows a safe message, details in log | PASS |
+| Runtime security: no Node globals, only `window.api`, eval / inline / remote scripts, remote fetch, image and frame blocked, pop-ups and navigation blocked, notification and location permission denied, web preferences as documented | PASS |
+| IPC: bad payloads and extra arguments rejected, foreign page / sub-frame / missing sender rejected, on all 3 channels | PASS |
+| Fresh database created; settings changes, missing key, damaged value and synthetic records after restart and after a forced kill | PASS |
+| Second instance exits; closing the window ends the process; no horizontal overflow at 1024x680 | PASS |
+| Upgrade of an existing database: safety copy, rollback on failure (tests only; there is no second migration to run in the app) | PASS |
+| Corrupt or newer-version database: file left unchanged, error box shown | PASS (message wording: KI-3) |
+| Unusable data folder | FAIL (KI-4) |
+| History rules with plain DELETE / UPDATE / upsert | PASS |
+| History rules with `INSERT OR REPLACE` | FAIL (KI-1) |
+| `npm run dev` with temp data folder | PASS |
+| UI components, rendered in the running dev app: table sort / empty / loading / row click, form field labels and errors, badges, states, toasts (timing, limit of 5), confirm dialog | PASS |
+| Non-dismissible dialog stays open on Escape | FAIL (KI-2) |
+| Packaged app: starts twice on the same data, no DevTools, fuses as documented, only `win32-x64` SQLite binary, no tests/docs/databases in the archive | PASS |
+| Installer (`npm run dist`) | NOT TESTED (Phase 10) |
+| Web link opening in the system browser (covered with a fake in tests only), choosing values in the native date/time pickers, the renderer error boundary | NOT TESTED |
+
+New tests: `tests/unit/window-security.test.ts`, `tests/integration/ipc-handlers.test.ts`, `tests/integration/restart-upgrade.test.ts`, `tests/integration/history-replace.test.ts`. `npm test` now: 14 files, 75 pass, 3 expected failures (KI-1). Type check and lint pass.
+
 ## Planned coverage (later phases)
 
 **Unit:** input validation, follow-up status, reminder scheduling (month-end, leap year, DST), duplicate detection and normalisation, daily metrics, EOD calculations, template personalisation.

@@ -43,3 +43,5 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - `foundation-builder` finished Phases 1-2, committed as `53d79bb` (not pushed). It reports type check, lint, 56/56 tests and the dev and packaged app checks passing. No C++ Build Tools needed.
 - Open from that run: installer and app icon are left for Phase 10; search, notification bell and quick-add arrive with Phases 3 and 6.
 - Started `phase-tester` on Phases 1-2.
+- `phase-tester` finished Phases 1-2: builder's claims confirmed (typecheck, lint, 56 tests, smoke, pack), app, security, restart and packaged checks pass. Installer not tested (Phase 10).
+- Found 5 bugs, none blocking: KI-1 (medium) `INSERT OR REPLACE` can overwrite call/activity history; KI-2 to KI-5 minor. See `KNOWN_ISSUES.md`. Added tests (75 pass, 3 expected fail); not pushed.
