@@ -1,0 +1,43 @@
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+.claude/settings.local.json
+
+# Lead data: never upload real prospects
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+*.xlsx
+*.xls
+*.csv
+!tests/fixtures/**/*.csv
+!tests/fixtures/**/*.xlsx
+backups/
+exports/
+imports/
+private/
+
+# Dependencies and build output
+node_modules/
+dist/
+dist-electron/
+out/
+release/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+
+# Logs and system files
+*.log
+logs/
+Thumbs.db
+.DS_Store
