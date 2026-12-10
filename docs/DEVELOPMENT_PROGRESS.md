@@ -1,5 +1,25 @@
 # Development Progress
 
+## 2026-12-11 — Phase 5: calls and activity history
+
+**Status:** built and checked by the builder. Not yet independently tested. KI-6 to KI-13 were fixed first (commit "Fix KI-6 to KI-13").
+
+- Log a call from the lead profile, the phone button in the lead list, or the Calls page (which has a lead search). Captures date and time, outcome (from settings), notes, prospect response, interest level, next action and whether a follow-up is needed.
+- Every attempt is a new record. Migration `003_call_logs_permanent` makes the database refuse to change a saved call (deleting was already refused).
+- Saving updates the lead's last-contacted time (never backwards) and writes the timeline entry in the same transaction.
+- Manual records for email, WhatsApp, LinkedIn and notes from the lead profile. Nothing is sent. All but notes count as contact.
+- Calls page: filters by date range, outcome, company, contact and lead status; sorting; pagination; full details of a call.
+- Archived leads cannot have calls or records added; their history stays visible.
+- "Follow-up needed" is stored and shown. Nothing is scheduled from it until Phase 6.
+
+### Checks run
+- `npm run check` (type check, lint, tests): pass, 253/253 tests.
+- `npm run test:electron`, `npm run pack`, `npm run pack:smoke`: pass, schema v3.
+- Built app driven end to end with a temp data folder and synthetic data: pass, no console errors. Details in TESTING.md.
+
+### Next step
+Phase 6 (follow-ups and reminders), then an independent test of the bug fixes and Phases 5-6. Phase 6 should offer to create a follow-up when a call is saved with "Follow-up needed", and set `leads.next_followup_at`.
+
 ## 2026-12-11 — Phases 3 and 4: leads, companies, import and export
 
 **Status:** built and checked by the builder. Not yet independently tested. KI-1 to KI-5 were fixed first (commit "Fix KI-1 to KI-5").

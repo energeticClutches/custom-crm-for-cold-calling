@@ -20,6 +20,7 @@ const STATUS_TONES: Record<string, BadgeTone> = {
   'not contacted': 'neutral',
   contacted: 'info',
   'follow-up required': 'warning',
+  'follow-up needed': 'warning',
   'discussion ongoing': 'info',
   'not reachable': 'warning',
   archived: 'neutral',

@@ -3,7 +3,7 @@ import { ARCHIVE_FILTERS, EXPORT_FORMATS, LEAD_SORT_KEYS, MAX_BULK_IDS, MAX_NOTE
 
 /** Validation shared by the lead and company forms, the importer and the IPC layer. */
 
-const text = (max: number) => z.string().trim().max(max, `Use ${max} characters or fewer`);
+export const text = (max: number) => z.string().trim().max(max, `Use ${max} characters or fewer`);
 
 export function isValidPhone(value: string): boolean {
   const digits = value.replace(/\D/g, '').length;
@@ -23,7 +23,7 @@ export function isCalendarDate(value: string): boolean {
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
-const dateOrEmpty = z.string().refine((v) => v === '' || isCalendarDate(v), 'Enter a valid date');
+export const dateOrEmpty = z.string().refine((v) => v === '' || isCalendarDate(v), 'Enter a valid date');
 
 export const companyDetailShape = {
   website: text(300),
@@ -69,9 +69,9 @@ export const leadInputSchema = z.strictObject({
 });
 export type LeadInput = z.infer<typeof leadInputSchema>;
 
-const id = z.number().int().positive();
-const page = z.number().int().min(1).max(100000);
-const pageSize = z.number().int().min(1).max(100);
+export const id = z.number().int().positive();
+export const page = z.number().int().min(1).max(100000);
+export const pageSize = z.number().int().min(1).max(100);
 
 export const leadFilterSchema = z.strictObject({
   search: z.string().max(200),

@@ -6,15 +6,17 @@
 
 - **A stray development database has the old lead statuses.** On 2026-12-11 a faulty test script started the app without `AI_LEAD_DESK_DATA_DIR`, which created `%APPDATA%\AI Lead Desk Dev`. Its database is empty (no leads or other records) but holds the earlier default status list, and the app never overwrites saved settings. Deleting that folder makes `npm run dev` start fresh with the correct list. It has been left in place. The installed app's folder is not affected.
 
-### To decide in Phase 5
-
-- Call log rows cannot be deleted, but the database does allow `UPDATE` (including `call_outcome`). The specification says call attempts are "never overwritten", so the calls module should either not offer editing or limit it to notes.
-
 ### Planned gaps and limitations
 
-- **CRM modules not built yet.** Dashboard, Calls, Follow-ups, Reminders, Meetings, Templates and Reports show an "is not available yet" message (Phases 5-8). Settings is read-only (editing, including the status and source lists, in Phase 9).
+- **CRM modules not built yet.** Dashboard, Follow-ups, Reminders, Meetings, Templates and Reports show an "is not available yet" message (Phases 6-8). Settings is read-only (editing, including the status and source lists, in Phase 9).
 - **No notification bell yet.** It arrives with reminders (Phase 6).
-- **"Last contacted" and "Next follow-up" are always empty** until calls (Phase 5) and follow-ups (Phase 6) exist.
+- **"Next follow-up" is always empty** until follow-ups exist (Phase 6). A call saved with "Follow-up needed" is marked, but nothing is scheduled from it yet.
+
+### Calls and records
+
+- **A saved call or record cannot be corrected or removed.** This is deliberate (history is never overwritten). To correct a mistake, add a note.
+- **Every call attempt sets "Last contacted"**, including DNP and other unanswered calls. Emails, WhatsApp and LinkedIn records do too; notes do not.
+- **Logging a call does not change the lead's status.** Change it on the lead's profile.
 
 ### Leads, import and export
 

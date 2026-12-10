@@ -78,7 +78,10 @@ export interface CallRecord {
   outcome: string;
   notes: string;
   prospectResponse: string;
+  /** '' when not recorded. */
+  interestLevel: string;
   nextAction: string;
+  followupRequired: boolean;
 }
 
 export interface FollowupRecord {

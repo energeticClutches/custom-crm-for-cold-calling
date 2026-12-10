@@ -94,6 +94,13 @@ export function setLeadStatusValue(db: Db, id: number, status: string): void {
   db.prepare('UPDATE leads SET lead_status = ?, updated_at = ? WHERE id = ?').run(status, nowIso(), id);
 }
 
+/** Moves "last contacted" forward. Recording an older contact later never moves it back. */
+export function markLeadContacted(db: Db, id: number, at: string): void {
+  db.prepare(
+    `UPDATE leads SET last_contacted_at = MAX(COALESCE(last_contacted_at, ''), @at), updated_at = @now WHERE id = @id`,
+  ).run({ id, at, now: nowIso() });
+}
+
 export function findLeadRow(db: Db, id: number): LeadWithCompanyRow | undefined {
   return db.prepare(`${SELECT_WITH_COMPANY} WHERE l.id = ?`).get(id) as LeadWithCompanyRow | undefined;
 }

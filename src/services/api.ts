@@ -61,4 +61,12 @@ export const api = {
     run: (input: Input<'import', 'run'>) => unwrap(window.api.import.run(input)),
     saveReport: (token: string) => unwrap(window.api.import.saveReport({ token })),
   },
+  calls: {
+    list: (input: Input<'calls', 'list'>) => unwrap(window.api.calls.list(input)),
+    create: (input: Input<'calls', 'create'>) => unwrap(window.api.calls.create(input)),
+    filterOptions: () => unwrap(window.api.calls.filterOptions()),
+  },
+  activities: {
+    create: (input: Input<'activities', 'create'>) => unwrap(window.api.activities.create(input)),
+  },
 };

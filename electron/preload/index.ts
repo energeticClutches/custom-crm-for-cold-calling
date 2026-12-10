@@ -40,6 +40,14 @@ const api: AppApi = {
     run: (input) => ipcRenderer.invoke(IPC_CHANNELS.importRun, input),
     saveReport: (input) => ipcRenderer.invoke(IPC_CHANNELS.importSaveReport, input),
   },
+  calls: {
+    list: (input) => ipcRenderer.invoke(IPC_CHANNELS.callsList, input),
+    create: (input) => ipcRenderer.invoke(IPC_CHANNELS.callsCreate, input),
+    filterOptions: () => ipcRenderer.invoke(IPC_CHANNELS.callsFilterOptions),
+  },
+  activities: {
+    create: (input) => ipcRenderer.invoke(IPC_CHANNELS.activitiesCreate, input),
+  },
 };
 
 contextBridge.exposeInMainWorld('api', Object.freeze(api));

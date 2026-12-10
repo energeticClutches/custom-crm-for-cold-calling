@@ -1,7 +1,9 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { Archive, ArchiveRestore, ArrowLeft, Pencil } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowLeft, NotebookPen, Pencil, Phone } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { LeadDetail } from '@shared/types/leads';
+import { LogCallDialog } from '../../components/activities/LogCallDialog';
+import { RecordActivityDialog } from '../../components/activities/RecordActivityDialog';
 import {
   Button,
   Card,
@@ -29,6 +31,7 @@ export function LeadDetailsPage() {
   const toast = useToast();
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [adding, setAdding] = useState<'call' | 'record' | null>(null);
 
   const back = (
     <Link to="/leads" className="inline-flex items-center gap-1.5 text-sm text-slate-600 hover:text-slate-900">
@@ -105,6 +108,20 @@ export function LeadDetailsPage() {
               value={lead.leadStatus}
               onChange={(e) => void changeStatus(e.target.value)}
             />
+            {!archived && (
+              <>
+                <Button icon={<Phone size={15} aria-hidden="true" />} onClick={() => setAdding('call')}>
+                  Log call
+                </Button>
+                <Button
+                  variant="secondary"
+                  icon={<NotebookPen size={15} aria-hidden="true" />}
+                  onClick={() => setAdding('record')}
+                >
+                  Add record
+                </Button>
+              </>
+            )}
             <Button
               variant="secondary"
               icon={<Pencil size={15} aria-hidden="true" />}
@@ -165,6 +182,27 @@ export function LeadDetailsPage() {
 
       <History detail={detail.data} formats={formats} />
 
+      {adding === 'call' && (
+        <LogCallDialog
+          lead={{
+            id: lead.id,
+            contactName: lead.contactName,
+            companyName: company?.name ?? '',
+            mobileNumber: lead.mobileNumber,
+          }}
+          onClose={() => setAdding(null)}
+          onSaved={detail.reload}
+        />
+      )}
+      {adding === 'record' && (
+        <RecordActivityDialog
+          leadId={lead.id}
+          contactName={lead.contactName}
+          onClose={() => setAdding(null)}
+          onSaved={detail.reload}
+        />
+      )}
+
       <ConfirmDialog
         open={confirmArchive}
         title="Archive this lead?"
@@ -205,7 +243,15 @@ function History({ detail, formats }: { detail: LeadDetail; formats: DateFormats
         key: c.id,
         title: c.outcome,
         at: c.at,
-        text: [c.notes, c.prospectResponse, c.nextAction && `Next: ${c.nextAction}`].filter(Boolean).join('\n'),
+        badge: c.followupRequired ? 'Follow-up needed' : undefined,
+        text: [
+          c.notes,
+          c.prospectResponse && `Response: ${c.prospectResponse}`,
+          c.interestLevel && `Interest: ${c.interestLevel}`,
+          c.nextAction && `Next action: ${c.nextAction}`,
+        ]
+          .filter(Boolean)
+          .join('\n'),
       })),
       empty: 'No calls recorded for this lead.',
     },
@@ -238,7 +284,7 @@ function History({ detail, formats }: { detail: LeadDetail; formats: DateFormats
     {
       name: 'Notes',
       entries: detail.activities.filter((a) => a.type === 'Note').map(activity),
-      empty: 'No notes. Use Edit to add some.',
+      empty: 'No notes for this lead.',
       before: detail.lead.notes && (
         <p className="border-b border-slate-100 px-5 py-4 text-sm whitespace-pre-line text-slate-700">{detail.lead.notes}</p>
       ),

@@ -1,3 +1,4 @@
+import type { CallListQuery, LogCallInput, RecordActivityInput } from '../schemas/activity';
 import type { ColumnMapping, ImportRunInput } from '../schemas/import';
 import type {
   CompanyInput,
@@ -7,6 +8,7 @@ import type {
   LeadListQuery,
 } from '../schemas/lead';
 import type { Settings } from '../schemas/settings';
+import type { CallFilterOptions, CallListItem } from './calls';
 import type {
   Company,
   CompanyDetail,
@@ -85,5 +87,15 @@ export interface AppApi {
     analyse(input: { token: string; sheet: number; mapping: ColumnMapping }): Promise<ApiResult<ImportAnalysis>>;
     run(input: ImportRunInput): Promise<ApiResult<ImportResult>>;
     saveReport(input: { token: string }): Promise<ApiResult<ExportResult | null>>;
+  };
+  calls: {
+    list(input: CallListQuery): Promise<ApiResult<Paged<CallListItem>>>;
+    /** Always adds a new record; saved calls cannot be changed. */
+    create(input: LogCallInput): Promise<ApiResult<{ id: number }>>;
+    filterOptions(): Promise<ApiResult<CallFilterOptions>>;
+  };
+  activities: {
+    /** Records an email, WhatsApp, LinkedIn message or note. Sends nothing. */
+    create(input: RecordActivityInput): Promise<ApiResult<null>>;
   };
 }

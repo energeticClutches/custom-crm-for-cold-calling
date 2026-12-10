@@ -13,6 +13,7 @@ import {
 } from '../../shared/constants/app';
 import type { AppInfo } from '../../shared/types/api';
 import { registerAppIpc } from '../ipc/app.ipc';
+import { registerCallsIpc } from '../ipc/calls.ipc';
 import { registerCompaniesIpc } from '../ipc/companies.ipc';
 import { registerImportIpc } from '../ipc/import.ipc';
 import { registerLeadsIpc } from '../ipc/leads.ipc';
@@ -132,6 +133,7 @@ function startApp(): void {
   registerLeadsIpc(registry, database, fileDialogs);
   registerCompaniesIpc(registry, database);
   registerImportIpc(registry, database, fileDialogs);
+  registerCallsIpc(registry, database);
 
   const missing = registry.missingChannels();
   if (missing.length > 0) {

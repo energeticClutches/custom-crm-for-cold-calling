@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { IPC_CHANNELS, type IpcChannel } from '../constants/ipc';
+import { callListQuerySchema, logCallSchema, recordActivitySchema } from './activity';
 import { importAnalyseSchema, importPreviewSchema, importRunSchema, importTokenSchema } from './import';
 import {
   companyInputSchema,
@@ -41,4 +42,8 @@ export const ipcInputSchemas = {
   [IPC_CHANNELS.importAnalyse]: importAnalyseSchema,
   [IPC_CHANNELS.importRun]: importRunSchema,
   [IPC_CHANNELS.importSaveReport]: importTokenSchema,
+  [IPC_CHANNELS.callsList]: callListQuerySchema,
+  [IPC_CHANNELS.callsCreate]: logCallSchema,
+  [IPC_CHANNELS.callsFilterOptions]: noPayload,
+  [IPC_CHANNELS.activitiesCreate]: recordActivitySchema,
 } satisfies Record<IpcChannel, z.ZodType>;

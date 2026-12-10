@@ -1,9 +1,10 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Plus, Upload } from 'lucide-react';
+import { Phone, Plus, Upload } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ARCHIVE_FILTERS, LEAD_SORT_KEYS, PAGE_SIZES, type ExportFormat } from '@shared/constants/lead';
 import { isCalendarDate, type LeadFilter, type LeadListQuery } from '@shared/schemas/lead';
 import type { LeadListItem } from '@shared/types/leads';
+import { LogCallDialog } from '../../components/activities/LogCallDialog';
 import { LeadsTabs } from '../../components/leads/LeadsTabs';
 import {
   Button,
@@ -83,6 +84,7 @@ export function LeadsPage() {
   const [bulkStatus, setBulkStatus] = useState('');
   const [confirmBulk, setConfirmBulk] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [callFor, setCallFor] = useState<LeadListItem | null>(null);
 
   /** Writes changes to the URL. Anything except paging goes back to page 1. */
   const update = useCallback(
@@ -164,7 +166,31 @@ export function LeadsPage() {
     },
     { key: 'companyName', header: 'Company', sortValue: (l) => l.companyName },
     { key: 'designation', header: 'Designation', sortValue: (l) => l.designation },
-    { key: 'mobileNumber', header: 'Phone', sortValue: (l) => l.mobileNumber, className: 'whitespace-nowrap' },
+    {
+      key: 'mobileNumber',
+      header: 'Phone',
+      sortValue: (l) => l.mobileNumber,
+      className: 'whitespace-nowrap',
+      render: (l) => (
+        <span className="flex items-center justify-between gap-2">
+          {l.mobileNumber}
+          {!l.archived && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ml-auto px-2"
+              icon={<Phone size={14} aria-hidden="true" />}
+              aria-label={`Log call for ${l.contactName}`}
+              title="Log call"
+              onClick={(e) => {
+                e.stopPropagation();
+                setCallFor(l);
+              }}
+            />
+          )}
+        </span>
+      ),
+    },
     { key: 'industry', header: 'Industry', sortValue: (l) => l.industry },
     {
       key: 'leadStatus',
@@ -333,6 +359,8 @@ export function LeadsPage() {
           </>
         )}
       </Card>
+
+      {callFor && <LogCallDialog lead={callFor} onClose={() => setCallFor(null)} onSaved={list.reload} />}
 
       <ConfirmDialog
         open={confirmBulk}

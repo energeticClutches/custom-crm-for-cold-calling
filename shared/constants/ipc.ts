@@ -25,6 +25,10 @@ export const IPC_CHANNELS = {
   importAnalyse: 'import:analyse',
   importRun: 'import:run',
   importSaveReport: 'import:save-report',
+  callsList: 'calls:list',
+  callsCreate: 'calls:create',
+  callsFilterOptions: 'calls:filter-options',
+  activitiesCreate: 'activities:create',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];

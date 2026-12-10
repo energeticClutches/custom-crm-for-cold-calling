@@ -4,16 +4,15 @@ Read this first in every new session. Update "Where we are" and add to the log a
 
 ## Where we are (2026-12-11)
 
-**Current step:** `activity-builder` is fixing KI-6 to KI-13, then building Phase 5 (calls). Last independently tested commit: `f7e0bc9`.
+**Current step:** `activity-builder` finished: KI-6 to KI-13 fixed and Phase 5 (calls) built, not yet independently tested. Last independently tested commit: `f7e0bc9`.
 
 **Waiting on the user (not blocking):**
 - May we delete `%APPDATA%\AI Lead Desk Dev`? Do not delete it without a yes.
 - Told them to deactivate the access key that a test run exposed.
 
 **Next:**
-1. Get `activity-builder`'s report. If the session was cut off before it finished, start it again and tell it to continue from the existing files.
-2. Run `reminder-builder` on Phase 6.
-3. Run `phase-tester` on the bug fixes and Phases 5-6.
+1. Run `reminder-builder` on Phase 6.
+2. Run `phase-tester` on the bug fixes and Phases 5-6.
 
 ## Checklist
 
@@ -21,7 +20,7 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - [x] Test Phases 1-2 (`phase-tester`)
 - [x] Phases 3-4: leads and Excel/CSV import (`leads-builder`)
 - [x] Test Phases 3-4
-- [ ] Phase 5: calls (`activity-builder`)
+- [x] Phase 5: calls (`activity-builder`)
 - [ ] Phase 6: follow-ups and reminders (`reminder-builder`)
 - [ ] Test Phases 5-6
 - [ ] Phase 7: meetings and templates (`activity-builder`)
@@ -58,3 +57,4 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - Told the user and sent a phone notification. Added file-protection rules for all agents to `CLAUDE.md`.
 - Started `activity-builder`: fix KI-6 to KI-13, then Phase 5.
 - `activity-builder` part 1 done: KI-6 to KI-13 fixed (220 tests pass; KI-6 and KI-13 checked in the running app, KI-7 in Excel). Next: Phase 5.
+- `activity-builder` part 2 done: Phase 5 (calls and activity history), migration 003 stops saved calls being changed. 253 tests, smoke, packaged smoke and an end-to-end run in the built app pass. Committed, not pushed. Next: Phase 6.

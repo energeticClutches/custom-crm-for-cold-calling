@@ -1,6 +1,6 @@
 # Database Schema
 
-> **Schema version 2.** Migrations: `001_initial_schema` (Phase 2) and `002_company_archive` (Phase 3). The source of truth is [database/migrations](../database/migrations); this file summarises it.
+> **Schema version 3.** Migrations: `001_initial_schema` (Phase 2), `002_company_archive` (Phase 3) and `003_call_logs_permanent` (Phase 5). The source of truth is [database/migrations](../database/migrations); this file summarises it.
 
 ## Conventions
 
@@ -27,7 +27,7 @@
 | Rule | How |
 |---|---|
 | Leads are never hard-deleted | Trigger `trg_leads_no_delete` aborts any `DELETE FROM leads`. Archive with `archived_at` (`database/repositories/leads.repository.ts`: `archiveLead`, `unarchiveLead`). |
-| Every call attempt is a permanent record | Trigger `trg_call_logs_no_delete`. Each attempt is a new row. |
+| Every call attempt is a permanent record | Triggers `trg_call_logs_no_delete` and `trg_call_logs_no_update` (migration 003). Each attempt is a new row; a saved one cannot be changed. |
 | Activity history is append-only | Triggers `trg_activities_no_update` and `trg_activities_no_delete`. |
 | Nothing with history disappears | All child foreign keys use `ON DELETE RESTRICT` (a company with leads cannot be deleted, and so on). |
 | One reminder per follow-up / meeting | Partial unique indexes `ux_reminders_followup`, `ux_reminders_meeting`, so editing or rescheduling updates the same reminder. |
@@ -42,7 +42,7 @@
 `mobile_normalized` (digits only, leading zeros removed, last 10 kept, at least 7) and `email_normalized` (lower case) are for duplicate detection (`shared/utils/normalize.ts`).
 
 ### call_logs
-`id`, `lead_id` -> leads (required), `call_datetime`, `call_outcome` (required), `call_notes`, `prospect_response`, `interest_level`, `next_action`, `followup_required` (0/1), `created_at`, `updated_at`.
+`id`, `lead_id` -> leads (required), `call_datetime`, `call_outcome` (required), `call_notes`, `prospect_response`, `interest_level`, `next_action`, `followup_required` (0/1), `created_at`, `updated_at`. Rows are never updated or deleted, so `updated_at` equals `created_at`. `interest_level` is `High`, `Medium`, `Low`, `None` or null.
 
 ### followups
 `id`, `lead_id` -> leads (required), `followup_type` (required), `title` (required), `description`, `scheduled_at`, `priority` (`Low` / `Medium` / `High`, default `Medium`), `status` (`Pending` / `Completed` / `Cancelled`, default `Pending`), `completed_at`, `created_at`, `updated_at`.

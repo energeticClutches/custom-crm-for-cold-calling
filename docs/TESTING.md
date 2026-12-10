@@ -141,6 +141,22 @@ Every launch used a temporary data folder and synthetic data. `%APPDATA%\AI Lead
 
 New tests: `tests/unit/web-links.test.ts`, `tests/integration/leads-independent.test.ts`. `npm test` now: 22 files, 188 pass, 6 expected failures (KI-7 to KI-12). Type check and lint pass.
 
+## KI-6 to KI-13 and Phase 5
+
+**New tests**
+- `integration/calls.test.ts`: every captured field; each attempt a separate record; the database refusing UPDATE, upsert, REPLACE and DELETE on calls; upgrade of a version 2 database; last-contacted rules; all-or-nothing saving; outcomes from settings; manual records; each filter, local-day boundaries, sorting and pagination.
+- `unit/search-state.test.ts` (KI-6). KI-7 to KI-12 are now ordinary passing tests.
+
+**Results, 2026-12-11 (builder's own checks):**
+- `npm run check`: pass, 253/253 tests.
+- `npm run test:electron` and `npm run pack:smoke`: SMOKE OK, schema v3.
+- Built app over the DevTools protocol, temp data folder, synthetic data, native dialogs replaced in the main process:
+  - KI-6: uneven and steady typing keeps every character (the previous code failed the same run). KI-13: Save and Cancel clickable under an error notification.
+  - Calls: log from the Calls page, lead list and profile; validation; future time refused; Escape and discard; manual records and profile tabs; archived lead; each filter; call details; restart. No console errors.
+- Microsoft Excel (automation, synthetic files): 29 phone and formula values shown as written; app export, re-saved by Excel, imports with all numbers unchanged.
+
+**Not tested:** Phase 5 screens in the packaged exe (smoke test only), `npm run dev`, choosing values in the native date and time pickers, a large call history.
+
 ## Planned coverage (later phases)
 
 **Unit:** follow-up status, reminder scheduling (month-end, leap year, DST), daily metrics, EOD calculations, template personalisation.

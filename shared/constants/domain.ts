@@ -28,6 +28,15 @@ export const ACTIVITY_TYPES = [
 ] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 
+/** Activities the user records by hand. The app never sends anything. */
+export const MANUAL_ACTIVITY_TYPES = ['Email', 'WhatsApp', 'LinkedIn', 'Note'] as const;
+export type ManualActivityType = (typeof MANUAL_ACTIVITY_TYPES)[number];
+
+export const INTEREST_LEVELS = ['High', 'Medium', 'Low', 'None'] as const;
+
+export const CALL_SORT_KEYS = ['at', 'contactName', 'companyName', 'outcome', 'leadStatus'] as const;
+export type CallSortKey = (typeof CALL_SORT_KEYS)[number];
+
 export const EMAIL_TEMPLATE_CATEGORIES = [
   'Introduction',
   'Company profile sharing',

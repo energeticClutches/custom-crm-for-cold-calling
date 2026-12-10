@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { registerAppIpc } from '../../electron/ipc/app.ipc';
+import { registerCallsIpc } from '../../electron/ipc/calls.ipc';
 import { registerCompaniesIpc } from '../../electron/ipc/companies.ipc';
 import type { FileDialogs } from '../../electron/ipc/dialogs';
 import { registerImportIpc } from '../../electron/ipc/import.ipc';
@@ -47,6 +48,7 @@ beforeEach(() => {
   registerLeadsIpc(registry, t.db, dialogs);
   registerCompaniesIpc(registry, t.db);
   registerImportIpc(registry, t.db, dialogs);
+  registerCallsIpc(registry, t.db);
   missing = registry.missingChannels;
 });
 afterEach(() => t.cleanup());
@@ -83,6 +85,7 @@ describe('registered IPC handlers', () => {
         IPC_CHANNELS.leadsFilterOptions,
         IPC_CHANNELS.companiesOptions,
         IPC_CHANNELS.importSelectFile,
+        IPC_CHANNELS.callsFilterOptions,
       ].sort(),
     );
   });
@@ -96,6 +99,36 @@ describe('registered IPC handlers', () => {
       ok: true,
       data: { total: 1 },
     });
+  });
+
+  it('log a call through IPC and list it, with no channel that could change it', async () => {
+    await call(IPC_CHANNELS.leadsCreate, { lead: leadInput(), allowDuplicate: false });
+    const input = {
+      leadId: 1,
+      at: new Date().toISOString(),
+      outcome: 'DNP',
+      notes: '',
+      prospectResponse: '',
+      interestLevel: '',
+      nextAction: '',
+      followupRequired: false,
+    };
+    await expect(call(IPC_CHANNELS.callsCreate, input)).resolves.toEqual({ ok: true, data: { id: 1 } });
+    // An id in the payload is rejected, so an existing record cannot be targeted.
+    await expect(call(IPC_CHANNELS.callsCreate, { ...input, id: 1 })).resolves.toMatchObject({ ok: false });
+    await expect(
+      call(IPC_CHANNELS.callsList, {
+        filter: { from: '', to: '', outcome: '', companyId: null, contact: '', leadStatus: '' },
+        sort: { key: 'at', direction: 'desc' },
+        page: 1,
+        pageSize: 25,
+      }),
+    ).resolves.toMatchObject({ ok: true, data: { total: 1 } });
+    expect(ALL_IPC_CHANNELS.filter((c) => c.startsWith('calls:'))).toEqual([
+      'calls:list',
+      'calls:create',
+      'calls:filter-options',
+    ]);
   });
 
   it('report invalid lead fields by name', async () => {
