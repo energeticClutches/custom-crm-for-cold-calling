@@ -110,6 +110,37 @@ New tests: `tests/unit/window-security.test.ts`, `tests/integration/ipc-handlers
 
 **Not tested:** the real Windows open/save dialogs (replaced in the runs above), import and export clicked through inside the packaged exe, opening exported files in Microsoft Excel, opening web links in a browser.
 
+**2026-12-11, independent test of the KI-1 to KI-5 fixes and Phases 3-4 (commits `e630886`, `c50ab03`, `f7e0bc9`):**
+
+Every launch used a temporary data folder and synthetic data. `%APPDATA%\AI Lead Desk Dev` was not changed; `%APPDATA%\AI Lead Desk` does not exist. Native Windows file dialogs were used for real (driven by window messages), not replaced.
+
+| Item | Result |
+|---|---|
+| Type check, lint, builder's 169 tests; `test:electron`, `pack`, `pack:smoke` | PASS |
+| KI-1 (tests), KI-2 (Escape x4 on a busy dialog), KI-3 and KI-4 (real error boxes), KI-5 (Cancel focused) | PASS |
+| Version 1 database upgraded by the app: safety copy written, data intact | PASS |
+| Empty states; pages of unbuilt modules; Settings | PASS |
+| Lead form: required and invalid input, edit, unsaved-changes prompt, status change, archive and restore, profile tabs, missing lead | PASS |
+| Companies: add, duplicate name refused, search, archive and restore, archive refused while leads are active | PASS (restoring a lead: KI-11) |
+| Duplicates: phone, email, name + company warned; colleague not warned; nothing merged; save as separate lead leaves the first untouched | PASS |
+| Quick add; top bar search by keyboard | PASS |
+| Lead list: combined filters, pagination, selection across pages, bulk update changes exactly the selection, selection cleared on filter change, Back keeps filters, sorting | PASS |
+| Lead list search box while typing | FAIL (KI-6) |
+| Search for accented names in lower case | FAIL (KI-10) |
+| Import, packaged exe, real open dialog: CSV and two-sheet Excel; odd, blank and repeated headings; empty rows; numeric phone cells; Hindi, Chinese and accented text; bad values; every row accounted for | PASS |
+| Empty, headings-only, damaged, unmatched-quote and no-name-column files | PASS |
+| Duplicate choices compared against database snapshots: skip and import-as-new change no existing record; update changes only the intended fields; a different name is never updated | PASS |
+| Import update: notes, confirmation count | FAIL (KI-8, KI-9, KI-12) |
+| Error report saved through the real save dialog | PASS |
+| Export, packaged exe, real save dialog: CSV and Excel, filtered and selected; cancel; overwrite declined; locked file gives a readable message | PASS |
+| Exported files opened in Microsoft Excel: no formula from `=`, `@` or `+SUM` text; non-ASCII correct; `.xlsx` re-saved by Excel imports correctly | PASS |
+| Phone numbers in the CSV export opened in Excel | FAIL (KI-7) |
+| Website and LinkedIn links open in the default browser (local test page received both); `javascript:` and `file:` values stay plain text | PASS |
+| Data identical after restart (packaged and built app) | PASS |
+| Installer (Phase 10), `npm run dev`, 10,000-row timing, native date picker, window sizes other than the default | NOT TESTED |
+
+New tests: `tests/unit/web-links.test.ts`, `tests/integration/leads-independent.test.ts`. `npm test` now: 22 files, 188 pass, 6 expected failures (KI-7 to KI-12). Type check and lint pass.
+
 ## Planned coverage (later phases)
 
 **Unit:** follow-up status, reminder scheduling (month-end, leap year, DST), daily metrics, EOD calculations, template personalisation.

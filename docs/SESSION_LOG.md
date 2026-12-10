@@ -4,10 +4,12 @@ Read this first in every new session. Update "Where we are" and add to the log a
 
 ## Where we are (2026-12-11)
 
-**Current step:** `leads-builder` finished KI-1 to KI-5 and Phases 3-4; committed locally, not pushed. Last independently tested commit: `9ff0615`.
+**Current step:** `phase-tester` finished testing the bug fixes and Phases 3-4. Last independently tested commit: `f7e0bc9`. Open bugs: KI-6 to KI-13.
+
+**Waiting on the user (not blocking):** may we delete `%APPDATA%\AI Lead Desk Dev`? Do not delete it without a yes.
 
 **Next:**
-1. Run `phase-tester` on the bug fixes and Phases 3-4.
+1. Fix KI-6 and KI-7 (medium), then KI-8 to KI-13 (low). See `KNOWN_ISSUES.md`.
 2. Run `activity-builder` on Phase 5. Tell it the database still allows `UPDATE` on `call_logs`, but call attempts must never be overwritten (see `KNOWN_ISSUES.md`).
 
 ## Checklist
@@ -15,7 +17,7 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - [x] Phases 1-2: foundation and database (`foundation-builder`)
 - [x] Test Phases 1-2 (`phase-tester`)
 - [x] Phases 3-4: leads and Excel/CSV import (`leads-builder`)
-- [ ] Test Phases 3-4
+- [x] Test Phases 3-4
 - [ ] Phase 5: calls (`activity-builder`)
 - [ ] Phase 6: follow-ups and reminders (`reminder-builder`)
 - [ ] Test Phases 5-6
@@ -48,3 +50,5 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - Phases 3-4 backend done (migration 002, shared schemas, repositories, services, IPC, import/export): 165 tests pass. Default lead statuses now match the user's list. Next: renderer pages, then check in the running app.
 - Phases 3-4 done: pages, import wizard, top bar search and quick-add. 169 tests, smoke, packaged smoke and an end-to-end run in the built app pass. Found and fixed while testing: typing a company name in lower case renamed the company; some unused company details in imports gave no warning.
 - A faulty test script in the bug-fix part created `%APPDATA%\AI Lead Desk Dev` (empty database, old status list). Left in place; ask the user whether to delete it. See `KNOWN_ISSUES.md`.
+- `phase-tester` finished Phases 3-4: KI-1 to KI-5 fixes, import/export (packaged exe, real dialogs, Excel), duplicates and links pass. Found KI-6 (search box drops typed letters), KI-7 (CSV phone numbers damaged by Excel) and six low ones. 188 tests pass, 6 expected fail; committed, not pushed.
+- Tell the user: early in that test a faulty dialog script opened one of their own files, which looks like it holds an access key. Nothing was saved or sent, but the text appeared in the session output, so they may want to replace that key.
