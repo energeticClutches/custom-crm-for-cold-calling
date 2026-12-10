@@ -6,6 +6,11 @@
 
 - **A stray development database has the old lead statuses.** On 2026-12-11 a faulty test script started the app without `AI_LEAD_DESK_DATA_DIR`, which created `%APPDATA%\AI Lead Desk Dev`. Its database is empty (no leads or other records) but holds the earlier default status list, and the app never overwrites saved settings. Deleting that folder makes `npm run dev` start fresh with the correct list. It has been left in place. The installed app's folder is not affected.
 
+### Found by testing Phases 5-6 (2026-12-11)
+
+- **KI-14 (medium): clicking a reminder notification throws away a half-filled dialog.** Steps: open a lead, click Log call, type notes, then click the Windows notification of a reminder for a different lead. The app opens that lead and the dialog is gone without asking; nothing was saved. Expected: ask "Discard what you have entered?" or keep the dialog. Cause: `ReminderAlerts` navigates on `open-lead` / `open-reminders`, and `FormModal` has no leave guard (the lead and company forms do, and ask correctly). From the code, the follow-up, reminder and record dialogs share this.
+- **KI-15 (low): snoozing a reminder that is not due yet brings it forward.** Steps: on a follow-up set for tomorrow, click Snooze reminder, then 10 minutes. It alerts in 10 minutes; from the code, there is then no alert at tomorrow's time, although the follow-up still shows that time. Expected: offer Snooze only once a reminder is due, or say that the scheduled alert is replaced.
+
 ### Planned gaps and limitations
 
 - **CRM modules not built yet.** Dashboard, Meetings, Templates and Reports show an "is not available yet" message (Phases 7-8). Settings is read-only (editing, including the status and source lists and the notification settings, in Phase 9).

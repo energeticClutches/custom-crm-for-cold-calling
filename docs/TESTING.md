@@ -186,6 +186,34 @@ New tests: `tests/unit/web-links.test.ts`, `tests/integration/leads-independent.
 
 **Not tested:** that the Windows notification was actually visible on screen (only that Electron raised it without error), clicking a real Windows notification, notifications in the packaged exe (smoke test only), sleep and resume of the computer, `npm run dev`.
 
+**2026-12-11, independent test of the KI-6 to KI-13 fixes and Phases 5-6 (commits `ba6e96c`, `f500355`, `49a1a7e` to `8005db3`):**
+
+Every launch used a temporary data folder and synthetic data; no file dialog was opened. In the built app, Windows notifications were intercepted in the main process (recorded, never displayed), so the checks cover what the app asks Windows to show, not what appears on screen.
+
+| Item | Result |
+|---|---|
+| Type check, lint, builder's 283 tests; `test:electron`, `pack`, `pack:smoke` | PASS |
+| KI-6 (uneven typing in the lead search) and KI-13 (form buttons clickable under a notification), built app | PASS |
+| KI-7 to KI-12 | PASS (automated tests only; the earlier expected failures now pass and were not weakened). Excel not reopened |
+| Empty states: Calls, Follow-ups, Reminders, notification centre | PASS |
+| Log a call, follow-up offer, prefilled title; empty, past and over-5-years input refused; future call time refused | PASS |
+| Saved calls unchanged after status change, archive, restore and restarts; database refuses UPDATE, DELETE and REPLACE | PASS |
+| Follow-up and reminder in step through reschedule, edit, snooze, edit while snoozed, reminder off and on, complete from the bell, reschedule and cancel from the Reminders page, cancel and complete the follow-up | PASS |
+| Lead "next follow-up" equals the earliest pending follow-up after every step above; never two reminders for one follow-up | PASS |
+| Real timers: three reminders alerted once each, within 0.1 s; rescheduled, completed, cancelled and switched-off ones stayed silent | PASS |
+| Alert card: dismiss keeps it due, snooze, complete | PASS |
+| Minimised: alert raised; the notification's click handler restores the window and opens the lead | PASS (click event simulated) |
+| Closing the window ends the process; reminders due while closed are missed with original times, with no Windows notification; unchanged after a second restart; dismiss, complete, snooze, reschedule, cancel from Missed | PASS |
+| Notification click while a Log call dialog has unsaved text | FAIL (KI-14) |
+| `reminders:event`: `window.api.events` has only `onReminderEvent`, the page callback gets the payload alone, no `ipcRenderer`, `require` or `process`; no new `ipcMain` listener; junk input to reminder channels refused | PASS |
+| Native date and time field typed from the keyboard; half-typed value refused | PASS |
+| 20,003 calls: Calls page and filter under 0.2 s; profile of a lead with 10,000 calls opens in 2.4 s | PASS |
+| Packaged exe: log a call from the lead list and profile, manual note, validation, call details, restart, missed reminder | PASS |
+| `npm run dev` (`electron-vite dev`) with a temp data folder: pages load, no console errors | PASS |
+| Clicking a real Windows notification, or seeing it on screen; sleep and resume; choosing from the calendar pop-up; installer | NOT TESTED |
+
+New tests: `tests/integration/reminders-independent.test.ts` (6). `npm test` now: 28 files, 289 pass. Type check and lint pass.
+
 ## Planned coverage (later phases)
 
 **Unit:** daily metrics, EOD calculations, template personalisation.

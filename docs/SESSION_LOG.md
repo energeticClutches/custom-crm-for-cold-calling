@@ -4,15 +4,15 @@ Read this first in every new session. Update "Where we are" and add to the log a
 
 ## Where we are (2026-12-11)
 
-**Current step:** `reminder-builder` finished Phase 6 (follow-ups and reminders), not yet independently tested; Phase 5 is not independently tested either. Last independently tested commit: `f7e0bc9`.
+**Current step:** Phases 5-6 independently tested (tested code: `8005db3`). Open bugs: KI-14 (medium), KI-15 (low).
 
 **Waiting on the user (not blocking):**
 - May we delete `%APPDATA%\AI Lead Desk Dev`? Do not delete it without a yes.
 - Told them to deactivate the access key that a test run exposed.
 
 **Next:**
-1. `reminder-builder` is building Phase 6 now (cut off once by the usage limit, then resumed). If the session was cut off before it finished, start it again and tell it to continue from the existing files.
-2. Run `phase-tester` on the KI-6 to KI-13 fixes and Phases 5-6.
+1. Fix KI-14 (and decide on KI-15).
+2. Run `activity-builder` on Phase 7.
 
 ## Checklist
 
@@ -22,7 +22,7 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - [x] Test Phases 3-4
 - [x] Phase 5: calls (`activity-builder`)
 - [x] Phase 6: follow-ups and reminders (`reminder-builder`)
-- [ ] Test Phases 5-6
+- [x] Test Phases 5-6
 - [ ] Phase 7: meetings and templates (`activity-builder`)
 - [ ] Phase 8: dashboard and reports (`reports-builder`)
 - [ ] Test Phases 7-8
@@ -64,3 +64,4 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - `reminder-builder` part 3 done: UI (bell and notification centre, in-app alerts, Follow-ups and Reminders pages, lead profile sections, follow-up offer after a call). Type check, lint, tests pass. Committed. Next: check in the running app.
 - `reminder-builder` part 4: engine now wakes exactly at the next due time (15 s checks as backstop). Built app driven over DevTools with temp data folders: call -> follow-up offer, alert while minimised (one synthetic Windows notification), snooze from alert, missed after close/reopen, complete. check (283 tests), test:electron, pack, pack:smoke pass. Committed.
 - `reminder-builder` finished Phase 6: docs updated (progress, known issues, schema v4, architecture, testing). Scenarios A-H pass. Committed, not pushed.
+- `phase-tester` finished KI-6 to KI-13 and Phases 5-6: reminders (once, missed after real close/reopen, in step with follow-ups), call history, push channel, packaged exe and `npm run dev` pass; 289 tests pass. Found KI-14 (medium: clicking a reminder notification discards an open Log call dialog) and KI-15 (low: snoozing a not-yet-due reminder brings it forward). Committed, not pushed.
