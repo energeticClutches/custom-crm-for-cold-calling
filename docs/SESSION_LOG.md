@@ -1,0 +1,45 @@
+# Session log
+
+Read this first in every new session. Update "Where we are" and add to the log as work happens.
+
+## Where we are (2026-12-11)
+
+**Current step:** `phase-tester` is testing Phases 1-2 (commit `53d79bb`).
+
+**Next:**
+1. Get `phase-tester`'s report. If the session was cut off before it finished, run it again.
+2. Fix any failures with `foundation-builder`.
+3. Run `leads-builder` on Phases 3-4.
+
+## Checklist
+
+- [x] Phases 1-2: foundation and database (`foundation-builder`)
+- [ ] Test Phases 1-2 (`phase-tester`)
+- [ ] Phases 3-4: leads and Excel/CSV import (`leads-builder`)
+- [ ] Test Phases 3-4
+- [ ] Phase 5: calls (`activity-builder`)
+- [ ] Phase 6: follow-ups and reminders (`reminder-builder`)
+- [ ] Test Phases 5-6
+- [ ] Phase 7: meetings and templates (`activity-builder`)
+- [ ] Phase 8: dashboard and reports (`reports-builder`)
+- [ ] Test Phases 7-8
+- [ ] Phases 9-10: settings, backup, installer (`release-builder`)
+- [ ] Test Phases 9-10
+- [ ] Final audit (`qa-auditor`) and guides (`docs-writer`)
+
+## Log (newest at the bottom)
+
+### 2026-12-10
+- Phase 0 done: folder structure and planning documents.
+- User shared the full requirements; they are summarised in `PRODUCT_SPECIFICATION.md`.
+- Created 10 agents in `.claude/agents/`, each with an assigned model.
+- Created the private GitHub repository `energeticClutches/custom-crm-for-cold-calling`. The first commit (`8f24925`) was pushed. User chose to keep it and wants nothing more pushed unless they ask.
+- User approved building the whole app, including react-router, exceljs, papaparse and electron-vite. Ask only about major decisions.
+- Started `foundation-builder` on Phases 1-2.
+- Turned on Remote Control. User wants a phone notification when permission is needed. A test notification was skipped because the computer was in use; user said to leave it.
+
+### 2026-12-11
+- Added this log and `CLAUDE.md` so new sessions can resume.
+- `foundation-builder` finished Phases 1-2, committed as `53d79bb` (not pushed). It reports type check, lint, 56/56 tests and the dev and packaged app checks passing. No C++ Build Tools needed.
+- Open from that run: installer and app icon are left for Phase 10; search, notification bell and quick-add arrive with Phases 3 and 6.
+- Started `phase-tester` on Phases 1-2.
