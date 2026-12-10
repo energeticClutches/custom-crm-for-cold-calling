@@ -25,6 +25,14 @@ import {
 } from './lead';
 import { createMeetingSchema, meetingListQuerySchema, meetingOutcomeSchema, updateMeetingSchema } from './meeting';
 import {
+  activityListQuerySchema,
+  eodDateSchema,
+  eodExportSchema,
+  eodSaveSchema,
+  reportExportSchema,
+  reportRangeSchema,
+} from './report';
+import {
   clipboardTextSchema,
   templateFieldsSchema,
   templateListQuerySchema,
@@ -90,4 +98,11 @@ export const ipcInputSchemas = {
   [IPC_CHANNELS.templatesDuplicate]: templateRefSchema,
   [IPC_CHANNELS.templatesDelete]: templateRefSchema,
   [IPC_CHANNELS.clipboardWriteText]: clipboardTextSchema,
+  [IPC_CHANNELS.dashboardGet]: noPayload,
+  [IPC_CHANNELS.reportsGet]: reportRangeSchema,
+  [IPC_CHANNELS.reportsExport]: reportExportSchema,
+  [IPC_CHANNELS.reportsEodGet]: eodDateSchema,
+  [IPC_CHANNELS.reportsEodSave]: eodSaveSchema,
+  [IPC_CHANNELS.reportsEodExport]: eodExportSchema,
+  [IPC_CHANNELS.activitiesList]: activityListQuerySchema,
 } satisfies Record<IpcChannel, z.ZodType>;

@@ -47,6 +47,8 @@ export const callFilterSchema = z.strictObject({
   companyId: id.nullable(),
   contact: z.string().max(200),
   leadStatus: z.string().max(60),
+  /** Only successful connections (CONNECTED_OUTCOMES). */
+  connected: z.boolean().optional(),
 });
 export type CallFilter = z.infer<typeof callFilterSchema>;
 

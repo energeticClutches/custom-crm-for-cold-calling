@@ -152,6 +152,7 @@ function buildWhere(filter: LeadFilter): { sql: string; params: Record<string, u
     }
     where.push(`(${matches.join(' OR ')})`);
   }
+  if (filter.contacted) where.push('l.last_contacted_at IS NOT NULL');
   if (filter.status) {
     where.push('l.lead_status = @status');
     params['status'] = filter.status;

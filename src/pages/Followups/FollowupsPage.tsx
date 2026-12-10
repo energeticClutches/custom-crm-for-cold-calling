@@ -18,6 +18,7 @@ const VIEW_LABELS: Record<FollowupView, string> = {
   tomorrow: 'Tomorrow',
   upcoming: 'Upcoming',
   overdue: 'Overdue',
+  pending: 'All pending',
   completed: 'Completed',
   all: 'All',
 };
@@ -27,6 +28,7 @@ const VIEW_EMPTY: Record<FollowupView, string> = {
   tomorrow: 'Nothing scheduled for tomorrow',
   upcoming: 'Nothing scheduled after tomorrow',
   overdue: 'Nothing overdue',
+  pending: 'Nothing pending',
   completed: 'No completed follow-ups',
   all: 'No follow-ups yet',
 };

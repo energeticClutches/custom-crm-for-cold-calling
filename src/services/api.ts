@@ -66,7 +66,18 @@ export const api = {
     create: (input: Input<'calls', 'create'>) => unwrap(window.api.calls.create(input)),
     filterOptions: () => unwrap(window.api.calls.filterOptions()),
   },
+  dashboard: {
+    get: () => unwrap(window.api.dashboard.get()),
+  },
+  reports: {
+    get: (input: Input<'reports', 'get'>) => unwrap(window.api.reports.get(input)),
+    export: (input: Input<'reports', 'export'>) => unwrap(window.api.reports.export(input)),
+    eodGet: (date: string) => unwrap(window.api.reports.eodGet({ date })),
+    eodSave: (input: Input<'reports', 'eodSave'>) => unwrap(window.api.reports.eodSave(input)),
+    eodExport: (input: Input<'reports', 'eodExport'>) => unwrap(window.api.reports.eodExport(input)),
+  },
   activities: {
+    list: (input: Input<'activities', 'list'>) => unwrap(window.api.activities.list(input)),
     create: (input: Input<'activities', 'create'>) => unwrap(window.api.activities.create(input)),
   },
   followups: {

@@ -1,4 +1,5 @@
 import type { CallSortKey } from '../../shared/constants/domain';
+import { CONNECTED_OUTCOMES } from '../../shared/constants/reports';
 import type { CallListQuery } from '../../shared/schemas/activity';
 import { escapeLike, foldCase, nowIso, type Db } from '../db';
 
@@ -43,6 +44,7 @@ export interface CallWhere {
   companyId: number | null;
   contact: string;
   leadStatus: string;
+  connected?: boolean | undefined;
 }
 
 const FROM = `
@@ -69,6 +71,10 @@ function buildWhere(filter: CallWhere): { sql: string; params: Record<string, un
 
   if (filter.fromTime) add('k.call_datetime >= @fromTime', 'fromTime', filter.fromTime);
   if (filter.beforeTime) add('k.call_datetime < @beforeTime', 'beforeTime', filter.beforeTime);
+  if (filter.connected) {
+    where.push(`k.call_outcome IN (${CONNECTED_OUTCOMES.map((_, i) => `@connected${i}`).join(', ')})`);
+    CONNECTED_OUTCOMES.forEach((outcome, i) => (params[`connected${i}`] = outcome));
+  }
   if (filter.outcome) add('k.call_outcome = @outcome', 'outcome', filter.outcome);
   if (filter.companyId !== null) add('l.company_id = @companyId', 'companyId', filter.companyId);
   if (filter.leadStatus) add('l.lead_status = @leadStatus', 'leadStatus', filter.leadStatus);

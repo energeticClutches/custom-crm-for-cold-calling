@@ -56,6 +56,13 @@ export const IPC_CHANNELS = {
   templatesDuplicate: 'templates:duplicate',
   templatesDelete: 'templates:delete',
   clipboardWriteText: 'clipboard:write-text',
+  dashboardGet: 'dashboard:get',
+  reportsGet: 'reports:get',
+  reportsExport: 'reports:export',
+  reportsEodGet: 'reports:eod-get',
+  reportsEodSave: 'reports:eod-save',
+  reportsEodExport: 'reports:eod-export',
+  activitiesList: 'activities:list',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];

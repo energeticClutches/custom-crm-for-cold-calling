@@ -35,6 +35,7 @@ const PARAMS: Record<keyof CallFilter, string> = {
   leadStatus: 'status',
   from: 'from',
   to: 'to',
+  connected: 'connected',
 };
 
 function readQuery(params: URLSearchParams): CallListQuery {
@@ -51,6 +52,7 @@ function readQuery(params: URLSearchParams): CallListQuery {
       leadStatus: get('status'),
       from: date('from'),
       to: date('to'),
+      ...(get('connected') === '1' && { connected: true }),
     },
     sort: { key, direction: get('dir') === 'asc' || (get('dir') === '' && key !== 'at') ? 'asc' : 'desc' },
     page: Math.max(1, Math.floor(Number(get('page'))) || 1),
@@ -189,6 +191,14 @@ export function CallsPage() {
           />
           <DateField label="From date" value={filter.from} onChange={(e) => setFilter('from', e.target.value)} />
           <DateField label="To date" value={filter.to} onChange={(e) => setFilter('to', e.target.value)} />
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={filter.connected ?? false}
+              onChange={(e) => setFilter('connected', e.target.checked ? '1' : '')}
+            />
+            Successful connections only
+          </label>
         </div>
         {filtered && (
           <div className="mt-3">

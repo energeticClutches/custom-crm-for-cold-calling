@@ -49,8 +49,11 @@ export const EMAIL_TEMPLATE_CATEGORIES = [
   'General outreach',
 ] as const;
 
-/** Follow-up list views. Today / Tomorrow / Upcoming / Overdue are computed from the scheduled time. */
-export const FOLLOWUP_VIEWS = ['today', 'tomorrow', 'upcoming', 'overdue', 'completed', 'all'] as const;
+/**
+ * Follow-up list views. Today / Tomorrow / Upcoming / Overdue are computed from the scheduled
+ * time; Pending is every follow-up still to be done.
+ */
+export const FOLLOWUP_VIEWS = ['today', 'tomorrow', 'upcoming', 'overdue', 'pending', 'completed', 'all'] as const;
 export type FollowupView = (typeof FOLLOWUP_VIEWS)[number];
 
 /** Reminder lists. The notification centre shows the first four. */

@@ -9,6 +9,7 @@ import type { FileDialogs } from '../../electron/ipc/dialogs';
 import { registerImportIpc } from '../../electron/ipc/import.ipc';
 import { registerLeadsIpc } from '../../electron/ipc/leads.ipc';
 import { registerMeetingsIpc } from '../../electron/ipc/meetings.ipc';
+import { registerReportsIpc } from '../../electron/ipc/reports.ipc';
 import { registerTemplatesIpc } from '../../electron/ipc/templates.ipc';
 import { ipcInputSchemas } from '../../shared/schemas/ipc';
 import { leadInput } from '../helpers/lead-input';
@@ -53,6 +54,7 @@ beforeEach(() => {
   registerMeetingsIpc(registry, t.db);
   registerTemplatesIpc(registry, t.db, () => {});
   registerImportIpc(registry, t.db, dialogs);
+  registerReportsIpc(registry, t.db, dialogs);
   registerCallsIpc(registry, t.db);
   registerFollowupsIpc(registry, t.db);
   missing = registry.missingChannels;
@@ -86,6 +88,7 @@ describe('registered IPC handlers', () => {
     expect(none.sort()).toEqual(
       [
         IPC_CHANNELS.appGetInfo,
+        IPC_CHANNELS.dashboardGet,
         IPC_CHANNELS.appOpenDataFolder,
         IPC_CHANNELS.settingsGetAll,
         IPC_CHANNELS.leadsFilterOptions,

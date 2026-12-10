@@ -37,6 +37,7 @@ const PARAMS: Record<keyof LeadFilter, string> = {
   assignedFrom: 'from',
   assignedTo: 'to',
   show: 'show',
+  contacted: 'contacted',
 };
 
 function readQuery(params: URLSearchParams): LeadListQuery {
@@ -52,6 +53,7 @@ function readQuery(params: URLSearchParams): LeadListQuery {
       assignedFrom: date('from'),
       assignedTo: date('to'),
       show: ARCHIVE_FILTERS.find((s) => s === get('show')) ?? 'active',
+      ...(get('contacted') === '1' && { contacted: true }),
     },
     sort: {
       key: LEAD_SORT_KEYS.find((k) => k === get('sort')) ?? 'createdAt',
@@ -114,6 +116,7 @@ export function LeadsPage() {
     filter.industry !== '' ||
     filter.assignedFrom !== '' ||
     filter.assignedTo !== '' ||
+    filter.contacted === true ||
     filter.show !== 'active';
   const clearFilters = () => update(Object.fromEntries(Object.values(PARAMS).map((p) => [p, ''])));
 
@@ -276,6 +279,14 @@ export function LeadsPage() {
             value={filter.show}
             onChange={(e) => setFilter('show', e.target.value === 'active' ? '' : e.target.value)}
           />
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={filter.contacted ?? false}
+              onChange={(e) => setFilter('contacted', e.target.checked ? '1' : '')}
+            />
+            Contacted leads only
+          </label>
         </div>
         {filtered && (
           <div className="mt-3">

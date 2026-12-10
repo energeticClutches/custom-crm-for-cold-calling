@@ -20,6 +20,7 @@ import { registerFollowupsIpc } from '../ipc/followups.ipc';
 import { registerImportIpc } from '../ipc/import.ipc';
 import { registerLeadsIpc } from '../ipc/leads.ipc';
 import { registerMeetingsIpc } from '../ipc/meetings.ipc';
+import { registerReportsIpc } from '../ipc/reports.ipc';
 import { createIpcRegistry } from '../ipc/registry';
 import { registerSettingsIpc } from '../ipc/settings.ipc';
 import { registerTemplatesIpc } from '../ipc/templates.ipc';
@@ -140,6 +141,7 @@ function startApp(): void {
   registerLeadsIpc(registry, database, fileDialogs);
   registerCompaniesIpc(registry, database);
   registerImportIpc(registry, database, fileDialogs);
+  registerReportsIpc(registry, database, fileDialogs);
   registerCallsIpc(registry, database);
   const reminderHooks = {
     // A reminder set for "now" should not wait for the next check.

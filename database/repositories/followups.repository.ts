@@ -1,4 +1,4 @@
-import type { FollowupView } from '../../shared/constants/domain';
+import { FOLLOWUP_VIEWS, type FollowupView } from '../../shared/constants/domain';
 import { dayBoundaries } from '../../shared/utils/schedule';
 import { escapeLike, foldCase, type Db } from '../db';
 
@@ -99,6 +99,8 @@ function viewCondition(view: FollowupView): string | null {
       return `f.status = 'Pending' AND f.scheduled_at >= @dayAfterStart`;
     case 'overdue':
       return `f.status = 'Pending' AND f.scheduled_at < @now`;
+    case 'pending':
+      return `f.status = 'Pending'`;
     case 'completed':
       return `f.status = 'Completed'`;
     case 'all':
@@ -169,8 +171,7 @@ export function countFollowupsByView(
 ): Record<FollowupView, number> {
   const { parts, params } = baseWhere(where, now);
   const sql = parts.length ? ` WHERE ${parts.join(' AND ')}` : '';
-  const views: FollowupView[] = ['today', 'tomorrow', 'upcoming', 'overdue', 'completed', 'all'];
   const sum = (view: FollowupView) =>
     `COALESCE(SUM(CASE WHEN ${viewCondition(view) ?? '1'} THEN 1 ELSE 0 END), 0) AS "${view}"`;
-  return db.prepare(`SELECT ${views.map(sum).join(', ')} ${FROM}${sql}`).get(params) as Record<FollowupView, number>;
+  return db.prepare(`SELECT ${FOLLOWUP_VIEWS.map(sum).join(', ')} ${FROM}${sql}`).get(params) as Record<FollowupView, number>;
 }

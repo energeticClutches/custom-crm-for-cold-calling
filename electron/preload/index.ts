@@ -46,7 +46,18 @@ const api: AppApi = {
     create: (input) => ipcRenderer.invoke(IPC_CHANNELS.callsCreate, input),
     filterOptions: () => ipcRenderer.invoke(IPC_CHANNELS.callsFilterOptions),
   },
+  dashboard: {
+    get: () => ipcRenderer.invoke(IPC_CHANNELS.dashboardGet),
+  },
+  reports: {
+    get: (input) => ipcRenderer.invoke(IPC_CHANNELS.reportsGet, input),
+    export: (input) => ipcRenderer.invoke(IPC_CHANNELS.reportsExport, input),
+    eodGet: (input) => ipcRenderer.invoke(IPC_CHANNELS.reportsEodGet, input),
+    eodSave: (input) => ipcRenderer.invoke(IPC_CHANNELS.reportsEodSave, input),
+    eodExport: (input) => ipcRenderer.invoke(IPC_CHANNELS.reportsEodExport, input),
+  },
   activities: {
+    list: (input) => ipcRenderer.invoke(IPC_CHANNELS.activitiesList, input),
     create: (input) => ipcRenderer.invoke(IPC_CHANNELS.activitiesCreate, input),
   },
   followups: {

@@ -81,6 +81,8 @@ export const leadFilterSchema = z.strictObject({
   assignedFrom: dateOrEmpty,
   assignedTo: dateOrEmpty,
   show: z.enum(ARCHIVE_FILTERS),
+  /** Only leads that have been contacted at least once. */
+  contacted: z.boolean().optional(),
 });
 export type LeadFilter = z.infer<typeof leadFilterSchema>;
 

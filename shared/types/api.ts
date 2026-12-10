@@ -45,6 +45,9 @@ import type {
   StatusUpdateResult,
 } from './leads';
 import type { MeetingCounts, MeetingItem } from './meetings';
+import type { ActivityListQuery, EodExportInput, EodSaveInput, ReportExportInput } from '../schemas/report';
+import type { DayRange } from '../utils/periods';
+import type { Dashboard, EodReport, Interaction, PeriodReport } from './reports';
 import type { Template } from './templates';
 
 export interface AppInfo {
@@ -115,7 +118,20 @@ export interface AppApi {
     create(input: LogCallInput): Promise<ApiResult<{ id: number }>>;
     filterOptions(): Promise<ApiResult<CallFilterOptions>>;
   };
+  dashboard: {
+    get(): Promise<ApiResult<Dashboard>>;
+  };
+  reports: {
+    get(input: DayRange): Promise<ApiResult<PeriodReport>>;
+    /** Asks where to save. Null when cancelled. */
+    export(input: ReportExportInput): Promise<ApiResult<{ filePath: string } | null>>;
+    eodGet(input: { date: string }): Promise<ApiResult<EodReport>>;
+    /** Saves the summary text only; no record is changed. */
+    eodSave(input: EodSaveInput): Promise<ApiResult<null>>;
+    eodExport(input: EodExportInput): Promise<ApiResult<{ filePath: string } | null>>;
+  };
   activities: {
+    list(input: ActivityListQuery): Promise<ApiResult<Paged<Interaction>>>;
     /** Records an email, WhatsApp, LinkedIn message or note. Sends nothing. */
     create(input: RecordActivityInput): Promise<ApiResult<null>>;
   };

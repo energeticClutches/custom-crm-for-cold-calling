@@ -11,7 +11,8 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - Told them to deactivate the access key that a test run exposed.
 
 **Next:**
-1. Run `reports-builder` on Phase 8, then `phase-tester` on Phases 7-8 (and the KI-14, KI-15 fixes).
+1. `reports-builder` is building Phase 8 now. If the session was cut off before it finished, start it again and tell it to continue from the existing files.
+2. Run `phase-tester` on Phases 7-8 (and the KI-14, KI-15 fixes).
 
 **KI-15 decision (ours, minor):** offer Snooze only for reminders that are already due; use Reschedule to change a future one.
 
@@ -70,3 +71,5 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - `activity-builder` part 2 done: Phase 7 backend (meetings and templates services, IPC, clipboard channel, placeholders), no schema change. 317 tests pass. Committed. Next: Meetings and Templates screens.
 - `activity-builder` part 3 done: Meetings page, lead profile meetings section, Templates page (create, edit, duplicate, delete, search, preview, copy). check passes (317 tests). Committed. Next: check in the running app, then docs.
 - `activity-builder` finished Phase 7: built app checked with a temp data folder (clipboard and notifications faked); meetings, templates, KI-14 and KI-15 pass; 317 tests and smoke pass. Docs updated. Committed, not pushed. Next: Phase 8.
+- `reports-builder` started Phase 8 from HEAD `af5e3ed`. Plan: counting rules + dashboard/report/EOD services and IPC (commit), then screens (commit), then app check and docs.
+- `reports-builder` part 1 done: counting rules (`shared/constants/reports.ts`), dashboard/report/EOD services and IPC, card filters on Leads/Calls/Follow-ups; tests on a hand-counted data set pass. Committed. Next: Dashboard and Reports screens.
