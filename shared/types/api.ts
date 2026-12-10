@@ -16,7 +16,9 @@ import type {
   LeadInput,
   LeadListQuery,
 } from '../schemas/lead';
+import type { CreateMeetingInput, MeetingListQuery, MeetingOutcomeInput, UpdateMeetingInput } from '../schemas/meeting';
 import type { Settings } from '../schemas/settings';
+import type { TemplateFields, TemplateListQuery, TemplateRef, UpdateTemplateInput } from '../schemas/template';
 import type { CallFilterOptions, CallListItem } from './calls';
 import type {
   FollowupCounts,
@@ -42,6 +44,8 @@ import type {
   SaveLeadResult,
   StatusUpdateResult,
 } from './leads';
+import type { MeetingCounts, MeetingItem } from './meetings';
+import type { Template } from './templates';
 
 export interface AppInfo {
   name: string;
@@ -139,6 +143,26 @@ export interface AppApi {
     cancel(input: { id: number }): Promise<ApiResult<ReminderItem>>;
     /** Closes the alert only. Never completes anything. */
     dismiss(input: { id: number }): Promise<ApiResult<ReminderItem>>;
+  };
+  meetings: {
+    list(input: MeetingListQuery): Promise<ApiResult<Paged<MeetingItem> & { counts: MeetingCounts }>>;
+    create(input: CreateMeetingInput): Promise<ApiResult<{ id: number }>>;
+    update(input: UpdateMeetingInput): Promise<ApiResult<{ id: number }>>;
+    /** Moves the meeting and its reminder, and marks it Rescheduled. */
+    reschedule(input: RescheduleInput): Promise<ApiResult<{ id: number }>>;
+    /** Records the outcome: Completed, Cancelled or No Show. */
+    finish(input: MeetingOutcomeInput): Promise<ApiResult<{ id: number }>>;
+  };
+  templates: {
+    list(input: TemplateListQuery): Promise<ApiResult<Template[]>>;
+    create(input: TemplateFields): Promise<ApiResult<{ id: number }>>;
+    update(input: UpdateTemplateInput): Promise<ApiResult<{ id: number }>>;
+    duplicate(input: TemplateRef): Promise<ApiResult<{ id: number }>>;
+    delete(input: TemplateRef): Promise<ApiResult<null>>;
+  };
+  clipboard: {
+    /** Copies text for the user to paste wherever they like. */
+    writeText(input: { text: string }): Promise<ApiResult<null>>;
   };
   events: {
     /** Alerts and requests from the main process. Returns a function that stops listening. */

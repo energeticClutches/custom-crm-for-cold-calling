@@ -69,6 +69,23 @@ const api: AppApi = {
     cancel: (input) => ipcRenderer.invoke(IPC_CHANNELS.remindersCancel, input),
     dismiss: (input) => ipcRenderer.invoke(IPC_CHANNELS.remindersDismiss, input),
   },
+  meetings: {
+    list: (input) => ipcRenderer.invoke(IPC_CHANNELS.meetingsList, input),
+    create: (input) => ipcRenderer.invoke(IPC_CHANNELS.meetingsCreate, input),
+    update: (input) => ipcRenderer.invoke(IPC_CHANNELS.meetingsUpdate, input),
+    reschedule: (input) => ipcRenderer.invoke(IPC_CHANNELS.meetingsReschedule, input),
+    finish: (input) => ipcRenderer.invoke(IPC_CHANNELS.meetingsFinish, input),
+  },
+  templates: {
+    list: (input) => ipcRenderer.invoke(IPC_CHANNELS.templatesList, input),
+    create: (input) => ipcRenderer.invoke(IPC_CHANNELS.templatesCreate, input),
+    update: (input) => ipcRenderer.invoke(IPC_CHANNELS.templatesUpdate, input),
+    duplicate: (input) => ipcRenderer.invoke(IPC_CHANNELS.templatesDuplicate, input),
+    delete: (input) => ipcRenderer.invoke(IPC_CHANNELS.templatesDelete, input),
+  },
+  clipboard: {
+    writeText: (input) => ipcRenderer.invoke(IPC_CHANNELS.clipboardWriteText, input),
+  },
   events: {
     onReminderEvent: (listener) => {
       // Only the payload reaches the page; the IPC event (and its sender) never does.

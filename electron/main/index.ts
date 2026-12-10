@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { app, type BrowserWindow, dialog, ipcMain, Notification, shell } from 'electron';
+import { app, type BrowserWindow, clipboard, dialog, ipcMain, Notification, shell } from 'electron';
 import { initializeDatabase, type Db } from '../../database';
 import { getSqliteVersion } from '../../database/db';
 import { getSchemaVersion } from '../../database/migrate';
@@ -19,8 +19,10 @@ import { registerCompaniesIpc } from '../ipc/companies.ipc';
 import { registerFollowupsIpc } from '../ipc/followups.ipc';
 import { registerImportIpc } from '../ipc/import.ipc';
 import { registerLeadsIpc } from '../ipc/leads.ipc';
+import { registerMeetingsIpc } from '../ipc/meetings.ipc';
 import { createIpcRegistry } from '../ipc/registry';
 import { registerSettingsIpc } from '../ipc/settings.ipc';
+import { registerTemplatesIpc } from '../ipc/templates.ipc';
 import { createReminderEngine, type ReminderEngine } from '../services/reminder-engine';
 import { createFileDialogs } from './file-dialogs';
 import { initLogger, log } from './logger';
@@ -139,10 +141,13 @@ function startApp(): void {
   registerCompaniesIpc(registry, database);
   registerImportIpc(registry, database, fileDialogs);
   registerCallsIpc(registry, database);
-  registerFollowupsIpc(registry, database, {
+  const reminderHooks = {
     // A reminder set for "now" should not wait for the next check.
     onRemindersChanged: () => setImmediate(() => reminderEngine?.tick()),
-  });
+  };
+  registerFollowupsIpc(registry, database, reminderHooks);
+  registerMeetingsIpc(registry, database, reminderHooks);
+  registerTemplatesIpc(registry, database, (text) => clipboard.writeText(text));
 
   const missing = registry.missingChannels();
   if (missing.length > 0) {

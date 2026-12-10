@@ -89,6 +89,21 @@ export const api = {
     cancel: (id: number) => unwrap(window.api.reminders.cancel({ id })),
     dismiss: (id: number) => unwrap(window.api.reminders.dismiss({ id })),
   },
+  meetings: {
+    list: (input: Input<'meetings', 'list'>) => unwrap(window.api.meetings.list(input)),
+    create: (input: Input<'meetings', 'create'>) => unwrap(window.api.meetings.create(input)),
+    update: (input: Input<'meetings', 'update'>) => unwrap(window.api.meetings.update(input)),
+    reschedule: (input: Input<'meetings', 'reschedule'>) => unwrap(window.api.meetings.reschedule(input)),
+    finish: (input: Input<'meetings', 'finish'>) => unwrap(window.api.meetings.finish(input)),
+  },
+  templates: {
+    list: (input: Input<'templates', 'list'>) => unwrap(window.api.templates.list(input)),
+    create: (input: Input<'templates', 'create'>) => unwrap(window.api.templates.create(input)),
+    update: (input: Input<'templates', 'update'>) => unwrap(window.api.templates.update(input)),
+    duplicate: (input: Input<'templates', 'duplicate'>) => unwrap(window.api.templates.duplicate(input)),
+    delete: (input: Input<'templates', 'delete'>) => unwrap(window.api.templates.delete(input)),
+  },
+  copyText: (text: string) => unwrap(window.api.clipboard.writeText({ text })),
   /** Not wrapped: a subscription, not a call. */
   onReminderEvent: (listener: Parameters<typeof window.api.events.onReminderEvent>[0]) =>
     window.api.events.onReminderEvent(listener),

@@ -23,6 +23,14 @@ import {
   updateCompanySchema,
   updateLeadSchema,
 } from './lead';
+import { createMeetingSchema, meetingListQuerySchema, meetingOutcomeSchema, updateMeetingSchema } from './meeting';
+import {
+  clipboardTextSchema,
+  templateFieldsSchema,
+  templateListQuerySchema,
+  templateRefSchema,
+  updateTemplateSchema,
+} from './template';
 
 /** Calls that take no input must be sent with no payload at all. */
 export const noPayload = z.undefined();
@@ -71,4 +79,15 @@ export const ipcInputSchemas = {
   [IPC_CHANNELS.remindersComplete]: idSchema,
   [IPC_CHANNELS.remindersCancel]: idSchema,
   [IPC_CHANNELS.remindersDismiss]: idSchema,
+  [IPC_CHANNELS.meetingsList]: meetingListQuerySchema,
+  [IPC_CHANNELS.meetingsCreate]: createMeetingSchema,
+  [IPC_CHANNELS.meetingsUpdate]: updateMeetingSchema,
+  [IPC_CHANNELS.meetingsReschedule]: rescheduleSchema,
+  [IPC_CHANNELS.meetingsFinish]: meetingOutcomeSchema,
+  [IPC_CHANNELS.templatesList]: templateListQuerySchema,
+  [IPC_CHANNELS.templatesCreate]: templateFieldsSchema,
+  [IPC_CHANNELS.templatesUpdate]: updateTemplateSchema,
+  [IPC_CHANNELS.templatesDuplicate]: templateRefSchema,
+  [IPC_CHANNELS.templatesDelete]: templateRefSchema,
+  [IPC_CHANNELS.clipboardWriteText]: clipboardTextSchema,
 } satisfies Record<IpcChannel, z.ZodType>;

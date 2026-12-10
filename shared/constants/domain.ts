@@ -69,3 +69,23 @@ export type QuickSchedule = (typeof QUICK_SCHEDULES)[number];
 /** Quick choices when snoozing ("custom" is the date and time field). */
 export const SNOOZE_OPTIONS = ['10m', '30m', '1h', 'tomorrow'] as const;
 export type SnoozeOption = (typeof SNOOZE_OPTIONS)[number];
+
+/** Statuses of a meeting that is still to be held (or awaiting its outcome). */
+export const OPEN_MEETING_STATUSES = ['Scheduled', 'Rescheduled'] as const satisfies readonly MeetingStatus[];
+/** The outcomes that close a meeting. */
+export const MEETING_OUTCOMES = ['Completed', 'Cancelled', 'No Show'] as const satisfies readonly MeetingStatus[];
+export type MeetingOutcome = (typeof MEETING_OUTCOMES)[number];
+
+/** Upcoming / awaiting outcome are computed from the meeting time. */
+export const MEETING_VIEWS = ['upcoming', 'awaiting', 'closed', 'all'] as const;
+export type MeetingView = (typeof MEETING_VIEWS)[number];
+
+/** When a meeting reminds: minutes before it, not at all, or the custom time it already has. */
+export const MEETING_REMINDER_CHOICES = ['none', '0', '10', '30', '60', '1440', 'keep'] as const;
+export type MeetingReminderChoice = (typeof MEETING_REMINDER_CHOICES)[number];
+
+export const TEMPLATE_KINDS = ['email', 'whatsapp'] as const;
+export type TemplateKind = (typeof TEMPLATE_KINDS)[number];
+
+/** Email and WhatsApp templates are sorted into the same categories. */
+export const TEMPLATE_CATEGORIES = EMAIL_TEMPLATE_CATEGORIES;

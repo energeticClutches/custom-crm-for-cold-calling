@@ -8,6 +8,8 @@ import { registerFollowupsIpc } from '../../electron/ipc/followups.ipc';
 import type { FileDialogs } from '../../electron/ipc/dialogs';
 import { registerImportIpc } from '../../electron/ipc/import.ipc';
 import { registerLeadsIpc } from '../../electron/ipc/leads.ipc';
+import { registerMeetingsIpc } from '../../electron/ipc/meetings.ipc';
+import { registerTemplatesIpc } from '../../electron/ipc/templates.ipc';
 import { ipcInputSchemas } from '../../shared/schemas/ipc';
 import { leadInput } from '../helpers/lead-input';
 import { createIpcRegistry, type IpcEventLike } from '../../electron/ipc/registry';
@@ -48,6 +50,8 @@ beforeEach(() => {
   };
   registerLeadsIpc(registry, t.db, dialogs);
   registerCompaniesIpc(registry, t.db);
+  registerMeetingsIpc(registry, t.db);
+  registerTemplatesIpc(registry, t.db, () => {});
   registerImportIpc(registry, t.db, dialogs);
   registerCallsIpc(registry, t.db);
   registerFollowupsIpc(registry, t.db);

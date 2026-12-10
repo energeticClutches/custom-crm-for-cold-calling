@@ -45,6 +45,17 @@ export const IPC_CHANNELS = {
   remindersComplete: 'reminders:complete',
   remindersCancel: 'reminders:cancel',
   remindersDismiss: 'reminders:dismiss',
+  meetingsList: 'meetings:list',
+  meetingsCreate: 'meetings:create',
+  meetingsUpdate: 'meetings:update',
+  meetingsReschedule: 'meetings:reschedule',
+  meetingsFinish: 'meetings:finish',
+  templatesList: 'templates:list',
+  templatesCreate: 'templates:create',
+  templatesUpdate: 'templates:update',
+  templatesDuplicate: 'templates:duplicate',
+  templatesDelete: 'templates:delete',
+  clipboardWriteText: 'clipboard:write-text',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];
