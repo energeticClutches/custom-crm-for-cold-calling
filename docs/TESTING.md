@@ -214,11 +214,26 @@ Every launch used a temporary data folder and synthetic data; no file dialog was
 
 New tests: `tests/integration/reminders-independent.test.ts` (6). `npm test` now: 28 files, 289 pass. Type check and lint pass.
 
+## KI-14, KI-15 and Phase 7
+
+New tests: `meetings.test.ts`, `templates.test.ts`, `snooze-rules.test.ts`, `placeholders.test.ts`, `unsaved-input.test.ts`. `npm test`: 33 files, 317 pass. Type check and lint pass.
+
+Built app driven over the DevTools protocol, temp data folder, synthetic data, window off-screen, clipboard and Windows notifications replaced by fakes:
+
+| Check | Result |
+| --- | --- |
+| Meeting: schedule, view, reschedule, edit, listed on the lead profile, alert at its time, mark completed | PASS |
+| Templates: create (email and WhatsApp), duplicate, delete, search, fill from a lead, missing value flagged, typed correction, copy subject and message | PASS |
+| KI-14: notification click with a half-filled Log call or Quick add asks; Keep editing keeps the text; Discard opens the lead | PASS |
+| KI-14: lead edit form (link and Back), call and template dialogs (Back), meeting dialog (Cancel) ask; an untouched dialog and a saved Quick add do not | PASS |
+| KI-15: no Snooze before a reminder is due; offered and works once due | PASS |
+| Real Windows clipboard and notifications; packaged build | NOT TESTED |
+
 ## Planned coverage (later phases)
 
-**Unit:** daily metrics, EOD calculations, template personalisation.
+**Unit:** daily metrics, EOD calculations.
 
-**Integration:** meeting creation, backup and restore.
+**Integration:** backup and restore.
 
 **End-to-end (Phase 10, Playwright `_electron`):** import a lead, open profile, log DNP call, log connected call, schedule follow-up, create reminder, close app, reopen after due time, missed reminder shown, mark completed, generate EOD. Plus minimise-and-notify behaviour.
 

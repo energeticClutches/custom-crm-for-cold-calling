@@ -8,7 +8,7 @@
 
 ### Planned gaps and limitations
 
-- **CRM modules not built yet.** Dashboard, Meetings, Templates and Reports show an "is not available yet" message (Phases 7-8). Settings is read-only (editing, including the status and source lists and the notification settings, in Phase 9).
+- **CRM modules not built yet.** Dashboard and Reports show an "is not available yet" message (Phase 8). Settings is read-only (editing, including the status and source lists and the notification settings, in Phase 9).
 
 ### Follow-ups and reminders
 
@@ -21,6 +21,15 @@
 - **Not checked on the installed build yet:** that the Windows notification appears in the Action Centre with the app's name (it needs the Start Menu shortcut, risk R5). Phase 10.
 - **The reminder lead-time and default-snooze settings** exist with defaults (0 and 10 minutes). The lead time is applied; the default snooze is not used, and neither can be changed until Settings editing (Phase 9).
 - **Changing the computer's time zone** while follow-ups exist keeps their exact moment (UTC); they are shown at the new local time.
+
+### Meetings and templates
+
+- **Rescheduling a meeting's reminder moves only the reminder**, not the meeting (the dialog says so). Reschedule the meeting itself under Meetings or on the lead.
+- **Completing a meeting's reminder does not complete the meeting.** Record the outcome on the meeting; once its time has passed it is listed under Awaiting outcome.
+- **A reminder time that has already passed** (for example "1 day before" a meeting in two hours) is set to the meeting time instead.
+- **Meetings cannot be deleted**, only cancelled, so the lead's history stays complete.
+- **Template categories are a fixed list**, the same for email and WhatsApp.
+- **A deleted template cannot be recovered.**
 
 ### Calls and records
 

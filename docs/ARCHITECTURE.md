@@ -131,7 +131,7 @@ Each phase ends with: type check, lint, relevant tests, running the app, updatin
 2. Visual Studio Build Tools: **not needed.** better-sqlite3 13.2.0 ships N-API prebuilt binaries (section 7).
 3. react-router, exceljs, papaparse and electron-vite: approved.
 
-## 7. As built (Phases 1-6)
+## 7. As built (Phases 1-7)
 
 **Installed versions** (pinned exactly in `package.json`, checked on npm on 2026-12-10): electron 45.7.0, better-sqlite3 13.2.0, electron-vite 6.0.0, vite 8.4.2, @vitejs/plugin-react 6.3.1, react / react-dom 19.3.1, react-router 7.18.7 (latest 7.x; 8.x exists but the plan named 7), typescript 6.0.3, typescript-eslint 8.75.0, eslint 10.16.0, eslint-plugin-react-hooks 7.1.1, tailwindcss / @tailwindcss/vite 4.3.5, vitest 5.1.2, electron-builder 26.18.0, zod 4.6.7, date-fns 4.4.0, recharts 3.11.3, lucide-react 1.89.0, exceljs 4.4.0, papaparse 5.7.1. `@electron/rebuild` was not installed (not needed, see below). `@playwright/test` is left for Phase 10.
 
@@ -168,6 +168,13 @@ Each phase ends with: type check, lint, relevant tests, running the app, updatin
 - There is no way to edit or delete a call: no IPC channel, and database triggers refuse it.
 - A call saved with "Follow-up needed" offers to add a follow-up or reminder (`LogCallDialog.tsx`).
 - Dialog forms use `src/components/activities/FormModal.tsx` (asks before discarding input, shows errors inside the dialog, since notifications sit behind a modal).
+
+**Unsaved input.** A router honours only one blocker, so forms register with `useUnsavedInput(dirty)` (`src/components/ui/`) and the single `LeaveGuard` in the layout asks before any change of page. `FormModal` registers itself: use it for every dialog with typed input, and do not call `useBlocker` elsewhere.
+
+**Meetings and templates (Phase 7).**
+- `electron/services/meetings.service.ts` keeps one reminder per meeting through `attachReminder`, `moveLinkedReminder` and `finishLinkedReminder`, and writes the timeline. How long before the meeting it reminds is derived from the two stored times.
+- `electron/services/templates.service.ts`; placeholder filling is pure code in `shared/utils/placeholders.ts`.
+- Copying goes through the `clipboard:write-text` channel (the page has no clipboard permission).
 
 **Leads, companies, import, export (Phases 3-4).**
 - Services (`electron/services/`, no Electron imports, so tests call them directly): `leads.service.ts`, `companies.service.ts`, `duplicates.ts`, `export.service.ts`, `spreadsheet.ts`, and `import/` (`read-file`, `analyse`, `run`, `session`).

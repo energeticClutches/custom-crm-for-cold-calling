@@ -4,15 +4,14 @@ Read this first in every new session. Update "Where we are" and add to the log a
 
 ## Where we are (2026-12-11)
 
-**Current step:** Phases 5-6 independently tested (tested code: `8005db3`). Open bugs: KI-14 (medium), KI-15 (low).
+**Current step:** KI-14 and KI-15 fixed and Phase 7 (meetings, templates) built and checked by the builder. Not yet independently tested. No open bugs recorded.
 
 **Waiting on the user (not blocking):**
 - May we delete `%APPDATA%\AI Lead Desk Dev`? Do not delete it without a yes.
 - Told them to deactivate the access key that a test run exposed.
 
 **Next:**
-1. `activity-builder` is fixing KI-14 and KI-15, then building Phase 7. If the session was cut off before it finished, start it again and tell it to continue from the existing files.
-2. Run `reports-builder` on Phase 8, then `phase-tester` on Phases 7-8.
+1. Run `reports-builder` on Phase 8, then `phase-tester` on Phases 7-8 (and the KI-14, KI-15 fixes).
 
 **KI-15 decision (ours, minor):** offer Snooze only for reminders that are already due; use Reschedule to change a future one.
 
@@ -25,7 +24,7 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - [x] Phase 5: calls (`activity-builder`)
 - [x] Phase 6: follow-ups and reminders (`reminder-builder`)
 - [x] Test Phases 5-6
-- [ ] Phase 7: meetings and templates (`activity-builder`)
+- [x] Phase 7: meetings and templates (`activity-builder`)
 - [ ] Phase 8: dashboard and reports (`reports-builder`)
 - [ ] Test Phases 7-8
 - [ ] Phases 9-10: settings, backup, installer (`release-builder`)
@@ -70,3 +69,4 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - `activity-builder` part 1 done: KI-14 (leave guard for every dialog with typed input) and KI-15 (snooze only when due) fixed; 293 tests pass. Committed. Next: Phase 7, then check in the running app.
 - `activity-builder` part 2 done: Phase 7 backend (meetings and templates services, IPC, clipboard channel, placeholders), no schema change. 317 tests pass. Committed. Next: Meetings and Templates screens.
 - `activity-builder` part 3 done: Meetings page, lead profile meetings section, Templates page (create, edit, duplicate, delete, search, preview, copy). check passes (317 tests). Committed. Next: check in the running app, then docs.
+- `activity-builder` finished Phase 7: built app checked with a temp data folder (clipboard and notifications faked); meetings, templates, KI-14 and KI-15 pass; 317 tests and smoke pass. Docs updated. Committed, not pushed. Next: Phase 8.

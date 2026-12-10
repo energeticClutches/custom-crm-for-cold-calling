@@ -1,5 +1,25 @@
 # Development Progress
 
+## 2026-12-11 — Phase 7: meetings and templates
+
+**Status:** built and checked by the builder. Not yet independently tested. KI-14 and KI-15 were fixed first (commit "Fix KI-14 and KI-15").
+
+- **Meetings:** schedule from the Meetings page or a lead's profile, view, edit, reschedule, and mark Completed, Cancelled or No Show. Title, date and time, platform, link, purpose, notes and status; company and contact come from the linked lead. Views Upcoming, Awaiting outcome (time passed, no outcome yet), Closed and All, with search, status filter and pagination.
+- **Meeting reminders:** none, at the meeting time, or 10 minutes, 30 minutes (default), 1 hour or 1 day before, through the existing reminder service (one per meeting). Rescheduling moves it; an outcome or cancellation finishes it.
+- Moving a scheduled meeting marks it Rescheduled. A future meeting cannot be marked Completed or No Show. A completed meeting counts as contact. Changes are written to the lead's timeline. Meetings are never deleted.
+- **Templates:** email (name, category, subject, body) and WhatsApp (name, category, body): create, edit, duplicate, delete (asks first), search, filter by category.
+- **Preview and copy:** pick a lead to fill `{{contact_name}}`, `{{company_name}}`, `{{designation}}`, `{{industry}}` and `{{website}}`. Missing values are listed and highlighted, any value can be typed over, and the subject or message is copied to the clipboard. Nothing is sent.
+- No database migration: the tables already existed (schema stays v4).
+
+### Checks run
+- `npm run check` (type check, lint, tests): pass, 317/317 tests.
+- `npm run build`, `npm run test:electron`: pass.
+- Built app driven over the DevTools protocol with a temp data folder and synthetic data, clipboard and Windows notifications faked: meetings, templates, KI-14 and KI-15 pass. Details in TESTING.md.
+- Not run: `npm run pack` / `pack:smoke` (no dependency or build configuration change).
+
+### Next step
+Phase 8 (dashboard and reports), then an independent test of Phases 7-8.
+
 ## 2026-12-11 — Phase 6: follow-ups and reminders
 
 **Status:** built and checked by the builder. Not yet independently tested (nor is Phase 5).
