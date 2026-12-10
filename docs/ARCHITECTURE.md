@@ -1,6 +1,6 @@
-# Architecture and Implementation Plan — PROPOSED
+# Architecture and Implementation Plan
 
-> **Status: proposal awaiting approval.** Nothing here is implemented. Versions were checked against the npm registry on 2026-12-10 and will be re-checked at install time in Phase 1.
+> **Status: approved by the user on 2026-12-10**, including the extra dependencies react-router, exceljs, papaparse and electron-vite. Phases 1 and 2 are implemented; section 7 records what was decided while building them. Later phases are still plans.
 
 ## 1. Environment (inspected 2026-12-10)
 
@@ -48,13 +48,13 @@ shared/  ← types, Zod schemas, constants imported by main, preload and rendere
 7. **Data location:** `app.getPath('userData')` (`%APPDATA%\AI Lead Desk\`). Never in the install directory. NSIS uninstaller keeps data by default.
 8. **Future AI boundary:** an `AiProvider` interface in `shared/` with a `NoopAiProvider` in v1. Not wired into any core flow. A later Ollama provider can be added in its own folder without touching leads, calls, reminders or reports.
 
-**Proposed small additions to the section 5.2 structure** (created when needed, not now):
+**Additions to the section 5.2 structure** (section 7 lists what exists now):
 - `electron/services/` for main-process business logic (reminder engine, metrics, import, backup).
 - `electron/repositories/` for SQL per table (or keep inside `database/` if preferred).
 - `shared/ai/` for the future AI interface.
 - Config files at the root in Phase 1: `package.json`, `tsconfig*.json`, `electron.vite.config.ts` (replaces `vite.config.ts`, see below), `electron-builder.yml`, `eslint.config.js`, `.gitignore`.
 
-## 3. Dependencies (proposed)
+## 3. Dependencies (approved; installed versions in section 7)
 
 All compatible with Node 24.16.0. Exact patch versions pinned at install.
 
@@ -113,8 +113,8 @@ Each phase ends with: type check, lint, relevant tests, running the app, updatin
 
 | # | Risk | Mitigation |
 |---|---|---|
-| **R1** | **better-sqlite3 native module vs Electron ABI on Windows.** It must be compiled for Electron's ABI (150), not system Node's. If no prebuilt binary is downloadable for Electron 45 / win32-x64, it compiles from source, which needs **Visual Studio Build Tools with the "Desktop development with C++" workload — not installed on this machine.** | Phase 1 tests this first, before any feature work. Run `electron-builder install-app-deps` (or `@electron/rebuild`) in `postinstall`. If compilation is needed, you would install VS Build Tools 2022 (free, several GB). Fallback: pin an Electron major for which a prebuilt exists. I will ask before installing system software. |
-| R2 | Native module and Vitest: tests run under system Node (ABI of Node 24.16), the app under Electron. Same `.node` file can't serve both. | Run integration tests with `ELECTRON_RUN_AS_NODE=1` using Electron's Node, or rebuild per target in scripts. Decided in Phase 1/2. |
+| **R1** (resolved, see section 7) | **better-sqlite3 native module vs Electron ABI on Windows.** It must be compiled for Electron's ABI (150), not system Node's. If no prebuilt binary is downloadable for Electron 45 / win32-x64, it compiles from source, which needs **Visual Studio Build Tools with the "Desktop development with C++" workload — not installed on this machine.** | Phase 1 tests this first, before any feature work. Run `electron-builder install-app-deps` (or `@electron/rebuild`) in `postinstall`. If compilation is needed, you would install VS Build Tools 2022 (free, several GB). Fallback: pin an Electron major for which a prebuilt exists. I will ask before installing system software. |
+| R2 (resolved, see section 7) | Native module and Vitest: tests run under system Node (ABI of Node 24.16), the app under Electron. Same `.node` file can't serve both. | Run integration tests with `ELECTRON_RUN_AS_NODE=1` using Electron's Node, or rebuild per target in scripts. Decided in Phase 1/2. |
 | R3 | Packaging: native `.node` must be outside the asar archive. | `asarUnpack: ["**/*.node"]` in electron-builder config; test the installed build. |
 | R4 | TypeScript 7 / very new tool majors may break plugins. | Pin TS 6.0.x and versions in this table; upgrade deliberately. |
 | R5 | Windows toast notifications need an AppUserModelID and a Start Menu shortcut; in dev they may not appear. | Call `app.setAppUserModelId`; always show in-app notification too; verify on the installed build. |
@@ -125,8 +125,33 @@ Each phase ends with: type check, lint, relevant tests, running the app, updatin
 | R10 | Low free RAM (about 2 GB at check). | Close heavy apps during builds/E2E runs. |
 | R11 | Unsigned installer triggers Windows SmartScreen warning. | Expected for a personal app; documented in INSTALLATION.md. Code signing would cost money, so out of scope. |
 
-## 6. Decisions needed from you
+## 6. Decisions
 
-1. Approve this plan to start Phase 1.
-2. If Phase 1 shows better-sqlite3 must compile from source: OK to install Visual Studio Build Tools 2022 (C++ workload)? I will ask again at that point.
-3. Additional dependencies proposed above: react-router, exceljs, papaparse, electron-vite. OK?
+1. Plan approved on 2026-12-10.
+2. Visual Studio Build Tools: **not needed.** better-sqlite3 13.2.0 ships N-API prebuilt binaries (section 7).
+3. react-router, exceljs, papaparse and electron-vite: approved.
+
+## 7. As built (Phases 1 and 2)
+
+**Installed versions** (pinned exactly in `package.json`, checked on npm on 2026-12-10): electron 45.7.0, better-sqlite3 13.2.0, electron-vite 6.0.0, vite 8.4.2, @vitejs/plugin-react 6.3.1, react / react-dom 19.3.1, react-router 7.18.7 (latest 7.x; 8.x exists but the plan named 7), typescript 6.0.3, typescript-eslint 8.75.0, eslint 10.16.0, eslint-plugin-react-hooks 7.1.1, tailwindcss / @tailwindcss/vite 4.3.5, vitest 5.1.2, electron-builder 26.18.0, zod 4.6.7, date-fns 4.4.0, recharts 3.11.3, lucide-react 1.89.0, exceljs 4.4.0, papaparse 5.7.1. `@electron/rebuild` was not installed (not needed, see below). `@playwright/test` is left for Phase 10.
+
+**R1 and R2 resolved: better-sqlite3 needs no compiler and no rebuild.** Version 13.2.0 bundles N-API prebuilds (`prebuilds/win32-x64.node`). N-API binaries are ABI-stable, so the same file loads in system Node 24.16 (Vitest) and in Electron 45.7.0 (Node 24.23, ABI 150), in development and in the packaged app. Proven by `scripts/sqlite-probe.cjs`, `npm run test:electron` and `npm run pack:smoke`. electron-builder runs with `npmRebuild: false`.
+
+**Build layout.** electron-vite builds three targets: `electron/main/index.ts` to `out/main/index.js` (CommonJS); `electron/preload/index.ts` to `out/preload/index.js` (one CommonJS file with no runtime requires, as sandboxed preloads need); `src/index.html` to `out/renderer/` (minified). `package.json` has no `"type": "module"`, so the ESLint config is `eslint.config.mjs`.
+
+**Dependency split.** Only packages the main process loads at runtime are in `dependencies` (better-sqlite3, zod, date-fns, exceljs, papaparse); they ship inside the installer. Renderer-only packages (react, react-dom, react-router, recharts, lucide-react) are `devDependencies` because Vite bundles them into `out/renderer`. If later main-process code imports a `devDependency`, Vite bundles it, so it still works.
+
+**Folders in use.** `database/`: `db.ts` (connection and pragmas), `migrate.ts` (runner), `migrations/NNN_name.ts` (SQL as TypeScript strings so they are bundled), `repositories/` (SQL per table), `index.ts` (`initializeDatabase`). `electron/ipc/`: the registry plus one `<module>.ipc.ts` per module. Main-process business services for later phases go in `electron/services/`.
+
+**IPC pattern for every later module**
+1. Add the channel name to `shared/constants/ipc.ts`.
+2. Add its Zod input schema to `shared/schemas/ipc.ts` (TypeScript requires one per channel).
+3. Add the typed function to `AppApi` in `shared/types/api.ts` and expose it in `electron/preload/index.ts` with `ipcRenderer.invoke(IPC_CHANNELS.x, input)`.
+4. Register the handler in `electron/ipc/<module>.ipc.ts` with `registry.register(channel, handler)` and call that from `electron/main/index.ts`. The registry rejects channels not on the allow-list, calls from anything other than the app's own top-level page, extra arguments and invalid payloads. It returns `{ ok: true, data }` or `{ ok: false, error }`, passes `AppError` messages through, and replaces any other error with a generic message (details go to the log).
+5. In the renderer, add a wrapper in `src/services/api.ts`; `unwrap` throws `ApiCallError` carrying the safe message and field errors.
+
+**Security as built.** `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, `webSecurity: true`, `webviewTag: false`; no window menu; DevTools disabled in the packaged app; pop-ups denied (http, https and mailto links open in the default browser); navigation away from the app page blocked; all permission requests denied; single-instance lock. The CSP is injected into `index.html` at build time from `electron/main/csp.ts`: production allows only `'self'` scripts, no eval, no remote hosts, no objects, frames or form posts. Development additionally allows the inline React refresh preamble and a localhost WebSocket. Packaged builds set Electron fuses: RunAsNode off, NODE_OPTIONS off, inspect arguments off, load app only from asar, cookie encryption on.
+
+**Data folder** (`electron/main/paths.ts`). `AI_LEAD_DESK_DATA_DIR` wins when set. The installed app uses `%APPDATA%\AI Lead Desk`. A development run (`npm run dev`, `npm start`) uses `%APPDATA%\AI Lead Desk Dev`, so development never opens an installed copy's database. Inside the folder: `ai-lead-desk.db`, `logs/main.log`, and `backups/` for pre-migration safety copies.
+
+**Top bar.** Page title plus an app menu (Open data folder, About). Global search, the notification bell and quick-add are not shown yet because they would do nothing; `TopBar` has an `actions` slot for the leads phase (search, quick-add) and the reminders phase (bell).

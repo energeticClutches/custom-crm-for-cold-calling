@@ -1,57 +1,93 @@
-# Database Schema — planned
+# Database Schema
 
-> **Not implemented.** This is the planned SQLite schema derived from the specification. Column types, constraints and indexes will be finalised in the Phase 2 migration and this file updated to match the real migration files.
+> **Implemented in Phase 2** (migration `001_initial_schema`, schema version 1). The source of truth is [database/migrations/001_initial_schema.ts](../database/migrations/001_initial_schema.ts); this file summarises it.
 
-## Conventions (planned)
+## Conventions
 
-- Engine: SQLite via better-sqlite3, WAL journal mode, `PRAGMA foreign_keys = ON`.
-- Primary keys: `INTEGER PRIMARY KEY` (rowid).
-- Timestamps: ISO-8601 UTC text (`2026-12-10T18:00:00.000Z`), converted to local time in the UI.
-- Booleans: `INTEGER` 0/1.
-- Configurable values (statuses, outcomes, categories) stored as text and validated against the settings lists, so custom values do not need schema changes.
-- Schema changes only through numbered migrations in `database/migrations/`, tracked in a `schema_migrations` table. A backup is taken before any migration that alters existing data.
-- Location: `%APPDATA%\AI Lead Desk\ai-lead-desk.db` (Electron `app.getPath('userData')`). Tests use a separate temporary database.
+- Engine: SQLite 3.54 via better-sqlite3 13.2. Every connection (`database/db.ts`) sets `journal_mode = WAL`, `synchronous = NORMAL`, `foreign_keys = ON` (verified, startup fails otherwise) and `busy_timeout = 5000`.
+- Primary keys: `INTEGER PRIMARY KEY`.
+- Timestamps (`*_at`, `*_datetime`): ISO-8601 UTC text, e.g. `2026-12-10T18:00:00.000Z`. Shown in local time in the UI.
+- Calendar dates (`assigned_date`, `report_date`): local `YYYY-MM-DD`.
+- Booleans: `INTEGER` 0/1 with a CHECK.
+- Configurable values (lead status, lead source, call outcome, follow-up type, reminder type, activity type, template category) are plain text validated in the app against settings or `shared/constants/domain.ts`, so custom values need no schema change.
+- Fixed values from the spec have CHECK constraints: follow-up `priority` and `status`, reminder `status`, meeting `meeting_status`.
+- All queries are parameterised (`db.prepare(...).run(?)`). Multi-statement changes use `db.transaction()`.
+- Location: `<data folder>\ai-lead-desk.db`. The data folder is `%APPDATA%\AI Lead Desk` for the installed app, `%APPDATA%\AI Lead Desk Dev` for development runs, or `AI_LEAD_DESK_DATA_DIR` when set. Tests use temporary databases only.
+
+## Migrations
+
+- Files: `database/migrations/NNN_name.ts`, listed in order in `database/migrations/index.ts`. Never edit or reorder an applied migration; add a new one.
+- Runner: `database/migrate.ts`. Applied versions are recorded in `schema_migrations (version, name, applied_at)`. Each migration and its record run in one transaction, so a failure leaves the database unchanged.
+- Before applying migrations to a database that already has a schema, a consistent copy is written with `VACUUM INTO` to `<data folder>\backups\pre-migration-v<N>-<timestamp>.db`.
+- A database whose schema version is newer than the app knows is refused (`SchemaTooNewError`) instead of being touched.
+- After migrating, `PRAGMA foreign_key_check` must return no rows.
+
+## History protection (enforced by the database)
+
+| Rule | How |
+|---|---|
+| Leads are never hard-deleted | Trigger `trg_leads_no_delete` aborts any `DELETE FROM leads`. Archive with `archived_at` (`database/repositories/leads.repository.ts`: `archiveLead`, `unarchiveLead`). |
+| Every call attempt is a permanent record | Trigger `trg_call_logs_no_delete`. Each attempt is a new row. |
+| Activity history is append-only | Triggers `trg_activities_no_update` and `trg_activities_no_delete`. |
+| Nothing with history disappears | All child foreign keys use `ON DELETE RESTRICT` (a company with leads cannot be deleted, and so on). |
+| One reminder per follow-up / meeting | Partial unique indexes `ux_reminders_followup`, `ux_reminders_meeting`, so editing or rescheduling updates the same reminder. |
 
 ## Tables
 
 ### companies
-id, company_name, website, industry, location, address, description, created_at, updated_at.
-One company has many leads.
+`id`, `company_name` (required, not blank), `website`, `industry`, `location`, `address`, `description`, `created_at`, `updated_at`. One company has many leads.
 
 ### leads
-id, contact_name, designation, mobile_number, alternative_mobile, email, linkedin_url, company_id → companies, lead_status, lead_source, assigned_date, created_at, updated_at, last_contacted_at, next_followup_at, notes, archived_at (nullable).
-Planned extra columns for duplicate detection: `mobile_normalized`, `email_normalized` (indexed).
+`id`, `contact_name` (required, not blank), `designation`, `mobile_number`, `mobile_normalized`, `alternative_mobile`, `email`, `email_normalized`, `linkedin_url`, `company_id` -> companies (nullable), `lead_status` (default `New`), `lead_source`, `assigned_date`, `notes`, `last_contacted_at`, `next_followup_at`, `archived_at` (null = active), `created_at`, `updated_at`.
+`mobile_normalized` and `email_normalized` are for duplicate detection; the leads phase fills them.
 
 ### call_logs
-id, lead_id → leads, call_datetime, call_outcome, call_notes, prospect_response, interest_level, next_action, followup_required, created_at, updated_at.
-One row per attempt; rows are never overwritten.
+`id`, `lead_id` -> leads (required), `call_datetime`, `call_outcome` (required), `call_notes`, `prospect_response`, `interest_level`, `next_action`, `followup_required` (0/1), `created_at`, `updated_at`.
 
 ### followups
-id, lead_id → leads, followup_type, title, description, scheduled_at, priority, status, completed_at, created_at, updated_at.
-
-### reminders
-id, lead_id (nullable), followup_id (nullable, unique when set, so one follow-up has at most one reminder), title, description, reminder_type, scheduled_at, status, snoozed_until, completed_at, notification_seen_at, created_at, updated_at.
-Planned addition: `notified_at` to record delivery and stop repeat alerts.
+`id`, `lead_id` -> leads (required), `followup_type` (required), `title` (required), `description`, `scheduled_at`, `priority` (`Low` / `Medium` / `High`, default `Medium`), `status` (`Pending` / `Completed` / `Cancelled`, default `Pending`), `completed_at`, `created_at`, `updated_at`.
+Today / Tomorrow / Upcoming / Overdue are computed from `scheduled_at`, not stored.
 
 ### meetings
-id, lead_id → leads, meeting_title, meeting_datetime, meeting_platform, meeting_link, meeting_purpose, meeting_notes, meeting_status, created_at, updated_at.
+`id`, `lead_id` -> leads (required), `meeting_title` (required), `meeting_datetime`, `meeting_platform`, `meeting_link`, `meeting_purpose`, `meeting_notes`, `meeting_status` (`Scheduled` / `Completed` / `Rescheduled` / `Cancelled` / `No Show`, default `Scheduled`), `created_at`, `updated_at`. Company and contact come from the linked lead.
+
+### reminders
+`id`, `lead_id` -> leads (nullable), `followup_id` -> followups (nullable, unique when set), `meeting_id` -> meetings (nullable, unique when set), `title` (required), `description`, `reminder_type` (required), `scheduled_at`, `status` (`Pending` / `Snoozed` / `Completed` / `Cancelled`, default `Pending`), `snoozed_until`, `completed_at`, `notified_at` (delivery recorded so a reminder alerts once), `notification_seen_at`, `created_at`, `updated_at`.
+Upcoming / Due / Overdue are computed from `scheduled_at`, `snoozed_until` and `status`. `meeting_id` was added to the original plan so meeting reminders follow the same one-reminder rule as follow-ups.
 
 ### activities
-id, lead_id → leads, activity_type (Call, Email, WhatsApp, LinkedIn, Meeting, Note, Status Change, Follow-up), activity_title, activity_description, activity_datetime, created_at.
-Append-only history; never reconstructed from the current lead status.
+`id`, `lead_id` -> leads (required), `activity_type` (required; values in `ACTIVITY_TYPES`), `activity_title`, `activity_description`, `activity_datetime`, `related_entity` (`call_log` / `followup` / `reminder` / `meeting` or null), `related_id`, `created_at`. Append-only. `related_entity` / `related_id` were added so timeline entries can link to the record they describe.
 
 ### email_templates
-id, template_name, category, subject, body, created_at, updated_at.
+`id`, `template_name` (required), `category`, `subject`, `body`, `created_at`, `updated_at`.
 
 ### whatsapp_templates
-id, template_name, category, body, created_at, updated_at.
+`id`, `template_name` (required), `category`, `body`, `created_at`, `updated_at`.
 
 ### daily_reports
-id, report_date (unique, local `YYYY-MM-DD`), report_content, metrics_snapshot (JSON), created_at, updated_at.
+`id`, `report_date` (unique, must look like `YYYY-MM-DD`), `report_content` (editable narrative, default empty), `metrics_snapshot` (valid JSON, default `{}`), `created_at`, `updated_at`.
 
 ### settings
-key (primary key), value (JSON), updated_at. Holds date/time format, theme, notification preferences, lead statuses, call outcomes, follow-up categories and other preferences.
+`key` (primary key), `value` (valid JSON, CHECK `json_valid`), `updated_at`.
+Defaults (`shared/constants/settings.ts`) are inserted with `INSERT OR IGNORE` on every start, so user changes are never overwritten and keys added by newer versions appear automatically. Each key has a Zod schema (`shared/schemas/settings.ts`); a stored value that fails validation is read as the default.
 
-## Planned indexes
+| Key | Default |
+|---|---|
+| date_format | `dd MMM yyyy` |
+| time_format | `hh:mm a` |
+| theme | `light` |
+| notifications_enabled | `true` |
+| notification_sound | `true` |
+| lead_statuses | New, Contacted, Interested, Not Interested, Follow-up, Meeting Scheduled, Converted, Lost |
+| lead_sources | Assigned, Referral, LinkedIn, Website, Event, Other |
+| call_outcomes | Connected, DNP, Busy, Switched Off, Number Not Reachable, Wrong Number, Call Back Requested, Interested, Not Interested, Meeting Scheduled |
+| followup_categories | Call, Email, WhatsApp, LinkedIn, Meeting, General task |
+| reminder_default_snooze_minutes | `10` |
+| reminder_lead_time_minutes | `0` |
 
-leads(company_id), leads(lead_status), leads(mobile_normalized), leads(email_normalized), leads(next_followup_at); call_logs(lead_id, call_datetime), call_logs(call_datetime); followups(status, scheduled_at); reminders(status, scheduled_at); meetings(meeting_datetime); activities(lead_id, activity_datetime), activities(activity_datetime).
+### schema_migrations
+`version` (primary key), `name`, `applied_at`.
+
+## Indexes
+
+companies(company_name NOCASE); leads(company_id), leads(lead_status), leads(mobile_normalized), leads(email_normalized), leads(next_followup_at), leads(archived_at), leads(contact_name NOCASE); call_logs(lead_id, call_datetime), call_logs(call_datetime), call_logs(call_outcome); followups(status, scheduled_at), followups(lead_id); meetings(meeting_datetime), meetings(lead_id); reminders(status, scheduled_at), reminders(lead_id), unique reminders(followup_id) and reminders(meeting_id) where not null; activities(lead_id, activity_datetime), activities(activity_datetime).

@@ -1,6 +1,6 @@
 # Installation
 
-> **Not yet available.** There is no installer or runnable app yet. This file will be completed in the packaging phase and verified against a real installed build.
+> **End-user installer: not available yet** (Phase 10). The developer setup below works now.
 
 ## End users (planned)
 
@@ -8,7 +8,7 @@
 - Data is stored in `%APPDATA%\AI Lead Desk\`, not in the install folder, and survives updates.
 - Uninstalling keeps your data unless you explicitly choose to remove it.
 
-## Developers (planned)
+## Developers
 
 Prerequisites checked on 2026-12-10 on the development machine:
 
@@ -19,9 +19,22 @@ Prerequisites checked on 2026-12-10 on the development machine:
 | npm | 11.13.0 |
 | Git | 2.56.0 |
 | VS Code | 1.130.0 |
-| Visual Studio C++ Build Tools | **not found** (may be needed for native modules, see ARCHITECTURE.md risks) |
+| Visual Studio C++ Build Tools | not installed, and **not needed** (better-sqlite3 ships a prebuilt N-API binary) |
 
-Setup commands will be added after Phase 1.
+### Setup (works as of Phase 2)
+
+```powershell
+cd C:\Users\abcd\Desktop\CRM
+npm install
+npm run dev
+```
+
+- `npm install` needs internet access once. Electron's runtime is downloaded on first use (`npm run dev` or `npm run test:electron`).
+- Development runs store data in `%APPDATA%\AI Lead Desk Dev`, separate from an installed copy. Set `AI_LEAD_DESK_DATA_DIR` to use any other folder (see TESTING.md).
+- If Electron behaves like plain Node (no window, "electron is not a function" errors), the environment variable `ELECTRON_RUN_AS_NODE` is set in your shell. Remove it for that terminal: PowerShell `Remove-Item Env:ELECTRON_RUN_AS_NODE`, Git Bash `unset ELECTRON_RUN_AS_NODE`.
+- All npm scripts are listed in the README.
+
+A packaging test is available now (`npm run pack`, then `npm run pack:smoke`). The installer itself (`npm run dist`) is finished and verified in Phase 10.
 
 ## Backup instructions
 

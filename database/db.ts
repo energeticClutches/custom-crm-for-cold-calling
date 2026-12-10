@@ -1,0 +1,35 @@
+import Database from 'better-sqlite3';
+
+export type Db = Database.Database;
+
+/**
+ * Opens (or creates) a SQLite database with the settings every connection must have:
+ * WAL journal, enforced foreign keys, and a busy timeout. Throws if foreign keys
+ * could not be turned on, because data integrity depends on them.
+ */
+export function openDatabase(filePath: string): Db {
+  const db = new Database(filePath);
+  try {
+    db.pragma('journal_mode = WAL');
+    db.pragma('synchronous = NORMAL');
+    db.pragma('foreign_keys = ON');
+    db.pragma('busy_timeout = 5000');
+    const fk = db.pragma('foreign_keys', { simple: true });
+    if (fk !== 1) {
+      throw new Error('SQLite foreign key enforcement could not be enabled.');
+    }
+    return db;
+  } catch (err) {
+    db.close();
+    throw err;
+  }
+}
+
+export function nowIso(): string {
+  return new Date().toISOString();
+}
+
+export function getSqliteVersion(db: Db): string {
+  const row = db.prepare('SELECT sqlite_version() AS v').get() as { v: string };
+  return row.v;
+}

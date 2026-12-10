@@ -1,24 +1,74 @@
 # Testing
 
-> **No tests exist yet.** This file describes the planned strategy. Results will be recorded here as modules are built.
+## Keeping tests away from real data
 
-## Planned tooling
+**The real database is never used by tests.** Three mechanisms make sure of that:
 
-- **Vitest** for unit and database integration tests (`tests/unit`, `tests/integration`).
-- **Playwright** (`_electron` launcher) for end-to-end tests against the built Electron app (`tests/e2e`).
-- Integration tests run against a temporary database file, never the real user database.
-- Fixtures use synthetic data only.
+1. **`AI_LEAD_DESK_DATA_DIR`** environment variable. When set, the app stores its database, logs and backups in that folder instead of `%APPDATA%\AI Lead Desk`. Use it whenever you launch the app for testing:
 
-## Planned coverage
+   ```powershell
+   # PowerShell
+   $env:AI_LEAD_DESK_DATA_DIR = "$env:TEMP\ald-trial"; npm run dev
+   ```
+   ```bash
+   # Git Bash
+   AI_LEAD_DESK_DATA_DIR="$(mktemp -d)" npm run dev
+   ```
+   Settings > Application shows the folder in use and marks it "(set by AI_LEAD_DESK_DATA_DIR)". A relative path is resolved against the current folder.
 
-**Unit:** input validation, date calculations, follow-up status, reminder scheduling (incl. month-end, leap year, DST), duplicate detection and normalisation, daily metrics, EOD calculations, template personalisation.
+2. **Development runs have their own folder.** Without the variable, `npm run dev` and `npm start` use `%APPDATA%\AI Lead Desk Dev`, never the installed app's `%APPDATA%\AI Lead Desk`.
 
-**Integration:** lead create/update, call creation, follow-up creation, reminder persistence, meeting creation, migrations, backup and restore.
+3. **Vitest uses temporary databases.** `tests/helpers/test-db.ts` `createTestDatabase()` creates a migrated database in a new folder under the OS temp directory (it refuses any other location) and `cleanup()` deletes it. Fixtures are synthetic (`Test Person`, `example.com`).
 
-**End-to-end:** import a lead → open profile → log DNP call → log connected call → schedule follow-up → create reminder → close app → reopen after due time → missed reminder shown → mark completed → generate EOD. Plus minimise-and-notify behaviour.
+## Commands
 
-**Packaged build:** install, launch from Start Menu, data persists across restart and reinstall.
+| Command | What it does |
+|---|---|
+| `npm run typecheck` | TypeScript for main/preload/database/shared/tests and for the renderer |
+| `npm run lint` | ESLint (also blocks Node/Electron/database imports in renderer code) |
+| `npm test` | Vitest unit and integration tests (system Node; same better-sqlite3 binary as Electron) |
+| `npm run check` | All three above |
+| `npm run test:electron` | After `npm run build`: starts the built app inside Electron in headless smoke mode with a temp data folder; it opens the database, runs migrations, writes `smoke-result.json` and quits. The script checks all 12 tables exist and the temp folder was used. |
+| `npm run pack:smoke` | Same check against the packaged `release\win-unpacked\AI Lead Desk.exe` (run `npm run pack` first) |
+| `node_modules\electron\dist\electron.exe scripts\sqlite-probe.cjs` | Minimal proof that better-sqlite3 loads in Electron's main process |
+
+If Electron starts as plain Node from your shell, `ELECTRON_RUN_AS_NODE` is set; unset it for that command. The smoke script removes it automatically.
+
+Smoke mode is controlled by `AI_LEAD_DESK_SMOKE_TEST=1` (see `electron/main/index.ts`); it is only meant for these scripts.
+
+## Current tests (Phases 1-2)
+
+**Unit (`tests/unit`)**
+- `sort.test.ts`: table sorting (numbers, natural text, dates, empty values always last, stable, no mutation).
+- `datetime.test.ts`: local input <-> UTC ISO conversion, leap day, invalid dates.
+- `csp.test.ts`: production CSP has only `'self'`, no eval, no remote hosts; dev CSP adds only the localhost needs.
+- `paths.test.ts`: data folder selection (override, relative override, blank override, installed, dev).
+- `ipc-registry.test.ts`: allow-list enforcement, duplicate registration, untrusted sender / sub-frame rejection, payload validation, extra arguments, safe error messages, missing-handler report.
+- `security-config.test.ts`: static checks of the window's webPreferences, navigation and pop-up blocking, preload exposing exactly the allow-listed channels, CSP placeholder.
+- `settings-schema.test.ts`: defaults valid, spec call outcomes present, invalid values rejected.
+
+**Integration (`tests/integration`, temporary SQLite files)**
+- `migrations.test.ts`: all tables and indexes created, idempotent re-run, WAL and foreign keys on, data survives reopen, failed migration fully rolled back, safety copy before migrating existing data (and none for a fresh file), newer-schema database refused, out-of-order list rejected.
+- `history-rules.test.ts`: leads cannot be deleted; archive/unarchive keeps history; call logs permanent; activities append-only; foreign keys enforced; company with leads cannot be deleted; one reminder per follow-up; CHECK constraints; one EOD report per day; transaction rollback; parameters are data, not SQL.
+- `settings.test.ts`: defaults written once, user values never overwritten, missing keys added, validation before save, damaged values fall back to defaults, non-JSON rejected by the database.
 
 ## Results
 
-None yet.
+**2026-12-11 (Phases 1-2):**
+- `npm run typecheck`: pass.
+- `npm run lint`: pass, 0 warnings.
+- `npm test`: 10 files, 56 tests, all pass.
+- `npm run test:electron`: `SMOKE OK (built): Electron 45.7.0, ABI 150, SQLite 3.54.1, schema v1, 12 tables, packaged=false`.
+- `npm run pack:smoke`: `SMOKE OK (packaged): Electron 45.7.0, ABI 150, SQLite 3.54.1, schema v1, 12 tables, packaged=true`.
+- Manual run of the built app with a temp data folder, driven over the Chrome DevTools protocol: window opens on Dashboard; all 9 sidebar pages render; Settings shows app info and the default lists from the database; app menu > About opens the dialog with version and data folder; in the page `require`, `process` and `module` are undefined, `window.api` has only `app` and `settings`, `eval` is blocked by the CSP.
+- `npm run dev` started with a temp data folder: Vite dev server and Electron start, the Dashboard renders from the dev server, database created (schema 0 -> 1).
+
+## Planned coverage (later phases)
+
+**Unit:** input validation, follow-up status, reminder scheduling (month-end, leap year, DST), duplicate detection and normalisation, daily metrics, EOD calculations, template personalisation.
+
+**Integration:** lead create/update, call creation, follow-up creation, reminder persistence, meeting creation, backup and restore.
+
+**End-to-end (Phase 10, Playwright `_electron`):** import a lead, open profile, log DNP call, log connected call, schedule follow-up, create reminder, close app, reopen after due time, missed reminder shown, mark completed, generate EOD. Plus minimise-and-notify behaviour.
+
+**Packaged build:** install, launch from Start Menu, data persists across restart and reinstall.

@@ -1,0 +1,39 @@
+appId: com.aileaddesk.app
+productName: AI Lead Desk
+copyright: AI Lead Desk
+directories:
+  output: release
+  buildResources: assets
+files:
+  - out/**/*
+  - package.json
+  - "!**/*.map"
+  # Keep only the Windows x64 SQLite binary; sources and other platforms are not needed.
+  - "!node_modules/better-sqlite3/{deps,src}/**"
+  - "!node_modules/better-sqlite3/prebuilds/{darwin-*,linux-*,linuxmusl-*,win32-arm64}.node"
+# The SQLite native module must live outside the asar archive to be loadable.
+asarUnpack:
+  - "**/*.node"
+# better-sqlite3 ships N-API prebuilds that work in Electron as-is; no rebuild or compiler needed.
+npmRebuild: false
+nodeGypRebuild: false
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  executableName: AI Lead Desk
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: AI Lead Desk
+  # Never delete the user's database on uninstall.
+  deleteAppDataOnUninstall: false

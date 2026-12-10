@@ -1,8 +1,16 @@
 # Known Issues
 
-No application exists yet, so there are no functional issues.
+## Open
 
-## Open setup items
+- **CRM modules not built yet.** Dashboard, My Leads, Calls, Follow-ups, Reminders, Meetings, Templates and Reports show an "is not available yet" message (Phases 3-8). Settings is read-only (editing in Phase 9).
+- **Top bar is incomplete on purpose.** Global search, the notification bell and quick-add are not shown until the leads (Phase 3) and reminders (Phase 6) modules exist, because they would do nothing. The top bar currently has the page title and the app menu (Open data folder, About).
+- **No application icon.** The packaged app uses Electron's default icon (`assets/` has no `.ico` yet). Needed before the installer in Phase 10.
+- **Installer not verified.** `npm run dist` is configured (NSIS, per-user, keeps data on uninstall) but has not been built or installed yet; only the unpacked package (`npm run pack`) was tested. Phase 10.
+- **Unsigned build.** Windows SmartScreen will warn when the installer is run. Code signing costs money and is out of scope.
+- **Dev-mode CSP is looser** than production (inline scripts and a localhost WebSocket are allowed for Vite hot reload). Production builds use the strict policy; covered by `tests/unit/csp.test.ts`.
+- **Renderer error boundary covers the whole app.** If a page crashes, the whole window shows the error message with "Try again" (the sidebar is hidden while it is shown). Per-page boundaries can be added as modules arrive.
+- **Low free memory** on the development machine (about 2 GB free of 15.8 GB at inspection). Builds and packaging worked, but closing other apps during Phase 10 E2E runs is advisable.
 
-- **Visual Studio C++ Build Tools not installed.** better-sqlite3 is a native module. If no prebuilt binary matches the chosen Electron version, it must be compiled locally, which needs the "Desktop development with C++" workload. See ARCHITECTURE.md, risk R1.
-- **Low free memory at inspection time** (about 2 GB of 15.8 GB free). Electron builds and Playwright runs are memory-hungry; closing other apps during builds is advisable.
+## Resolved
+
+- **better-sqlite3 and missing C++ Build Tools (risk R1/R2).** Resolved in Phase 1: better-sqlite3 13.2.0 ships N-API prebuilt binaries that load in Node 24 and Electron 45 without compiling. No Build Tools needed.

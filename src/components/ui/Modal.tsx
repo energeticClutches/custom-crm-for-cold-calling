@@ -1,0 +1,68 @@
+import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { X } from 'lucide-react';
+import { cn } from '../../utils/cn';
+
+export interface ModalProps {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  footer?: ReactNode;
+  size?: 'sm' | 'md' | 'lg';
+  /** Prevents closing with Escape or the close button (e.g. while saving). */
+  dismissible?: boolean;
+}
+
+const widths = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-3xl' };
+
+/**
+ * Modal built on the native <dialog> element: focus is trapped inside, Escape closes
+ * it, and focus returns to the opener when it closes.
+ */
+export function Modal({ open, title, onClose, children, footer, size = 'md', dismissible = true }: ModalProps) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (dismissible) onClose();
+      }}
+      className={cn(
+        'm-auto w-full rounded-lg border border-slate-200 bg-surface p-0 text-slate-800 shadow-xl',
+        widths[size],
+      )}
+    >
+      {open && (
+        <>
+          <header className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+            <h2 id={titleId} className="text-base font-semibold text-slate-900">
+              {title}
+            </h2>
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={!dismissible}
+              aria-label="Close"
+              className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-40"
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </header>
+          <div className="px-5 py-4">{children}</div>
+          {footer && <footer className="flex justify-end gap-2 border-t border-slate-100 px-5 py-3">{footer}</footer>}
+        </>
+      )}
+    </dialog>
+  );
+}

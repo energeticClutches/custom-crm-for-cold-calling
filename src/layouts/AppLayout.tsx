@@ -1,0 +1,21 @@
+import { Outlet, useLocation } from 'react-router';
+import { titleForPath } from '../app/navigation';
+import { Sidebar } from './Sidebar';
+import { TopBar } from './TopBar';
+
+export function AppLayout() {
+  const { pathname } = useLocation();
+  return (
+    <div className="flex h-full">
+      <Sidebar />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <TopBar title={titleForPath(pathname)} />
+        <main className="flex-1 overflow-y-auto px-6 py-6">
+          <div className="mx-auto max-w-7xl">
+            <Outlet />
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}

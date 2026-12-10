@@ -2,7 +2,7 @@
 
 A personal, local-first desktop CRM for Windows 11, built for a cold-calling and lead-generation workflow: leads, call logs (including DNP attempts), follow-ups, reminders, meetings, email/WhatsApp templates and end-of-day (EOD) reports.
 
-> **Status: planning only.** No application code has been written yet. The folder structure, Git repository and documentation skeletons exist; everything else below is *planned*, not implemented. See [docs/DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md).
+> **Status: foundation built (Phases 1-2).** The secure Electron shell, the app layout, shared UI components and the full SQLite database with migrations are in place. The CRM modules (leads, calls, follow-ups, reminders, meetings, templates, reports) are not built yet; their pages say so. See [docs/DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md).
 
 ## Principles
 
@@ -11,7 +11,7 @@ A personal, local-first desktop CRM for Windows 11, built for a cold-calling and
 - Nothing is sent automatically (no auto email, WhatsApp, LinkedIn, telephony or call recording). Activities are logged manually.
 - Architecture keeps a clean boundary so a local AI module (e.g. Ollama) can be added later without touching core features.
 
-## Planned stack
+## Stack
 
 Electron · React · TypeScript · Vite · Tailwind CSS · Lucide icons · SQLite via better-sqlite3 · Recharts · Zod · date-fns · Electron Builder. Exact versions are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -32,14 +32,46 @@ assets/     icons and installer resources
 | File | Purpose |
 |---|---|
 | [PRODUCT_SPECIFICATION.md](docs/PRODUCT_SPECIFICATION.md) | What the product must do (requirements) |
-| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Proposed architecture, dependencies, phased plan, risks |
-| [DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) | Planned SQLite schema |
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture, dependencies, phased plan, risks, as-built decisions |
+| [DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) | SQLite schema, migrations, history rules |
 | [INSTALLATION.md](docs/INSTALLATION.md) | Dev setup and installer instructions (to be completed) |
 | [USER_GUIDE.md](docs/USER_GUIDE.md) | End-user guide (to be written as features ship) |
 | [TESTING.md](docs/TESTING.md) | Test strategy and results |
 | [DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md) | Log of completed work |
 | [KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) | Open problems and limitations |
 
-## Getting started
+## Getting started (developers)
 
-Not yet available. Development commands (`npm install`, `npm run dev`, `npm run build`) will be documented here once Phase 1 is complete.
+Requires Windows 10/11 x64 and Node.js 22.12 or newer (developed on Node 24.16). No C++ build tools are needed: the SQLite driver ships a prebuilt binary that works in both Node and Electron.
+
+```powershell
+npm install
+npm run dev
+```
+
+The first `npm run dev` downloads the Electron runtime (about 100 MB) if it is not already present.
+
+### npm scripts
+
+| Script | What it does |
+|---|---|
+| `npm run dev` | Starts the app with hot reload (Vite dev server + Electron). Data goes to `%APPDATA%\AI Lead Desk Dev`. |
+| `npm run build` | Builds main, preload and renderer into `out/` |
+| `npm start` | Runs the last build from `out/` (production mode, no hot reload) |
+| `npm run typecheck` | TypeScript checks for all code |
+| `npm run lint` | ESLint |
+| `npm test` | Unit and database integration tests (Vitest, temporary databases) |
+| `npm run test:watch` | Vitest in watch mode |
+| `npm run check` | typecheck + lint + test |
+| `npm run test:electron` | Headless smoke test of the built app inside Electron (run `npm run build` first) |
+| `npm run pack` | Builds and packages an unpacked app in `release\win-unpacked` (quick packaging test, no installer) |
+| `npm run pack:smoke` | Headless smoke test of the packaged exe (run `npm run pack` first) |
+| `npm run dist` | Runs all checks, then builds the Windows NSIS installer into `release\` |
+
+### Using a separate data folder
+
+Set `AI_LEAD_DESK_DATA_DIR` to point the app at any folder, e.g. for trials or testing. The real database is never touched. Details in [docs/TESTING.md](docs/TESTING.md).
+
+```powershell
+$env:AI_LEAD_DESK_DATA_DIR = "$env:TEMP\ald-trial"; npm run dev
+```
