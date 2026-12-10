@@ -80,7 +80,13 @@ export function useReminderActions() {
       {rescheduling && (
         <RescheduleDialog
           subject={rescheduling.title}
-          hint={rescheduling.followupId ? 'The follow-up moves to the new time too.' : undefined}
+          hint={
+            rescheduling.followupId
+              ? 'The follow-up moves to the new time too.'
+              : rescheduling.meetingId
+                ? 'Only the reminder moves. To move the meeting itself, reschedule it under Meetings.'
+                : undefined
+          }
           onClose={() => setRescheduling(null)}
           onReschedule={async (at) => {
             await api.reminders.reschedule({ id: rescheduling.id, at });
@@ -162,6 +168,7 @@ export function ReminderList({
                   {r.missed && <StatusBadge status="Missed" tone="danger" />}
                   <StatusBadge status={r.type} tone="neutral" />
                   {r.followupId && <span className="text-xs text-slate-500">Follow-up</span>}
+                  {r.meetingId && <span className="text-xs text-slate-500">Meeting reminder</span>}
                 </div>
                 {showLead && r.leadId !== null && (
                   <p className="mt-0.5 text-sm text-slate-600">

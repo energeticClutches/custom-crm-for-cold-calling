@@ -5,7 +5,7 @@ import type { LeadDetail } from '@shared/types/leads';
 import { LogCallDialog } from '../../components/activities/LogCallDialog';
 import { RecordActivityDialog } from '../../components/activities/RecordActivityDialog';
 import { useReminderChanges } from '../../components/followups/changes';
-import { LeadFollowups, LeadReminders } from './LeadSchedule';
+import { LeadFollowups, LeadMeetings, LeadReminders } from './LeadSchedule';
 import {
   Button,
   Card,
@@ -287,6 +287,7 @@ function History({ detail, formats }: { detail: LeadDetail; formats: DateFormats
       name: 'Meetings',
       entries: detail.meetings.map((m) => ({ key: m.id, title: m.title, at: m.at, badge: m.status, text: m.platform })),
       empty: 'No meetings with this lead.',
+      content: <LeadMeetings lead={lead} archived={archived} />,
     },
     {
       name: 'Communication',

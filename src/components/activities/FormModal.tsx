@@ -9,6 +9,7 @@ import { Button, Modal, useUnsavedInput, type ModalProps } from '../ui';
 export function FormModal({
   title,
   submitLabel,
+  cancelLabel = 'Cancel',
   dirty,
   saving,
   error,
@@ -20,6 +21,7 @@ export function FormModal({
 }: {
   title: string;
   submitLabel: string;
+  cancelLabel?: string;
   dirty: boolean;
   saving: boolean;
   error: string | null;
@@ -56,7 +58,7 @@ export function FormModal({
         ) : (
           <>
             <Button variant="secondary" onClick={requestClose} disabled={saving}>
-              Cancel
+              {cancelLabel}
             </Button>
             <Button type="submit" form={formId} loading={saving} disabled={submitDisabled}>
               {submitLabel}
