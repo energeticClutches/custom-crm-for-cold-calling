@@ -13,11 +13,9 @@ import { keysOfInput, toDuplicateMatch } from '../lead-mapping';
 import { buildLeadIndex } from '../leads.service';
 import { unguardCsvCell } from '../spreadsheet';
 import type { SheetData } from './read-file';
+import { FIELD_LABELS, planLeadUpdate } from './update';
 
-export const FIELD_LABELS = Object.fromEntries(IMPORT_FIELDS.map((f) => [f.key, f.label])) as Record<
-  ImportFieldKey,
-  string
->;
+export { FIELD_LABELS };
 
 /** One data row after validation and duplicate detection. */
 export interface PreparedRow {
@@ -227,7 +225,7 @@ export function analyseSheet(db: Db, sheet: SheetData, mapping: ColumnMapping): 
   const companies = companiesByName(db);
 
   return sheet.rows.map((row): PreparedRow => {
-    const base = { rowNumber: row.rowNumber, errors: [], warnings: [], matches: [], sameAsRows: [] };
+    const base = { rowNumber: row.rowNumber, errors: [], warnings: [], matches: [], sameAsRows: [], unchangedLeadIds: [] };
     if (row.cells.every((c) => c === '')) {
       return {
         check: { ...base, state: 'blank', contactName: '', companyName: '', mobileNumber: '', email: '' },
@@ -255,7 +253,9 @@ export function analyseSheet(db: Db, sheet: SheetData, mapping: ColumnMapping): 
     inFile.add(keys, row.rowNumber);
 
     const company = input.company.name ? companies.get(companyKey(input.company.name)) : undefined;
-    if (company?.archived_at) warnings.push(`Company "${company.company_name}" is archived.`);
+    if (company?.archived_at) {
+      warnings.push(`Company "${company.company_name}" is archived. Adding a lead to it restores it.`);
+    }
 
     return {
       check: {
@@ -265,6 +265,9 @@ export function analyseSheet(db: Db, sheet: SheetData, mapping: ColumnMapping): 
         warnings,
         matches: hits.map(toDuplicateMatch),
         sameAsRows,
+        unchangedLeadIds: hits
+          .filter((h) => planLeadUpdate(db, h.ref, input, provided).changes.length === 0)
+          .map((h) => h.ref.id),
       },
       cells: row.cells,
       input,

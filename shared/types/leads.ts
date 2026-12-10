@@ -188,6 +188,8 @@ export interface ImportRowCheck {
   matches: DuplicateMatch[];
   /** Earlier rows of the same file this row appears to repeat. */
   sameAsRows: number[];
+  /** Matched leads that updating from this row would not change. */
+  unchangedLeadIds: number[];
 }
 
 export interface ImportAnalysis {

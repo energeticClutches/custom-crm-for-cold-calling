@@ -2,28 +2,27 @@ import type { Db } from '../../../database/db';
 import {
   companiesByName,
   companyKey,
+  findCompanyRow,
   insertCompanyRow,
+  setCompanyArchivedAt,
   updateCompanyRow,
   type CompanyRow,
-  findCompanyRow,
 } from '../../../database/repositories/companies.repository';
 import { insertActivity } from '../../../database/repositories/history.repository';
 import {
   findLeadRow,
   insertLeadRow,
   updateLeadRow,
-  type LeadValues,
 } from '../../../database/repositories/leads.repository';
-import type { ImportFieldKey } from '../../../shared/constants/lead';
 import type { ImportRunInput, RowDecision } from '../../../shared/schemas/import';
 import type { LeadInput } from '../../../shared/schemas/lead';
 import type { ImportOutcome, ImportResult, ImportRowResult } from '../../../shared/types/leads';
-import { normalizeEmail, normalizePhone } from '../../../shared/utils/normalize';
 import { AppError } from '../../ipc/errors';
 import { fillBlankCompanyFields, hasOtherDetails, toCompanyValues } from '../companies.service';
 import { toLeadValues } from '../lead-mapping';
-import { analyseSheet, FIELD_LABELS, type PreparedRow } from './analyse';
+import { analyseSheet, type PreparedRow } from './analyse';
 import type { SheetData } from './read-file';
+import { keptCompany, planLeadUpdate } from './update';
 
 type Choices = Pick<ImportRunInput, 'mapping' | 'duplicateAction' | 'decisions'>;
 
@@ -137,14 +136,20 @@ function importRow(run: Run, row: PreparedRow, choices: Choices, decision: RowDe
   const update = updateFromRow(run, row, input, targetId!);
   const warnings = [...check.warnings, ...update.warnings];
   if (update.changes.length === 0) {
-    return result('skipped', 'Nothing to update: the saved lead already has these details.', targetId, warnings);
+    const message = update.warnings.length
+      ? 'Nothing was updated.'
+      : 'Nothing to update: the saved lead already has these details.';
+    return result('skipped', message, targetId, warnings);
   }
   run.updatedLeads.add(targetId!);
   return result('updated', `Updated ${update.changes.join('; ')}.`, targetId, warnings);
 }
 
-/** Links to a saved company by name without changing it, or creates it. */
-function companyFor(run: Run, input: LeadInput): { id: number | null; warnings: string[] } {
+/**
+ * Links to a saved company by name without changing its details, or creates it. An
+ * archived company is restored when the lead joining it is active.
+ */
+function companyFor(run: Run, input: LeadInput, activeLead: boolean): { id: number | null; warnings: string[] } {
   const { id: _unused, ...details } = input.company;
   if (!details.name) return { id: null, warnings: [] };
   const key = companyKey(details.name);
@@ -170,17 +175,17 @@ function companyFor(run: Run, input: LeadInput): { id: number | null; warnings: 
         : [],
     };
   }
-  return {
-    id: existing.id,
-    warnings: hasOtherDetails(existing, values) ? [keptCompany(existing)] : [],
-  };
+  const warnings = hasOtherDetails(existing, values) ? [keptCompany(existing.company_name)] : [];
+  if (activeLead && existing.archived_at) {
+    setCompanyArchivedAt(run.db, existing.id, false);
+    run.companies.set(key, { ...existing, archived_at: null });
+    warnings.push(`Company "${existing.company_name}" was archived, so it has been restored.`);
+  }
+  return { id: existing.id, warnings };
 }
 
-const keptCompany = (company: CompanyRow) =>
-  `Company "${company.company_name}" is already saved, so its details were not changed.`;
-
 function createFromRow(run: Run, input: LeadInput, rowNumber: number): { id: number; warnings: string[] } {
-  const company = companyFor(run, input);
+  const company = companyFor(run, input, true);
   const id = insertLeadRow(run.db, toLeadValues(input, company.id));
   insertActivity(run.db, {
     leadId: id,
@@ -191,71 +196,22 @@ function createFromRow(run: Run, input: LeadInput, rowNumber: number): { id: num
   return { id, warnings: company.warnings };
 }
 
-/** Lead fields an update may change. The contact name and an existing company are never changed. */
-const UPDATABLE: readonly [ImportFieldKey & keyof LeadInput, keyof LeadValues][] = [
-  ['designation', 'designation'],
-  ['mobileNumber', 'mobile_number'],
-  ['alternativeMobile', 'alternative_mobile'],
-  ['email', 'email'],
-  ['linkedinUrl', 'linkedin_url'],
-  ['leadStatus', 'lead_status'],
-  ['leadSource', 'lead_source'],
-  ['assignedDate', 'assigned_date'],
-  ['notes', 'notes'],
-];
-
-/**
- * Applies the row's non-empty values to a saved lead. Empty cells never erase anything,
- * notes are added to rather than replaced, and the old values are kept in the history.
- */
+/** Applies the row to a saved lead; the old values are kept in the history. */
 function updateFromRow(run: Run, row: PreparedRow, input: LeadInput, leadId: number) {
   const lead = findLeadRow(run.db, leadId)!;
-  const next: LeadValues = { ...lead };
-  const changes: string[] = [];
-  const history: string[] = [];
-  const warnings: string[] = [];
+  const update = planLeadUpdate(run.db, lead, input, row.provided);
+  const { next, changes, history } = update;
+  const warnings = [...update.warnings];
 
-  for (const [field, column] of UPDATABLE) {
-    if (!row.provided.has(field)) continue;
-    const before = String(lead[column] ?? '');
-    let after = String(input[field]);
-    if (field === 'notes') {
-      if (before.includes(after)) continue;
-      after = before ? `${before}\n${after}` : after;
-    } else if (sameValue(field, before, after)) {
-      continue;
-    }
-    Object.assign(next, { [column]: after });
-    changes.push(FIELD_LABELS[field]);
-    history.push(
-      field === 'notes' ? `Notes added: ${input.notes}` : `${FIELD_LABELS[field]}: ${before || '(empty)'} -> ${after}`,
-    );
+  if (update.linkCompany) {
+    const company = companyFor(run, input, lead.archived_at === null);
+    next.company_id = company.id;
+    warnings.push(...company.warnings);
   }
-  next.mobile_normalized = normalizePhone(next.mobile_number);
-  next.email_normalized = normalizeEmail(next.email);
-
-  if (input.company.name) {
-    const current = lead.company_id === null ? undefined : findCompanyRow(run.db, lead.company_id);
-    if (!current) {
-      const company = companyFor(run, input);
-      next.company_id = company.id;
-      warnings.push(...company.warnings);
-      changes.push('Company');
-      history.push(`Company: (none) -> ${input.company.name}`);
-    } else if (companyKey(current.company_name) === companyKey(input.company.name)) {
-      const { id: _unused, ...details } = input.company;
-      const values = toCompanyValues(details);
-      const filled = fillBlankCompanyFields(current, values);
-      if (hasOtherDetails({ ...current, ...filled }, values)) warnings.push(keptCompany(current));
-      if (filled) {
-        updateCompanyRow(run.db, current.id, filled);
-        run.companies.set(companyKey(filled.company_name), { ...current, ...filled });
-        changes.push('missing company details');
-        history.push('Missing company details filled in');
-      }
-    } else {
-      warnings.push(`The lead stays with "${current.company_name}"; an import does not move leads between companies.`);
-    }
+  if (update.companyFill) {
+    const { id, values } = update.companyFill;
+    updateCompanyRow(run.db, id, values);
+    run.companies.set(companyKey(values.company_name), findCompanyRow(run.db, id)!);
   }
 
   if (changes.length > 0) {
@@ -268,14 +224,4 @@ function updateFromRow(run: Run, row: PreparedRow, input: LeadInput, leadId: num
     });
   }
   return { changes, warnings };
-}
-
-/** The same number or email written differently is not a change. */
-function sameValue(field: ImportFieldKey, before: string, after: string): boolean {
-  if (field === 'mobileNumber' || field === 'alternativeMobile') {
-    const normalized = normalizePhone(before);
-    return normalized !== null && normalized === normalizePhone(after);
-  }
-  if (field === 'email') return normalizeEmail(before) === normalizeEmail(after);
-  return before === after;
 }

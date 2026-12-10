@@ -38,6 +38,9 @@ export function ConfirmStep({
             'No saved lead will be changed.'
           )}
         </li>
+        {plan.unchanged > 0 && (
+          <li>{plural(plan.unchanged, 'matching row')} will change nothing: there is nothing new to add.</li>
+        )}
         {plan.skipDuplicates > 0 && <li>{plural(plan.skipDuplicates, 'duplicate row')} will be skipped.</li>}
         {plan.errors > 0 && <li>{plural(plan.errors, 'row')} with errors will not be imported.</li>}
         {plan.blank > 0 && <li>{plural(plan.blank, 'empty row')} will be skipped.</li>}

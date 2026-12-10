@@ -20,8 +20,9 @@ export function AppLayout() {
             </>
           }
         />
-        <main className="flex-1 overflow-y-auto px-6 py-6">
-          <div className="mx-auto max-w-7xl">
+        <main className="flex-1 overflow-y-auto px-6 pt-6">
+          {/* The bottom space lets the last buttons on a page scroll clear of a notification. */}
+          <div className="mx-auto max-w-7xl pb-24">
             <Outlet />
           </div>
         </main>

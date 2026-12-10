@@ -2,19 +2,6 @@
 
 ## Open
 
-### Bugs found testing Phases 3-4 (2026-12-11)
-
-Not yet fixed. Each of KI-7 to KI-12 has an `it.fails` test in `tests/integration/leads-independent.test.ts`; change it to `it` when fixed.
-
-- **KI-6 (medium): the lead list search box drops typed characters.** Open My Leads and type `Bulk Lead 112` into Search at an ordinary pace, about a quarter of a second between some keys. Result: text such as `Bl ed12`. With uneven gaps of 150-350 ms, 7 of 10 attempts lost characters. Likely cause: `src/pages/Leads/SearchBox.tsx` copies the value coming back from the address bar over whatever has been typed since. The top bar search and the company search are not affected.
-- **KI-7 (medium): phone numbers in an exported CSV are damaged when Excel opens it.** Checked in Microsoft Excel: `+91-90000-00001` is calculated and shows `-89910`; `+1-202-555-0100` shows `-856`; `+919000000011` shows `9.19E+11`; `09000000012` loses its leading zero. Saving from Excel makes this permanent, and importing that file then rejects the `9.19E+11` row. `guardCsvCell` (`electron/services/spreadsheet.ts`) deliberately leaves values made of `+ - . ( )`, digits and spaces unprefixed. The `.xlsx` export is not affected.
-- **KI-8 (low): an import update drops a new note that already appears inside the old notes.** Lead notes `Do not call before 5 pm`; import the same person with notes `call` and choose Update. Result: "Nothing to update", the note is not added. Cause: `before.includes(after)` in `electron/services/import/run.ts`.
-- **KI-9 (low): an import update can make notes too long to edit.** Lead with 6,000 characters of notes; update by import with another 6,000. The lead now has 12,001, and every later save in the edit form fails with "Use 10000 characters or fewer" until the notes are cut.
-- **KI-10 (low): search is case-sensitive for accented letters.** With a lead `Élodie Brûlé`, searching `élodie` finds nothing; `Élodie` finds it. SQLite `LIKE` ignores case for A-Z only.
-- **KI-11 (low): a restored lead can belong to an archived company.** Archive a company's only lead, archive the company, restore the lead. The company stays archived (hidden from the company list) with an active lead. Importing a new lead into an archived company does the same, with a warning.
-- **KI-12 (low): the import confirmation overstates updates.** With "Update the saved lead", rows that match but have nothing new are counted: "3 saved leads will be updated", then the result shows 1 updated.
-- **KI-13 (low): notifications cover the form buttons.** At 1344 px wide, a toast in the bottom right corner sits on top of Cancel and Save at the end of the lead form for 4-8 seconds, so clicks on them do nothing until it goes.
-
 ### Waiting for the user
 
 - **A stray development database has the old lead statuses.** On 2026-12-11 a faulty test script started the app without `AI_LEAD_DESK_DATA_DIR`, which created `%APPDATA%\AI Lead Desk Dev`. Its database is empty (no leads or other records) but holds the earlier default status list, and the app never overwrites saved settings. Deleting that folder makes `npm run dev` start fresh with the correct list. It has been left in place. The installed app's folder is not affected.
@@ -31,6 +18,8 @@ Not yet fixed. Each of KI-7 to KI-12 has an `it.fails` test in `tests/integratio
 
 ### Leads, import and export
 
+- **Some phone numbers show a leading apostrophe when a CSV export is opened in Excel** (for example `'+919000000011` or `'09000000012`). This stops Excel changing them; importing the file removes it. Numbers written with spaces, and the `.xlsx` export, have no apostrophe.
+- **The import confirmation can still count one update too many** when two rows each add the same missing detail to one company: the second then has nothing left to change.
 - **Phone numbers are compared on their last 10 digits**, so `+91 90000 00001` and `09000000001` match. Two numbers that differ only in country code would also be flagged. A flag never changes or merges anything.
 - **Old Excel `.xls` files are not supported.** Save as `.xlsx` or CSV.
 - **Import limits:** 10,000 rows, 100 columns, 10 MB, one sheet at a time.
@@ -45,6 +34,17 @@ Not yet fixed. Each of KI-7 to KI-12 has an `it.fails` test in `tests/integratio
 - **Low free memory** on the development machine (about 2 GB free of 15.8 GB at inspection). Builds and packaging worked, but closing other apps during Phase 10 E2E runs is advisable.
 
 ## Resolved
+
+Bugs found by testing Phases 3-4, fixed on 2026-12-11:
+
+- **KI-6: the lead list search box dropped typed characters.** A search coming back from the address bar no longer replaces newer typing (`src/pages/Leads/search-state.ts`). Checked in the running app; the old code failed the same check.
+- **KI-7: Excel damaged phone numbers in a CSV export.** Values Excel would change are written with a leading apostrophe, which the import removes. Checked in Microsoft Excel.
+- **KI-8: an import update dropped a note whose words were already in the old notes.** A note is now skipped only if the same whole lines are already there.
+- **KI-9: an import update could make notes too long to edit.** A note that would not fit in 10,000 characters is not added, and the import result says so.
+- **KI-10: search was case-sensitive for accented letters.** Lead, company and contact searches now ignore case in every alphabet.
+- **KI-11: a restored lead could belong to an archived company.** Restoring a lead, or importing a new one, restores its company too.
+- **KI-12: the import confirmation overstated updates.** Matching rows with nothing new are counted separately.
+- **KI-13: notifications covered form buttons.** Pages have room to scroll their last buttons clear, clicks pass through a notification (except its close button), and a repeated message replaces the earlier one. Checked in the running app.
 
 Bugs found by testing Phases 1-2, fixed on 2026-12-11:
 

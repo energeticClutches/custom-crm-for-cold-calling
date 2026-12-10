@@ -4,13 +4,16 @@ Read this first in every new session. Update "Where we are" and add to the log a
 
 ## Where we are (2026-12-11)
 
-**Current step:** `phase-tester` finished testing the bug fixes and Phases 3-4. Last independently tested commit: `f7e0bc9`. Open bugs: KI-6 to KI-13.
+**Current step:** `activity-builder` is fixing KI-6 to KI-13, then building Phase 5 (calls). Last independently tested commit: `f7e0bc9`.
 
-**Waiting on the user (not blocking):** may we delete `%APPDATA%\AI Lead Desk Dev`? Do not delete it without a yes.
+**Waiting on the user (not blocking):**
+- May we delete `%APPDATA%\AI Lead Desk Dev`? Do not delete it without a yes.
+- Told them to deactivate the access key that a test run exposed.
 
 **Next:**
-1. Fix KI-6 and KI-7 (medium), then KI-8 to KI-13 (low). See `KNOWN_ISSUES.md`.
-2. Run `activity-builder` on Phase 5. Tell it the database still allows `UPDATE` on `call_logs`, but call attempts must never be overwritten (see `KNOWN_ISSUES.md`).
+1. Get `activity-builder`'s report. If the session was cut off before it finished, start it again and tell it to continue from the existing files.
+2. Run `reminder-builder` on Phase 6.
+3. Run `phase-tester` on the bug fixes and Phases 5-6.
 
 ## Checklist
 
@@ -51,4 +54,7 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - Phases 3-4 done: pages, import wizard, top bar search and quick-add. 169 tests, smoke, packaged smoke and an end-to-end run in the built app pass. Found and fixed while testing: typing a company name in lower case renamed the company; some unused company details in imports gave no warning.
 - A faulty test script in the bug-fix part created `%APPDATA%\AI Lead Desk Dev` (empty database, old status list). Left in place; ask the user whether to delete it. See `KNOWN_ISSUES.md`.
 - `phase-tester` finished Phases 3-4: KI-1 to KI-5 fixes, import/export (packaged exe, real dialogs, Excel), duplicates and links pass. Found KI-6 (search box drops typed letters), KI-7 (CSV phone numbers damaged by Excel) and six low ones. 188 tests pass, 6 expected fail; committed, not pushed.
-- Tell the user: early in that test a faulty dialog script opened one of their own files, which looks like it holds an access key. Nothing was saved or sent, but the text appeared in the session output, so they may want to replace that key.
+- Tell the user: early in that test a faulty dialog script opened one of their own files, which looks like it holds an access key. The app saved nothing from it, but part of the key is in the session transcript, so it should be replaced.
+- Told the user and sent a phone notification. Added file-protection rules for all agents to `CLAUDE.md`.
+- Started `activity-builder`: fix KI-6 to KI-13, then Phase 5.
+- `activity-builder` part 1 done: KI-6 to KI-13 fixed (220 tests pass; KI-6 and KI-13 checked in the running app, KI-7 in Excel). Next: Phase 5.

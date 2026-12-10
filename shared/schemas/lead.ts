@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ARCHIVE_FILTERS, EXPORT_FORMATS, LEAD_SORT_KEYS, MAX_BULK_IDS } from '../constants/lead';
+import { ARCHIVE_FILTERS, EXPORT_FORMATS, LEAD_SORT_KEYS, MAX_BULK_IDS, MAX_NOTES_LENGTH } from '../constants/lead';
 
 /** Validation shared by the lead and company forms, the importer and the IPC layer. */
 
@@ -64,7 +64,7 @@ export const leadInputSchema = z.strictObject({
   leadStatus: text(60).min(1, 'Choose a status'),
   leadSource: text(60),
   assignedDate: dateOrEmpty,
-  notes: text(10000),
+  notes: text(MAX_NOTES_LENGTH),
   company: leadCompanySchema,
 });
 export type LeadInput = z.infer<typeof leadInputSchema>;

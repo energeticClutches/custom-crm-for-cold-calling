@@ -39,7 +39,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback(
     (toast: ToastInput) => {
       const id = nextId.current++;
-      setToasts((list) => [...list.slice(-4), { ...toast, id }]);
+      // A repeat (e.g. pressing Save again) replaces the earlier copy instead of stacking up the screen.
+      const repeats = (t: ToastItem) => t.title === toast.title && t.message === toast.message;
+      setToasts((list) => [...list.filter((t) => !repeats(t)).slice(-4), { ...toast, id }]);
       window.setTimeout(() => dismiss(id), DURATION[toast.tone]);
     },
     [dismiss],
@@ -65,7 +67,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div
               key={t.id}
               role={t.tone === 'error' ? 'alert' : 'status'}
-              className="pointer-events-auto flex gap-3 rounded-lg border border-slate-200 bg-surface p-3 shadow-lg"
+              // Clicks pass through to whatever is underneath; only the close button takes them.
+              className="flex gap-3 rounded-lg border border-slate-200 bg-surface p-3 shadow-lg"
             >
               <Icon size={18} aria-hidden="true" className={cn('mt-0.5 shrink-0', TONE_CLASSES[t.tone])} />
               <div className="min-w-0 flex-1">
@@ -76,7 +79,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => dismiss(t.id)}
                 aria-label="Dismiss notification"
-                className="h-6 w-6 shrink-0 rounded text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="pointer-events-auto h-6 w-6 shrink-0 rounded text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
                 <X size={14} aria-hidden="true" className="mx-auto" />
               </button>

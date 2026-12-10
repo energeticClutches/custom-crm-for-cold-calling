@@ -17,6 +17,8 @@ export function openDatabase(filePath: string): Db {
     // that protect leads, call records and activity history.
     db.pragma('recursive_triggers = ON');
     db.pragma('busy_timeout = 5000');
+    // For queries only: never use it in the schema, which other SQLite tools must be able to read.
+    db.function('fold_case', { deterministic: true }, (value) => (typeof value === 'string' ? foldCase(value) : value));
     const fk = db.pragma('foreign_keys', { simple: true });
     if (fk !== 1) {
       throw new Error('SQLite foreign key enforcement could not be enabled.');
@@ -26,6 +28,11 @@ export function openDatabase(filePath: string): Db {
     db.close();
     throw err;
   }
+}
+
+/** Lower case in every alphabet. SQLite's LIKE ignores case for A-Z only. */
+export function foldCase(value: string): string {
+  return value.normalize('NFC').toLowerCase();
 }
 
 /** Escapes %, _ and \\ so user text is matched literally by LIKE ... ESCAPE '\\'. */

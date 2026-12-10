@@ -1,4 +1,4 @@
-/** Added by the independent test of Phases 3-4. `it.fails` marks an open bug in docs/KNOWN_ISSUES.md. */
+/** Added by the independent test of Phases 3-4. Tests named KI-n cover bugs listed in docs/KNOWN_ISSUES.md. */
 import fs from 'node:fs';
 import path from 'node:path';
 import ExcelJS from 'exceljs';
@@ -12,7 +12,7 @@ import {
   setLeadArchived,
   setLeadStatus,
 } from '../../electron/services/leads.service';
-import { setCompanyArchived } from '../../electron/services/companies.service';
+import { listCompanies, setCompanyArchived } from '../../electron/services/companies.service';
 import { guardCsvCell, unguardCsvCell } from '../../electron/services/spreadsheet';
 import { planImport } from '../../src/pages/Leads/import/plan';
 import type { DuplicateAction } from '../../shared/constants/lead';
@@ -108,9 +108,19 @@ describe('non-English text', () => {
     expect(search('Élodie')).toEqual(['Élodie Brûlé']);
   });
 
-  it.fails('KI-10: finds an accented name whatever the capitals', () => {
+  it('KI-10: finds an accented name whatever the capitals', () => {
     save({ contactName: 'Élodie Brûlé' });
     expect(search('élodie')).toEqual(['Élodie Brûlé']);
+    expect(search('BRÛLÉ')).toEqual(['Élodie Brûlé']);
+  });
+
+  it('KI-10: does the same for companies, and still treats % as ordinary text', () => {
+    save({ contactName: 'Person', company: { name: 'Ünal Örnek' } });
+    const find = (text: string) =>
+      listCompanies(t.db, { search: text, show: 'active', page: 1, pageSize: 25 }).items.map((c) => c.name);
+    expect(find('ünal ö')).toEqual(['Ünal Örnek']);
+    expect(find('%')).toEqual([]);
+    expect(search('%')).toEqual([]);
   });
 });
 
@@ -129,7 +139,7 @@ describe('spreadsheet safety', () => {
   });
 
   // Confirmed in Microsoft Excel: this cell is calculated and shows -89910.
-  it.fails('KI-7: does not let Excel calculate a hyphenated phone number', () => {
+  it('KI-7: does not let Excel calculate a hyphenated phone number', () => {
     expect(guardCsvCell('+91-90000-00001')).not.toBe('+91-90000-00001');
   });
 
@@ -141,16 +151,25 @@ describe('spreadsheet safety', () => {
 describe('updating by import', () => {
   const row = (notes: string) => `Contact name,Mobile number,Notes\nAsha Verma,9000000001,${notes}\n`;
 
-  it.fails('KI-8: adds a new note even if its words already appear in the old notes', async () => {
+  it('KI-8: adds a new note even if its words already appear in the old notes', async () => {
     const id = save({ mobileNumber: '9000000001', notes: 'Do not call before 5 pm' });
     await importCsv(row('call'), 'update');
     expect(getLeadDetail(t.db, id).lead.notes).toBe('Do not call before 5 pm\ncall');
   });
 
-  it.fails('KI-9: never makes notes too long for the edit form to save', async () => {
+  it('KI-8: does not add the same note twice', async () => {
+    const id = save({ mobileNumber: '9000000001', notes: 'First line\nCall after lunch\nLast line' });
+    const { result } = await importCsv(row('Call after lunch'), 'update');
+    expect(result).toMatchObject({ updated: 0, skipped: 1 });
+    expect(getLeadDetail(t.db, id).lead.notes).toBe('First line\nCall after lunch\nLast line');
+  });
+
+  it('KI-9: never makes notes too long for the edit form to save', async () => {
     const id = save({ mobileNumber: '9000000001', notes: 'x'.repeat(6000) });
-    await importCsv(row('y'.repeat(6000)), 'update');
-    expect(getLeadDetail(t.db, id).lead.notes.length).toBeLessThanOrEqual(10000);
+    const { result } = await importCsv(row('y'.repeat(6000)), 'update');
+    expect(getLeadDetail(t.db, id).lead.notes).toBe('x'.repeat(6000));
+    expect(result.rows[0]).toMatchObject({ outcome: 'skipped', message: 'Nothing was updated.' });
+    expect(result.rows[0]!.warnings.join(' ')).toMatch(/Notes were not added/);
   });
 });
 
@@ -173,20 +192,31 @@ describe('what the confirmation step promises', () => {
     }
   });
 
-  it.fails('KI-12: does not promise an update for a row that changes nothing', async () => {
+  it('KI-12: does not promise an update for a row that changes nothing', async () => {
     save({ mobileNumber: '9000000001' });
     const { analysis, result } = await importCsv('Contact name,Mobile number\nAsha Verma,9000000001\n', 'update');
     expect(planImport(analysis, 'update', new Map()).update).toBe(result.updated);
+    expect(planImport(analysis, 'update', new Map())).toMatchObject({ update: 0, unchanged: 1 });
   });
 });
 
 describe('archived companies', () => {
-  it.fails('KI-11: restoring a lead does not leave its company archived', () => {
+  it('KI-11: restoring a lead does not leave its company archived', () => {
     const id = save({ company: { name: 'Dormant Org' } });
     const companyId = getLeadDetail(t.db, id).company!.id;
     setLeadArchived(t.db, id, true);
     setCompanyArchived(t.db, companyId, true);
     setLeadArchived(t.db, id, false);
     expect(getLeadDetail(t.db, id).company!.archived).toBe(false);
+  });
+
+  it('KI-11: importing a lead into an archived company restores the company', async () => {
+    const first = save({ company: { name: 'Dormant Org' } });
+    const companyId = getLeadDetail(t.db, first).company!.id;
+    setLeadArchived(t.db, first, true);
+    setCompanyArchived(t.db, companyId, true);
+    const { result } = await importCsv('Contact name,Company name\nNew Person,Dormant Org\n');
+    expect(getLeadDetail(t.db, result.rows[0]!.leadId!).company).toMatchObject({ id: companyId, archived: false });
+    expect(result.rows[0]!.warnings.join(' ')).toMatch(/restored/);
   });
 });

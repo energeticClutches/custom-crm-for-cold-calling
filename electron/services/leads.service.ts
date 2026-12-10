@@ -1,5 +1,5 @@
 import type { Db } from '../../database/db';
-import { findCompanyRow } from '../../database/repositories/companies.repository';
+import { findCompanyRow, setCompanyArchivedAt } from '../../database/repositories/companies.repository';
 import {
   activitiesForLead,
   callsForLead,
@@ -125,7 +125,15 @@ export function setLeadArchived(db: Db, id: number, archived: boolean): void {
     if ((lead.archived_at !== null) === archived) return;
     if (archived) archiveLead(db, id);
     else unarchiveLead(db, id);
-    insertActivity(db, { leadId: id, type: 'Status Change', title: archived ? 'Lead archived' : 'Lead restored' });
+    // An active lead must not belong to an archived company, so restoring brings the company back.
+    const company = archived || lead.company_id === null ? undefined : findCompanyRow(db, lead.company_id);
+    if (company?.archived_at) setCompanyArchivedAt(db, company.id, false);
+    insertActivity(db, {
+      leadId: id,
+      type: 'Status Change',
+      title: archived ? 'Lead archived' : 'Lead restored',
+      description: company?.archived_at ? `Company "${company.company_name}" was restored too.` : undefined,
+    });
   })();
 }
 

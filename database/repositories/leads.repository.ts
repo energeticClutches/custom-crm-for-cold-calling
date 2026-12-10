@@ -1,7 +1,7 @@
 import type { LeadSortKey } from '../../shared/constants/lead';
 import type { LeadFilter, LeadSort } from '../../shared/schemas/lead';
 import { normalizePhone } from '../../shared/utils/normalize';
-import { escapeLike, nowIso, type Db } from '../db';
+import { escapeLike, foldCase, nowIso, type Db } from '../db';
 
 /**
  * Leads are never hard-deleted (a database trigger blocks it). Archiving hides a lead
@@ -133,8 +133,8 @@ function buildWhere(filter: LeadFilter): { sql: string; params: Record<string, u
       'c.company_name',
       'c.industry',
     ];
-    const matches = fields.map((f) => `${f} LIKE @search ESCAPE '\\'`);
-    params['search'] = `%${escapeLike(search)}%`;
+    const matches = fields.map((f) => `fold_case(${f}) LIKE @search ESCAPE '\\'`);
+    params['search'] = `%${escapeLike(foldCase(search))}%`;
     // A phone number typed differently from how it was saved should still be found.
     if (/^[\d\s()+.-]+$/.test(search)) {
       const digits = search.replace(/\D/g, '');

@@ -25,6 +25,7 @@ export const MAX_BULK_IDS = 20000;
 export const MAX_IMPORT_ROWS = 10000;
 export const MAX_IMPORT_COLUMNS = 100;
 export const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
+export const MAX_NOTES_LENGTH = 10000;
 
 /**
  * Fields a spreadsheet column can be mapped to. `label` is also the export column

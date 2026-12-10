@@ -1,6 +1,6 @@
 import type { ArchiveFilter } from '../../shared/constants/lead';
 import { normalizeName } from '../../shared/utils/normalize';
-import { escapeLike, nowIso, type Db } from '../db';
+import { escapeLike, foldCase, nowIso, type Db } from '../db';
 
 export interface CompanyValues {
   company_name: string;
@@ -90,10 +90,9 @@ export function queryCompanyRows(
   if (query.show === 'active') where.push('c.archived_at IS NULL');
   if (query.show === 'archived') where.push('c.archived_at IS NOT NULL');
   if (query.search.trim()) {
-    where.push(
-      `(c.company_name LIKE @search ESCAPE '\\' OR c.industry LIKE @search ESCAPE '\\' OR c.location LIKE @search ESCAPE '\\')`,
-    );
-    params['search'] = `%${escapeLike(query.search.trim())}%`;
+    const fields = ['c.company_name', 'c.industry', 'c.location'];
+    where.push(`(${fields.map((f) => `fold_case(${f}) LIKE @search ESCAPE '\\'`).join(' OR ')})`);
+    params['search'] = `%${escapeLike(foldCase(query.search.trim()))}%`;
   }
   const whereSql = where.length ? ` WHERE ${where.join(' AND ')}` : '';
   const { n: total } = db.prepare(`SELECT COUNT(*) AS n FROM companies c${whereSql}`).get(params) as { n: number };

@@ -103,6 +103,63 @@ describe('exporting leads', () => {
     expect(unguardCsvCell("'quoted'")).toBe("'quoted'");
   });
 
+  // Each of these was seen to be changed by Microsoft Excel when left as written.
+  it.each([
+    '+91-90000-00001',
+    '+1-202-555-0100',
+    '+919000000011',
+    '-9000000001',
+    '09000000012',
+    '919000000011',
+    '(9000000001)',
+    '98765.43210',
+    '+91 - 90000 - 00001',
+  ])('keeps %s as text in a CSV file and gets it back', (phone) => {
+    expect(guardCsvCell(phone)).toBe(`'${phone}`);
+    expect(unguardCsvCell(guardCsvCell(phone))).toBe(phone);
+  });
+
+  // Excel shows these as written, so they are not given a visible apostrophe.
+  it.each(['+91 90000 00001', '+1 (202) 555-0100', '022-2345-6789', '9000000001', '2026-12-01', 'Asha Verma', ''])(
+    'leaves %s unchanged',
+    (value) => {
+      expect(guardCsvCell(value)).toBe(value);
+      expect(unguardCsvCell(value)).toBe(value);
+    },
+  );
+
+  it('returns text that already starts with an apostrophe exactly', () => {
+    for (const value of ["'+919000000011", "'09000000012", "''=1+1", "'quoted'", "'+91 90000 00001"]) {
+      expect(unguardCsvCell(guardCsvCell(value))).toBe(value);
+    }
+  });
+
+  it('imports an exported CSV with every phone number exactly as saved', async () => {
+    const phones = ['+91-90000-00011', '+919000000012', '09000000013', '919000000014', '(9000000015)', '+91 90000 00016'];
+    const source = createTestDatabase();
+    const other = createTestDatabase();
+    try {
+      phones.forEach((mobileNumber, i) =>
+        createLead(source.db, leadInput({ contactName: `Phone ${i}`, mobileNumber }), { allowDuplicate: true }),
+      );
+      const file = path.join(source.dir, 'phones.csv');
+      await exportLeads(source.db, input(), file);
+      const sessions = createImportSessions();
+      const opened = await sessions.open(file);
+      const result = sessions.run(other.db, {
+        token: opened.token,
+        sheet: 0,
+        mapping: opened.preview.suggestedMapping,
+        duplicateAction: 'skip',
+        decisions: [],
+      });
+      expect(result.rows.map((r) => getLeadDetail(other.db, r.leadId!).lead.mobileNumber)).toEqual(phones);
+    } finally {
+      source.cleanup();
+      other.cleanup();
+    }
+  });
+
   it('explains when the file cannot be written', async () => {
     await expect(exportLeads(t.db, input(), t.dir)).rejects.toThrow(/could not be saved/);
   });
