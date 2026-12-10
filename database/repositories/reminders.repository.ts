@@ -249,3 +249,11 @@ export function countRemindersByTab(
     )
     .get({ ...params, now }) as Record<ReminderTab, number>;
 }
+
+/** The earliest time an active, not yet delivered reminder will alert, or null. */
+export function nextUndeliveredDueAt(db: Db): string | null {
+  const row = db
+    .prepare(`SELECT MIN(${DUE_AT}) AS t FROM reminders r WHERE ${ACTIVE} AND r.notified_at IS NULL AND r.missed_at IS NULL`)
+    .get() as { t: string | null };
+  return row.t;
+}

@@ -1,4 +1,5 @@
 import type { Db } from '../../database/db';
+import { nextUndeliveredDueAt } from '../../database/repositories/reminders.repository';
 import type { ReminderItem } from '../../shared/types/followups';
 import { deliverDueReminders, recoverMissedReminders } from './reminders.service';
 
@@ -19,6 +20,9 @@ export interface ReminderEngineOptions {
   timers?: {
     setInterval: (fn: () => void, ms: number) => unknown;
     clearInterval: (handle: unknown) => void;
+    /** Optional: wakes the engine exactly when the next reminder is due, between interval checks. */
+    setTimeout?: (fn: () => void, ms: number) => unknown;
+    clearTimeout?: (handle: unknown) => void;
   };
   logError?: (message: string, err: unknown) => void;
 }
@@ -35,14 +39,35 @@ export function createReminderEngine(options: ReminderEngineOptions) {
   const timers = options.timers ?? {
     setInterval: (fn: () => void, ms: number) => setInterval(fn, ms),
     clearInterval: (handle: unknown) => clearInterval(handle as ReturnType<typeof setInterval>),
+    setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms),
+    clearTimeout: (handle: unknown) => clearTimeout(handle as ReturnType<typeof setTimeout>),
   };
+  const intervalMs = options.intervalMs ?? DEFAULT_CHECK_INTERVAL_MS;
   const logError = options.logError ?? (() => undefined);
   let handle: unknown = null;
+  let wake: unknown = null;
+
+  /** If the next reminder is due before the next interval check, wake up for it exactly. */
+  function scheduleWake(): void {
+    if (!timers.setTimeout || !timers.clearTimeout || handle === null) return;
+    if (wake !== null) timers.clearTimeout(wake);
+    wake = null;
+    const next = nextUndeliveredDueAt(options.db);
+    if (!next) return;
+    const wait = new Date(next).getTime() - now().getTime();
+    if (wait > 0 && wait < intervalMs) {
+      wake = timers.setTimeout(() => {
+        wake = null;
+        tick();
+      }, wait + 50);
+    }
+  }
 
   function tick(): ReminderItem[] {
     try {
       const due = deliverDueReminders(options.db, now());
       if (due.length > 0) options.notifier.due(due);
+      scheduleWake();
       return due;
     } catch (err) {
       logError('Reminder check failed', err);
@@ -60,15 +85,17 @@ export function createReminderEngine(options: ReminderEngineOptions) {
       } catch (err) {
         logError('Missed-reminder recovery failed', err);
       }
+      if (handle === null) handle = timers.setInterval(tick, intervalMs);
       tick();
-      if (handle === null) handle = timers.setInterval(tick, options.intervalMs ?? DEFAULT_CHECK_INTERVAL_MS);
       return missed;
     },
     /** One check, e.g. straight after a reminder changed. */
     tick,
     stop(): void {
       if (handle !== null) timers.clearInterval(handle);
+      if (wake !== null) timers.clearTimeout?.(wake);
       handle = null;
+      wake = null;
     },
     get running(): boolean {
       return handle !== null;

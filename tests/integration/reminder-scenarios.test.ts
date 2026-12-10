@@ -383,3 +383,36 @@ describe('follow-up rules', () => {
     );
   });
 });
+
+describe('reminder engine timing', () => {
+  it('wakes exactly at the next due time between interval checks, and stops cleanly', () => {
+    const timeouts: { fn: () => void; ms: number }[] = [];
+    let cleared = 0;
+    const r = recorder();
+    const engine = createReminderEngine({
+      db,
+      notifier: r.notifier,
+      now: () => clock,
+      intervalMs: 15_000,
+      timers: {
+        setInterval: () => 1,
+        clearInterval: () => undefined,
+        setTimeout: (fn, ms) => timeouts.push({ fn, ms }),
+        clearTimeout: () => cleared++,
+      },
+    });
+    engine.start();
+    const id = createReminder(
+      db,
+      { leadId, type: 'Call', title: 'Soon', description: '', at: new Date(clock.getTime() + 5_000).toISOString() },
+      clock,
+    ).id;
+    engine.tick();
+    expect(timeouts.at(-1)!.ms).toBe(5_050);
+    clock = new Date(clock.getTime() + 5_050);
+    timeouts.at(-1)!.fn();
+    expect(r.dueIds()).toEqual([id]);
+    engine.stop();
+    expect(engine.running).toBe(false);
+  });
+});
