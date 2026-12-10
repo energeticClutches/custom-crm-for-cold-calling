@@ -69,4 +69,27 @@ export const api = {
   activities: {
     create: (input: Input<'activities', 'create'>) => unwrap(window.api.activities.create(input)),
   },
+  followups: {
+    list: (input: Input<'followups', 'list'>) => unwrap(window.api.followups.list(input)),
+    typeOptions: () => unwrap(window.api.followups.typeOptions()),
+    create: (input: Input<'followups', 'create'>) => unwrap(window.api.followups.create(input)),
+    update: (input: Input<'followups', 'update'>) => unwrap(window.api.followups.update(input)),
+    reschedule: (input: Input<'followups', 'reschedule'>) => unwrap(window.api.followups.reschedule(input)),
+    snooze: (input: Input<'followups', 'snooze'>) => unwrap(window.api.followups.snooze(input)),
+    complete: (id: number) => unwrap(window.api.followups.complete({ id })),
+    cancel: (id: number) => unwrap(window.api.followups.cancel({ id })),
+  },
+  reminders: {
+    list: (input: Input<'reminders', 'list'>) => unwrap(window.api.reminders.list(input)),
+    summary: () => unwrap(window.api.reminders.summary()),
+    create: (input: Input<'reminders', 'create'>) => unwrap(window.api.reminders.create(input)),
+    snooze: (input: Input<'reminders', 'snooze'>) => unwrap(window.api.reminders.snooze(input)),
+    reschedule: (input: Input<'reminders', 'reschedule'>) => unwrap(window.api.reminders.reschedule(input)),
+    complete: (id: number) => unwrap(window.api.reminders.complete({ id })),
+    cancel: (id: number) => unwrap(window.api.reminders.cancel({ id })),
+    dismiss: (id: number) => unwrap(window.api.reminders.dismiss({ id })),
+  },
+  /** Not wrapped: a subscription, not a call. */
+  onReminderEvent: (listener: Parameters<typeof window.api.events.onReminderEvent>[0]) =>
+    window.api.events.onReminderEvent(listener),
 };

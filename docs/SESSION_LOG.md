@@ -60,3 +60,4 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - `activity-builder` part 2 done: Phase 5 (calls and activity history), migration 003 stops saved calls being changed. 253 tests, smoke, packaged smoke and an end-to-end run in the built app pass. Committed, not pushed. Next: Phase 6.
 - `reminder-builder` started Phase 6 from HEAD `d837a09`.
 - `reminder-builder` part 1 done: migration 004 (reminder delivery), follow-up and reminder repositories and services, reminder engine on an injected clock, scenario tests A-H pass (21 new tests). Committed. Next: IPC, notifications, UI.
+- `reminder-builder` part 2 done: IPC channels for follow-ups and reminders, one push channel for alerts (security test updated to allow only it), Windows/in-app notifier, engine started in main. 282 tests pass. Committed. Next: UI.

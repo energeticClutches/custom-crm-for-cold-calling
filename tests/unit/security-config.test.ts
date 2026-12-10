@@ -31,7 +31,12 @@ describe('Electron security configuration', () => {
   it('preload exposes only allow-listed channels and never ipcRenderer itself', () => {
     const preload = read('electron/preload/index.ts');
     expect(preload).not.toMatch(/exposeInMainWorld\([^)]*ipcRenderer/);
-    expect(preload).not.toMatch(/ipcRenderer\.(send|on|sendSync)\b/);
+    expect(preload).not.toMatch(/ipcRenderer\.(send|sendSync|once|addListener)\b/);
+    // Listening is allowed only on the fixed push channels, with a wrapper that drops the IPC event.
+    const listened = [...preload.matchAll(/ipcRenderer\.(?:on|removeListener)\(([^,]+),/g)].map((m) => m[1]);
+    expect(listened.length).toBeGreaterThan(0);
+    for (const channel of listened) expect(channel).toMatch(/^IPC_EVENTS\.\w+$/);
+    expect(preload).toContain('(_event: unknown, payload: ReminderEvent) => listener(payload)');
     // The only argument ever passed along is the validated `input` object.
     const invoked = [...preload.matchAll(/invoke\(IPC_CHANNELS\.(\w+)(?:, input)?\)/g)].map((m) => m[1]);
     expect(preload.match(/invoke\(/g)).toHaveLength(invoked.length);

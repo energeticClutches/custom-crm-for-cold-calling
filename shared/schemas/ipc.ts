@@ -1,6 +1,15 @@
 import { z } from 'zod';
 import { IPC_CHANNELS, type IpcChannel } from '../constants/ipc';
 import { callListQuerySchema, logCallSchema, recordActivitySchema } from './activity';
+import {
+  createFollowupSchema,
+  followupListQuerySchema,
+  reminderInputSchema,
+  reminderListQuerySchema,
+  rescheduleSchema,
+  snoozeSchema,
+  updateFollowupSchema,
+} from './followup';
 import { importAnalyseSchema, importPreviewSchema, importRunSchema, importTokenSchema } from './import';
 import {
   companyInputSchema,
@@ -46,4 +55,20 @@ export const ipcInputSchemas = {
   [IPC_CHANNELS.callsCreate]: logCallSchema,
   [IPC_CHANNELS.callsFilterOptions]: noPayload,
   [IPC_CHANNELS.activitiesCreate]: recordActivitySchema,
+  [IPC_CHANNELS.followupsList]: followupListQuerySchema,
+  [IPC_CHANNELS.followupsTypeOptions]: noPayload,
+  [IPC_CHANNELS.followupsCreate]: createFollowupSchema,
+  [IPC_CHANNELS.followupsUpdate]: updateFollowupSchema,
+  [IPC_CHANNELS.followupsReschedule]: rescheduleSchema,
+  [IPC_CHANNELS.followupsSnooze]: snoozeSchema,
+  [IPC_CHANNELS.followupsComplete]: idSchema,
+  [IPC_CHANNELS.followupsCancel]: idSchema,
+  [IPC_CHANNELS.remindersList]: reminderListQuerySchema,
+  [IPC_CHANNELS.remindersSummary]: noPayload,
+  [IPC_CHANNELS.remindersCreate]: reminderInputSchema,
+  [IPC_CHANNELS.remindersSnooze]: snoozeSchema,
+  [IPC_CHANNELS.remindersReschedule]: rescheduleSchema,
+  [IPC_CHANNELS.remindersComplete]: idSchema,
+  [IPC_CHANNELS.remindersCancel]: idSchema,
+  [IPC_CHANNELS.remindersDismiss]: idSchema,
 } satisfies Record<IpcChannel, z.ZodType>;

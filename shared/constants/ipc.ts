@@ -29,8 +29,32 @@ export const IPC_CHANNELS = {
   callsCreate: 'calls:create',
   callsFilterOptions: 'calls:filter-options',
   activitiesCreate: 'activities:create',
+  followupsList: 'followups:list',
+  followupsTypeOptions: 'followups:type-options',
+  followupsCreate: 'followups:create',
+  followupsUpdate: 'followups:update',
+  followupsReschedule: 'followups:reschedule',
+  followupsSnooze: 'followups:snooze',
+  followupsComplete: 'followups:complete',
+  followupsCancel: 'followups:cancel',
+  remindersList: 'reminders:list',
+  remindersSummary: 'reminders:summary',
+  remindersCreate: 'reminders:create',
+  remindersSnooze: 'reminders:snooze',
+  remindersReschedule: 'reminders:reschedule',
+  remindersComplete: 'reminders:complete',
+  remindersCancel: 'reminders:cancel',
+  remindersDismiss: 'reminders:dismiss',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];
 
 export const ALL_IPC_CHANNELS: readonly IpcChannel[] = Object.values(IPC_CHANNELS);
+
+/**
+ * The only messages the main process pushes to the renderer. The preload script passes
+ * the payload alone to the page's callback, never the IPC event.
+ */
+export const IPC_EVENTS = {
+  reminders: 'reminders:event',
+} as const;

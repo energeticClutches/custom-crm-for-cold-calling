@@ -1,4 +1,13 @@
 import type { CallListQuery, LogCallInput, RecordActivityInput } from '../schemas/activity';
+import type {
+  CreateFollowupInput,
+  FollowupListQuery,
+  ReminderInput,
+  ReminderListQuery,
+  RescheduleInput,
+  SnoozeInput,
+  UpdateFollowupInput,
+} from '../schemas/followup';
 import type { ColumnMapping, ImportRunInput } from '../schemas/import';
 import type {
   CompanyInput,
@@ -9,6 +18,14 @@ import type {
 } from '../schemas/lead';
 import type { Settings } from '../schemas/settings';
 import type { CallFilterOptions, CallListItem } from './calls';
+import type {
+  FollowupCounts,
+  FollowupItem,
+  ReminderCounts,
+  ReminderEvent,
+  ReminderItem,
+  ReminderSummary,
+} from './followups';
 import type {
   Company,
   CompanyDetail,
@@ -97,5 +114,34 @@ export interface AppApi {
   activities: {
     /** Records an email, WhatsApp, LinkedIn message or note. Sends nothing. */
     create(input: RecordActivityInput): Promise<ApiResult<null>>;
+  };
+  followups: {
+    list(input: FollowupListQuery): Promise<ApiResult<Paged<FollowupItem> & { counts: FollowupCounts }>>;
+    typeOptions(): Promise<ApiResult<string[]>>;
+    create(input: CreateFollowupInput): Promise<ApiResult<{ id: number }>>;
+    update(input: UpdateFollowupInput): Promise<ApiResult<{ id: number }>>;
+    reschedule(input: RescheduleInput): Promise<ApiResult<{ id: number }>>;
+    /** Snoozes the follow-up's reminder; the follow-up keeps its time. */
+    snooze(input: SnoozeInput): Promise<ApiResult<ReminderItem>>;
+    complete(input: { id: number }): Promise<ApiResult<{ id: number }>>;
+    cancel(input: { id: number }): Promise<ApiResult<{ id: number }>>;
+  };
+  reminders: {
+    list(input: ReminderListQuery): Promise<ApiResult<Paged<ReminderItem> & { counts: ReminderCounts }>>;
+    summary(): Promise<ApiResult<ReminderSummary>>;
+    create(input: ReminderInput): Promise<ApiResult<{ id: number }>>;
+    snooze(input: SnoozeInput): Promise<ApiResult<ReminderItem>>;
+    /** For a follow-up's reminder this moves the follow-up too. */
+    reschedule(input: RescheduleInput): Promise<ApiResult<ReminderItem>>;
+    /** For a follow-up's reminder this completes the follow-up too. */
+    complete(input: { id: number }): Promise<ApiResult<ReminderItem>>;
+    /** Turns the reminder off; a follow-up it belongs to stays open. */
+    cancel(input: { id: number }): Promise<ApiResult<ReminderItem>>;
+    /** Closes the alert only. Never completes anything. */
+    dismiss(input: { id: number }): Promise<ApiResult<ReminderItem>>;
+  };
+  events: {
+    /** Alerts and requests from the main process. Returns a function that stops listening. */
+    onReminderEvent(listener: (event: ReminderEvent) => void): () => void;
   };
 }

@@ -302,7 +302,7 @@ describe('upgrading an existing database', () => {
         .run(lead, TEST_NOW, 'DNP', TEST_NOW, TEST_NOW);
 
       const result = runMigrations(old.db, { backupDir: old.dir });
-      expect(result).toMatchObject({ previousVersion: 2, currentVersion: 3 });
+      expect(result).toMatchObject({ previousVersion: 2, currentVersion: MIGRATIONS.at(-1)!.version });
       expect(result.backupPath).not.toBeNull();
       expect(old.db.prepare('SELECT call_outcome FROM call_logs').all()).toEqual([{ call_outcome: 'DNP' }]);
       expect(() => old.db.exec("UPDATE call_logs SET call_outcome = 'Connected'")).toThrow(/permanent history/);

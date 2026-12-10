@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { registerAppIpc } from '../../electron/ipc/app.ipc';
 import { registerCallsIpc } from '../../electron/ipc/calls.ipc';
 import { registerCompaniesIpc } from '../../electron/ipc/companies.ipc';
+import { registerFollowupsIpc } from '../../electron/ipc/followups.ipc';
 import type { FileDialogs } from '../../electron/ipc/dialogs';
 import { registerImportIpc } from '../../electron/ipc/import.ipc';
 import { registerLeadsIpc } from '../../electron/ipc/leads.ipc';
@@ -49,6 +50,7 @@ beforeEach(() => {
   registerCompaniesIpc(registry, t.db);
   registerImportIpc(registry, t.db, dialogs);
   registerCallsIpc(registry, t.db);
+  registerFollowupsIpc(registry, t.db);
   missing = registry.missingChannels;
 });
 afterEach(() => t.cleanup());
@@ -86,6 +88,8 @@ describe('registered IPC handlers', () => {
         IPC_CHANNELS.companiesOptions,
         IPC_CHANNELS.importSelectFile,
         IPC_CHANNELS.callsFilterOptions,
+        IPC_CHANNELS.followupsTypeOptions,
+        IPC_CHANNELS.remindersSummary,
       ].sort(),
     );
   });
@@ -187,5 +191,38 @@ describe('registered IPC handlers', () => {
     const result = (await call(IPC_CHANNELS.settingsGetAll)) as { ok: false; error: { message: string } };
     expect(result.ok).toBe(false);
     expect(result.error.message).not.toMatch(/sqlite|no such table/i);
+  });
+});
+
+describe('follow-up and reminder IPC', () => {
+  it('creates a follow-up with a reminder through the handlers and refuses bad times', async () => {
+    const lead = (await call(IPC_CHANNELS.leadsCreate, { lead: leadInput(), allowDuplicate: false })) as {
+      data: { id: number };
+    };
+    const base = {
+      leadId: lead.data.id,
+      type: 'Call',
+      title: 'Synthetic follow-up',
+      description: '',
+      priority: 'Medium',
+      remind: true,
+    };
+    const later = new Date(Date.now() + 3_600_000).toISOString();
+    await expect(call(IPC_CHANNELS.followupsCreate, { ...base, scheduledAt: later })).resolves.toMatchObject({ ok: true });
+    await expect(
+      call(IPC_CHANNELS.followupsCreate, { ...base, scheduledAt: '2020-01-01T00:00:00.000Z' }),
+    ).resolves.toMatchObject({ ok: false, error: { code: 'VALIDATION', message: 'Choose a time in the future.' } });
+    await expect(call(IPC_CHANNELS.followupsCreate, { ...base, scheduledAt: 'tomorrow' })).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'VALIDATION' },
+    });
+    await expect(call(IPC_CHANNELS.remindersSummary)).resolves.toMatchObject({
+      ok: true,
+      data: { attention: 0, counts: { upcoming: 1 } },
+    });
+    await expect(call(IPC_CHANNELS.remindersSnooze, { id: 1, option: '5m' })).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'VALIDATION' },
+    });
   });
 });

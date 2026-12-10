@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import { IPC_CHANNELS } from '../../shared/constants/ipc';
+import { IPC_CHANNELS, IPC_EVENTS } from '../../shared/constants/ipc';
 import type { AppApi } from '../../shared/types/api';
+import type { ReminderEvent } from '../../shared/types/followups';
 
 /**
  * The renderer's only bridge to the main process. Each function calls one fixed,
@@ -47,6 +48,36 @@ const api: AppApi = {
   },
   activities: {
     create: (input) => ipcRenderer.invoke(IPC_CHANNELS.activitiesCreate, input),
+  },
+  followups: {
+    list: (input) => ipcRenderer.invoke(IPC_CHANNELS.followupsList, input),
+    typeOptions: () => ipcRenderer.invoke(IPC_CHANNELS.followupsTypeOptions),
+    create: (input) => ipcRenderer.invoke(IPC_CHANNELS.followupsCreate, input),
+    update: (input) => ipcRenderer.invoke(IPC_CHANNELS.followupsUpdate, input),
+    reschedule: (input) => ipcRenderer.invoke(IPC_CHANNELS.followupsReschedule, input),
+    snooze: (input) => ipcRenderer.invoke(IPC_CHANNELS.followupsSnooze, input),
+    complete: (input) => ipcRenderer.invoke(IPC_CHANNELS.followupsComplete, input),
+    cancel: (input) => ipcRenderer.invoke(IPC_CHANNELS.followupsCancel, input),
+  },
+  reminders: {
+    list: (input) => ipcRenderer.invoke(IPC_CHANNELS.remindersList, input),
+    summary: () => ipcRenderer.invoke(IPC_CHANNELS.remindersSummary),
+    create: (input) => ipcRenderer.invoke(IPC_CHANNELS.remindersCreate, input),
+    snooze: (input) => ipcRenderer.invoke(IPC_CHANNELS.remindersSnooze, input),
+    reschedule: (input) => ipcRenderer.invoke(IPC_CHANNELS.remindersReschedule, input),
+    complete: (input) => ipcRenderer.invoke(IPC_CHANNELS.remindersComplete, input),
+    cancel: (input) => ipcRenderer.invoke(IPC_CHANNELS.remindersCancel, input),
+    dismiss: (input) => ipcRenderer.invoke(IPC_CHANNELS.remindersDismiss, input),
+  },
+  events: {
+    onReminderEvent: (listener) => {
+      // Only the payload reaches the page; the IPC event (and its sender) never does.
+      const handler = (_event: unknown, payload: ReminderEvent) => listener(payload);
+      ipcRenderer.on(IPC_EVENTS.reminders, handler);
+      return () => {
+        ipcRenderer.removeListener(IPC_EVENTS.reminders, handler);
+      };
+    },
   },
 };
 

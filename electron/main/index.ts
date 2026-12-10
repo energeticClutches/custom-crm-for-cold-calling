@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { app, type BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import { app, type BrowserWindow, dialog, ipcMain, Notification, shell } from 'electron';
 import { initializeDatabase, type Db } from '../../database';
 import { getSqliteVersion } from '../../database/db';
 import { getSchemaVersion } from '../../database/migrate';
+import { getSetting } from '../../database/repositories/settings.repository';
 import {
   APP_NAME,
   DATABASE_FILE_NAME,
@@ -15,12 +16,15 @@ import type { AppInfo } from '../../shared/types/api';
 import { registerAppIpc } from '../ipc/app.ipc';
 import { registerCallsIpc } from '../ipc/calls.ipc';
 import { registerCompaniesIpc } from '../ipc/companies.ipc';
+import { registerFollowupsIpc } from '../ipc/followups.ipc';
 import { registerImportIpc } from '../ipc/import.ipc';
 import { registerLeadsIpc } from '../ipc/leads.ipc';
 import { createIpcRegistry } from '../ipc/registry';
 import { registerSettingsIpc } from '../ipc/settings.ipc';
+import { createReminderEngine, type ReminderEngine } from '../services/reminder-engine';
 import { createFileDialogs } from './file-dialogs';
 import { initLogger, log } from './logger';
+import { createDesktopNotifier } from './notifications';
 import { resolveDataDir } from './paths';
 import { dataFolderErrorMessage, databaseErrorMessage } from './startup-errors';
 import { createMainWindow, getRendererUrl, hardenSession, isAppUrl } from './window';
@@ -53,6 +57,7 @@ app.setName(APP_NAME);
 const databasePath = path.join(dataDir.dir, DATABASE_FILE_NAME);
 let db: Db | null = null;
 let mainWindow: BrowserWindow | null = null;
+let reminderEngine: ReminderEngine | null = null;
 
 process.on('uncaughtException', (err) => log.error('Uncaught exception in main process', err));
 process.on('unhandledRejection', (reason) => log.error('Unhandled promise rejection in main process', reason));
@@ -134,6 +139,10 @@ function startApp(): void {
   registerCompaniesIpc(registry, database);
   registerImportIpc(registry, database, fileDialogs);
   registerCallsIpc(registry, database);
+  registerFollowupsIpc(registry, database, {
+    // A reminder set for "now" should not wait for the next check.
+    onRemindersChanged: () => setImmediate(() => reminderEngine?.tick()),
+  });
 
   const missing = registry.missingChannels();
   if (missing.length > 0) {
@@ -145,6 +154,26 @@ function startApp(): void {
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
+
+  // Reminders are checked only while the app runs (open or minimised). Nothing is left
+  // behind when it quits; reminders due meanwhile are shown as missed on the next start.
+  reminderEngine = createReminderEngine({
+    db: database,
+    notifier: createDesktopNotifier({
+      getWindow: () => mainWindow,
+      isSupported: () => Notification.isSupported(),
+      createNotification: (options) => new Notification(options),
+      getPreferences: () => ({
+        enabled: getSetting(database, 'notifications_enabled'),
+        sound: getSetting(database, 'notification_sound'),
+        dateFormat: getSetting(database, 'date_format'),
+        timeFormat: getSetting(database, 'time_format'),
+      }),
+      log,
+    }),
+    logError: (message, err) => log.error(message, err),
+  });
+  reminderEngine.start();
 }
 
 if (isSmokeTest) {
@@ -166,6 +195,8 @@ if (isSmokeTest) {
   app.on('window-all-closed', () => app.quit());
 
   app.on('will-quit', () => {
+    reminderEngine?.stop();
+    reminderEngine = null;
     if (db) {
       try {
         db.close();
