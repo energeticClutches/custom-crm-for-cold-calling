@@ -1,5 +1,7 @@
 import { Outlet, useLocation } from 'react-router';
 import { titleForPath } from '../app/navigation';
+import { NotificationBell } from '../components/followups/NotificationBell';
+import { ReminderAlerts } from '../components/followups/ReminderAlerts';
 import { GlobalSearch } from '../components/leads/GlobalSearch';
 import { QuickAddLead } from '../components/leads/QuickAddLead';
 import { Sidebar } from './Sidebar';
@@ -17,6 +19,7 @@ export function AppLayout() {
             <>
               <GlobalSearch />
               <QuickAddLead />
+              <NotificationBell />
             </>
           }
         />
@@ -27,6 +30,7 @@ export function AppLayout() {
           </div>
         </main>
       </div>
+      <ReminderAlerts />
     </div>
   );
 }

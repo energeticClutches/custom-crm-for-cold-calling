@@ -61,3 +61,4 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - `reminder-builder` started Phase 6 from HEAD `d837a09`.
 - `reminder-builder` part 1 done: migration 004 (reminder delivery), follow-up and reminder repositories and services, reminder engine on an injected clock, scenario tests A-H pass (21 new tests). Committed. Next: IPC, notifications, UI.
 - `reminder-builder` part 2 done: IPC channels for follow-ups and reminders, one push channel for alerts (security test updated to allow only it), Windows/in-app notifier, engine started in main. 282 tests pass. Committed. Next: UI.
+- `reminder-builder` part 3 done: UI (bell and notification centre, in-app alerts, Follow-ups and Reminders pages, lead profile sections, follow-up offer after a call). Type check, lint, tests pass. Committed. Next: check in the running app.

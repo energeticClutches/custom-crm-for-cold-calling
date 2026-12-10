@@ -3,7 +3,9 @@ import { INTEREST_LEVELS } from '@shared/constants/domain';
 import { logCallSchema } from '@shared/schemas/activity';
 import { useAsync } from '../../hooks/useAsync';
 import { api, errorMessage } from '../../services/api';
-import { Button, DateTimeField, SelectField, TextAreaField, TextField, useToast } from '../ui';
+import { FollowupFormDialog } from '../followups/FollowupFormDialog';
+import { ReminderFormDialog } from '../followups/ReminderFormDialog';
+import { Button, DateTimeField, Modal, SelectField, TextAreaField, TextField, useToast } from '../ui';
 import { FormModal } from './FormModal';
 import { LeadPicker } from './LeadPicker';
 import { fieldErrors, useWhenField } from './when';
@@ -34,6 +36,8 @@ export function LogCallDialog({ lead, onClose, onSaved }: { lead?: CallLead; onC
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  /** After a call marked "Follow-up needed": offer to schedule it straight away. */
+  const [next, setNext] = useState<null | 'choose' | 'followup' | 'reminder'>(null);
   const toast = useToast();
 
   const set = <K extends keyof typeof EMPTY>(key: K, value: (typeof EMPTY)[K]) => {
@@ -58,11 +62,57 @@ export function LogCallDialog({ lead, onClose, onSaved }: { lead?: CallLead; onC
       await api.calls.create(parsed.data);
       toast.success('Call saved', `${chosen!.contactName}: ${parsed.data.outcome}`);
       onSaved();
-      onClose();
+      if (parsed.data.followupRequired) setNext('choose');
+      else onClose();
     } catch (err) {
       setFailure(errorMessage(err));
       setSaving(false);
     }
+  }
+
+  if (next && chosen) {
+    const target = { id: chosen.id, contactName: chosen.contactName, companyName: chosen.companyName };
+    const title = form.nextAction.trim().slice(0, 200) || `Follow up with ${chosen.contactName}`;
+    if (next === 'followup') {
+      return (
+        <FollowupFormDialog
+          lead={target}
+          title="Schedule the follow-up"
+          defaults={{ type: 'Call', title }}
+          onClose={onClose}
+          onSaved={onSaved}
+        />
+      );
+    }
+    if (next === 'reminder') {
+      return <ReminderFormDialog lead={target} defaults={{ type: 'Call', title }} onClose={onClose} onSaved={onSaved} />;
+    }
+    return (
+      <Modal
+        open
+        size="sm"
+        title="Schedule the follow-up?"
+        onClose={onClose}
+        footer={
+          <>
+            <Button variant="secondary" onClick={onClose}>
+              Not now
+            </Button>
+            <Button variant="secondary" onClick={() => setNext('reminder')}>
+              Add reminder
+            </Button>
+            <Button data-autofocus onClick={() => setNext('followup')}>
+              Add follow-up
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-slate-700">
+          The call with {chosen.contactName} is saved and marked &ldquo;Follow-up needed&rdquo;. Add a follow-up (with a
+          reminder) or just a reminder now?
+        </p>
+      </Modal>
+    );
   }
 
   return (

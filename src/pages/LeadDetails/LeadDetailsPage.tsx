@@ -4,6 +4,8 @@ import { Link, useNavigate, useParams } from 'react-router';
 import type { LeadDetail } from '@shared/types/leads';
 import { LogCallDialog } from '../../components/activities/LogCallDialog';
 import { RecordActivityDialog } from '../../components/activities/RecordActivityDialog';
+import { useReminderChanges } from '../../components/followups/changes';
+import { LeadFollowups, LeadReminders } from './LeadSchedule';
 import {
   Button,
   Card,
@@ -32,6 +34,8 @@ export function LeadDetailsPage() {
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState<'call' | 'record' | null>(null);
+  // Follow-up changes move "Next follow-up" and add timeline entries.
+  useReminderChanges(detail.reload);
 
   const back = (
     <Link to="/leads" className="inline-flex items-center gap-1.5 text-sm text-slate-600 hover:text-slate-900">
@@ -228,6 +232,12 @@ interface Entry {
 const COMMUNICATION_TYPES = ['Email', 'WhatsApp', 'LinkedIn'];
 
 function History({ detail, formats }: { detail: LeadDetail; formats: DateFormats }) {
+  const lead = {
+    id: detail.lead.id,
+    contactName: detail.lead.contactName,
+    companyName: detail.company?.name ?? '',
+  };
+  const archived = detail.lead.archivedAt !== null;
   const activity = (a: LeadDetail['activities'][number]): Entry => ({
     key: a.id,
     title: a.title,
@@ -235,7 +245,7 @@ function History({ detail, formats }: { detail: LeadDetail; formats: DateFormats
     badge: a.type,
     text: a.description,
   });
-  const sections: { name: string; entries: Entry[]; empty: string; before?: ReactNode }[] = [
+  const sections: { name: string; entries: Entry[]; empty: string; before?: ReactNode; content?: ReactNode }[] = [
     { name: 'Timeline', entries: detail.activities.map(activity), empty: 'Nothing has happened with this lead yet.' },
     {
       name: 'Calls',
@@ -265,11 +275,13 @@ function History({ detail, formats }: { detail: LeadDetail; formats: DateFormats
         text: [`${f.type}, ${f.priority} priority`, f.description].filter(Boolean).join('\n'),
       })),
       empty: 'No follow-ups for this lead.',
+      content: <LeadFollowups lead={lead} archived={archived} />,
     },
     {
       name: 'Reminders',
       entries: detail.reminders.map((r) => ({ key: r.id, title: r.title, at: r.scheduledAt, badge: r.status, text: r.type })),
       empty: 'No reminders for this lead.',
+      content: <LeadReminders lead={lead} archived={archived} />,
     },
     {
       name: 'Meetings',
@@ -318,7 +330,9 @@ function History({ detail, formats }: { detail: LeadDetail; formats: DateFormats
       </div>
       <div role="tabpanel" aria-label={section.name}>
         {section.before}
-        {section.entries.length === 0 ? (
+        {section.content ? (
+          section.content
+        ) : section.entries.length === 0 ? (
           !section.before && <EmptyState title={section.empty} />
         ) : (
           <ol>
