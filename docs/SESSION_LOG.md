@@ -11,7 +11,7 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - Told them to deactivate the access key that a test run exposed.
 
 **Next:**
-1. `reminder-builder` is building Phase 6 now. If the session was cut off before it finished, start it again and tell it to continue from the existing files.
+1. `reminder-builder` is building Phase 6 now (cut off once by the usage limit, then resumed). If the session was cut off before it finished, start it again and tell it to continue from the existing files.
 2. Run `phase-tester` on the KI-6 to KI-13 fixes and Phases 5-6.
 
 ## Checklist
@@ -58,3 +58,5 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - Started `activity-builder`: fix KI-6 to KI-13, then Phase 5.
 - `activity-builder` part 1 done: KI-6 to KI-13 fixed (220 tests pass; KI-6 and KI-13 checked in the running app, KI-7 in Excel). Next: Phase 5.
 - `activity-builder` part 2 done: Phase 5 (calls and activity history), migration 003 stops saved calls being changed. 253 tests, smoke, packaged smoke and an end-to-end run in the built app pass. Committed, not pushed. Next: Phase 6.
+- `reminder-builder` started Phase 6 from HEAD `d837a09`.
+- `reminder-builder` part 1 done: migration 004 (reminder delivery), follow-up and reminder repositories and services, reminder engine on an injected clock, scenario tests A-H pass (21 new tests). Committed. Next: IPC, notifications, UI.
