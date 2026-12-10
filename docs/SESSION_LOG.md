@@ -11,8 +11,8 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - Told them to deactivate the access key that a test run exposed.
 
 **Next:**
-1. Run `reminder-builder` on Phase 6.
-2. Run `phase-tester` on the bug fixes and Phases 5-6.
+1. `reminder-builder` is building Phase 6 now. If the session was cut off before it finished, start it again and tell it to continue from the existing files.
+2. Run `phase-tester` on the KI-6 to KI-13 fixes and Phases 5-6.
 
 ## Checklist
 
