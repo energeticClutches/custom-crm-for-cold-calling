@@ -1,5 +1,18 @@
 import { z } from 'zod';
 import { IPC_CHANNELS, type IpcChannel } from '../constants/ipc';
+import { importAnalyseSchema, importPreviewSchema, importRunSchema, importTokenSchema } from './import';
+import {
+  companyInputSchema,
+  companyListQuerySchema,
+  createLeadSchema,
+  exportLeadsSchema,
+  idSchema,
+  leadListQuerySchema,
+  setArchivedSchema,
+  setStatusSchema,
+  updateCompanySchema,
+  updateLeadSchema,
+} from './lead';
 
 /** Calls that take no input must be sent with no payload at all. */
 export const noPayload = z.undefined();
@@ -9,4 +22,23 @@ export const ipcInputSchemas = {
   [IPC_CHANNELS.appGetInfo]: noPayload,
   [IPC_CHANNELS.appOpenDataFolder]: noPayload,
   [IPC_CHANNELS.settingsGetAll]: noPayload,
+  [IPC_CHANNELS.leadsList]: leadListQuerySchema,
+  [IPC_CHANNELS.leadsGet]: idSchema,
+  [IPC_CHANNELS.leadsCreate]: createLeadSchema,
+  [IPC_CHANNELS.leadsUpdate]: updateLeadSchema,
+  [IPC_CHANNELS.leadsSetStatus]: setStatusSchema,
+  [IPC_CHANNELS.leadsSetArchived]: setArchivedSchema,
+  [IPC_CHANNELS.leadsFilterOptions]: noPayload,
+  [IPC_CHANNELS.leadsExport]: exportLeadsSchema,
+  [IPC_CHANNELS.companiesList]: companyListQuerySchema,
+  [IPC_CHANNELS.companiesOptions]: noPayload,
+  [IPC_CHANNELS.companiesGet]: idSchema,
+  [IPC_CHANNELS.companiesCreate]: companyInputSchema,
+  [IPC_CHANNELS.companiesUpdate]: updateCompanySchema,
+  [IPC_CHANNELS.companiesSetArchived]: setArchivedSchema,
+  [IPC_CHANNELS.importSelectFile]: noPayload,
+  [IPC_CHANNELS.importPreview]: importPreviewSchema,
+  [IPC_CHANNELS.importAnalyse]: importAnalyseSchema,
+  [IPC_CHANNELS.importRun]: importRunSchema,
+  [IPC_CHANNELS.importSaveReport]: importTokenSchema,
 } satisfies Record<IpcChannel, z.ZodType>;

@@ -13,8 +13,12 @@ import {
 } from '../../shared/constants/app';
 import type { AppInfo } from '../../shared/types/api';
 import { registerAppIpc } from '../ipc/app.ipc';
+import { registerCompaniesIpc } from '../ipc/companies.ipc';
+import { registerImportIpc } from '../ipc/import.ipc';
+import { registerLeadsIpc } from '../ipc/leads.ipc';
 import { createIpcRegistry } from '../ipc/registry';
 import { registerSettingsIpc } from '../ipc/settings.ipc';
+import { createFileDialogs } from './file-dialogs';
 import { initLogger, log } from './logger';
 import { resolveDataDir } from './paths';
 import { dataFolderErrorMessage, databaseErrorMessage } from './startup-errors';
@@ -124,6 +128,10 @@ function startApp(): void {
     openFolder: (folder) => shell.openPath(folder),
   });
   registerSettingsIpc(registry, database);
+  const fileDialogs = createFileDialogs(() => mainWindow);
+  registerLeadsIpc(registry, database, fileDialogs);
+  registerCompaniesIpc(registry, database);
+  registerImportIpc(registry, database, fileDialogs);
 
   const missing = registry.missingChannels();
   if (missing.length > 0) {

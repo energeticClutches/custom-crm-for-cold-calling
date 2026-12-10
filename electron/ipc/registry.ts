@@ -74,6 +74,7 @@ function toErrorResult(channel: string, err: unknown, logError: IpcRegistryOptio
     return { ok: false, error: { code: 'VALIDATION', message: 'Some values are not valid.', fieldErrors } };
   }
   if (err instanceof AppError) {
+    if (err.cause) logError(`IPC handler failed on "${channel}": ${err.message}`, err.cause);
     return { ok: false, error: { code: err.code, message: err.message } };
   }
   logError(`IPC handler failed on "${channel}"`, err);

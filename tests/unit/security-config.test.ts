@@ -32,7 +32,9 @@ describe('Electron security configuration', () => {
     const preload = read('electron/preload/index.ts');
     expect(preload).not.toMatch(/exposeInMainWorld\([^)]*ipcRenderer/);
     expect(preload).not.toMatch(/ipcRenderer\.(send|on|sendSync)\b/);
-    const invoked = [...preload.matchAll(/invoke\(IPC_CHANNELS\.(\w+)\)/g)].map((m) => m[1]);
+    // The only argument ever passed along is the validated `input` object.
+    const invoked = [...preload.matchAll(/invoke\(IPC_CHANNELS\.(\w+)(?:, input)?\)/g)].map((m) => m[1]);
+    expect(preload.match(/invoke\(/g)).toHaveLength(invoked.length);
     expect(invoked.sort()).toEqual(Object.keys(IPC_CHANNELS).sort());
   });
 

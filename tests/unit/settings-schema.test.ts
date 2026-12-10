@@ -24,6 +24,22 @@ describe('settings schemas', () => {
     ]);
   });
 
+  it('include the lead statuses required by the specification', () => {
+    expect(DEFAULT_SETTINGS.lead_statuses).toEqual([
+      'New',
+      'Not Contacted',
+      'Contacted',
+      'DNP',
+      'Interested',
+      'Follow-up Required',
+      'Meeting Scheduled',
+      'Discussion Ongoing',
+      'Not Interested',
+      'Converted',
+      'Not Reachable',
+    ]);
+  });
+
   it('reject empty, blank and duplicate list values', () => {
     expect(settingSchemas.lead_statuses.safeParse([]).success).toBe(false);
     expect(settingSchemas.lead_statuses.safeParse(['New', '  ']).success).toBe(false);

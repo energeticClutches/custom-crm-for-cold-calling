@@ -1,4 +1,28 @@
+import type { ColumnMapping, ImportRunInput } from '../schemas/import';
+import type {
+  CompanyInput,
+  CompanyListQuery,
+  ExportLeadsInput,
+  LeadInput,
+  LeadListQuery,
+} from '../schemas/lead';
 import type { Settings } from '../schemas/settings';
+import type {
+  Company,
+  CompanyDetail,
+  CompanyListItem,
+  ExportResult,
+  ImportAnalysis,
+  ImportFileInfo,
+  ImportResult,
+  ImportSheetPreview,
+  LeadDetail,
+  LeadFilterOptions,
+  LeadListItem,
+  Paged,
+  SaveLeadResult,
+  StatusUpdateResult,
+} from './leads';
 
 export interface AppInfo {
   name: string;
@@ -34,5 +58,32 @@ export interface AppApi {
   };
   settings: {
     getAll(): Promise<ApiResult<Settings>>;
+  };
+  leads: {
+    list(input: LeadListQuery): Promise<ApiResult<Paged<LeadListItem>>>;
+    get(input: { id: number }): Promise<ApiResult<LeadDetail>>;
+    create(input: { lead: LeadInput; allowDuplicate: boolean }): Promise<ApiResult<SaveLeadResult>>;
+    update(input: { id: number; lead: LeadInput; allowDuplicate: boolean }): Promise<ApiResult<SaveLeadResult>>;
+    setStatus(input: { ids: number[]; status: string }): Promise<ApiResult<StatusUpdateResult>>;
+    setArchived(input: { id: number; archived: boolean }): Promise<ApiResult<null>>;
+    filterOptions(): Promise<ApiResult<LeadFilterOptions>>;
+    /** Asks where to save. Resolves to null if the user cancels. */
+    export(input: ExportLeadsInput): Promise<ApiResult<ExportResult | null>>;
+  };
+  companies: {
+    list(input: CompanyListQuery): Promise<ApiResult<Paged<CompanyListItem>>>;
+    options(): Promise<ApiResult<Company[]>>;
+    get(input: { id: number }): Promise<ApiResult<CompanyDetail>>;
+    create(input: CompanyInput): Promise<ApiResult<{ id: number }>>;
+    update(input: { id: number; company: CompanyInput }): Promise<ApiResult<{ id: number }>>;
+    setArchived(input: { id: number; archived: boolean }): Promise<ApiResult<null>>;
+  };
+  import: {
+    /** Asks for a file and reads it. Resolves to null if the user cancels. */
+    selectFile(): Promise<ApiResult<ImportFileInfo | null>>;
+    preview(input: { token: string; sheet: number }): Promise<ApiResult<ImportSheetPreview>>;
+    analyse(input: { token: string; sheet: number; mapping: ColumnMapping }): Promise<ApiResult<ImportAnalysis>>;
+    run(input: ImportRunInput): Promise<ApiResult<ImportResult>>;
+    saveReport(input: { token: string }): Promise<ApiResult<ExportResult | null>>;
   };
 }

@@ -15,6 +15,31 @@ const api: AppApi = {
   settings: {
     getAll: () => ipcRenderer.invoke(IPC_CHANNELS.settingsGetAll),
   },
+  leads: {
+    list: (input) => ipcRenderer.invoke(IPC_CHANNELS.leadsList, input),
+    get: (input) => ipcRenderer.invoke(IPC_CHANNELS.leadsGet, input),
+    create: (input) => ipcRenderer.invoke(IPC_CHANNELS.leadsCreate, input),
+    update: (input) => ipcRenderer.invoke(IPC_CHANNELS.leadsUpdate, input),
+    setStatus: (input) => ipcRenderer.invoke(IPC_CHANNELS.leadsSetStatus, input),
+    setArchived: (input) => ipcRenderer.invoke(IPC_CHANNELS.leadsSetArchived, input),
+    filterOptions: () => ipcRenderer.invoke(IPC_CHANNELS.leadsFilterOptions),
+    export: (input) => ipcRenderer.invoke(IPC_CHANNELS.leadsExport, input),
+  },
+  companies: {
+    list: (input) => ipcRenderer.invoke(IPC_CHANNELS.companiesList, input),
+    options: () => ipcRenderer.invoke(IPC_CHANNELS.companiesOptions),
+    get: (input) => ipcRenderer.invoke(IPC_CHANNELS.companiesGet, input),
+    create: (input) => ipcRenderer.invoke(IPC_CHANNELS.companiesCreate, input),
+    update: (input) => ipcRenderer.invoke(IPC_CHANNELS.companiesUpdate, input),
+    setArchived: (input) => ipcRenderer.invoke(IPC_CHANNELS.companiesSetArchived, input),
+  },
+  import: {
+    selectFile: () => ipcRenderer.invoke(IPC_CHANNELS.importSelectFile),
+    preview: (input) => ipcRenderer.invoke(IPC_CHANNELS.importPreview, input),
+    analyse: (input) => ipcRenderer.invoke(IPC_CHANNELS.importAnalyse, input),
+    run: (input) => ipcRenderer.invoke(IPC_CHANNELS.importRun, input),
+    saveReport: (input) => ipcRenderer.invoke(IPC_CHANNELS.importSaveReport, input),
+  },
 };
 
 contextBridge.exposeInMainWorld('api', Object.freeze(api));

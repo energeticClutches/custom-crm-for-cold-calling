@@ -28,6 +28,11 @@ export function openDatabase(filePath: string): Db {
   }
 }
 
+/** Escapes %, _ and \\ so user text is matched literally by LIKE ... ESCAPE '\\'. */
+export function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, '\\$&');
+}
+
 export function nowIso(): string {
   return new Date().toISOString();
 }

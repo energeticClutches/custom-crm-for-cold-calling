@@ -1,5 +1,13 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { registerAppIpc } from '../../electron/ipc/app.ipc';
+import { registerCompaniesIpc } from '../../electron/ipc/companies.ipc';
+import type { FileDialogs } from '../../electron/ipc/dialogs';
+import { registerImportIpc } from '../../electron/ipc/import.ipc';
+import { registerLeadsIpc } from '../../electron/ipc/leads.ipc';
+import { ipcInputSchemas } from '../../shared/schemas/ipc';
+import { leadInput } from '../helpers/lead-input';
 import { createIpcRegistry, type IpcEventLike } from '../../electron/ipc/registry';
 import { registerSettingsIpc } from '../../electron/ipc/settings.ipc';
 import { setSetting } from '../../database/repositories/settings.repository';
@@ -16,6 +24,10 @@ let t: TestDatabase;
 let handlers: Map<string, Listener>;
 let openFolder: ReturnType<typeof vi.fn<(folder: string) => Promise<string>>>;
 let missing: () => string[];
+let dialogs: {
+  chooseImportFile: ReturnType<typeof vi.fn<FileDialogs['chooseImportFile']>>;
+  chooseSaveFile: ReturnType<typeof vi.fn<FileDialogs['chooseSaveFile']>>;
+};
 
 beforeEach(() => {
   t = createTestDatabase();
@@ -28,9 +40,19 @@ beforeEach(() => {
   });
   registerAppIpc(registry, { getInfo: () => ({ dataFolder: t.dir }) as AppInfo, openFolder });
   registerSettingsIpc(registry, t.db);
+  dialogs = {
+    chooseImportFile: vi.fn<FileDialogs['chooseImportFile']>().mockResolvedValue(null),
+    chooseSaveFile: vi.fn<FileDialogs['chooseSaveFile']>().mockResolvedValue(null),
+  };
+  registerLeadsIpc(registry, t.db, dialogs);
+  registerCompaniesIpc(registry, t.db);
+  registerImportIpc(registry, t.db, dialogs);
   missing = registry.missingChannels;
 });
 afterEach(() => t.cleanup());
+
+const filter = { search: '', status: '', source: '', industry: '', assignedFrom: '', assignedTo: '', show: 'active' };
+const sort = { key: 'contactName', direction: 'asc' };
 
 const call = (channel: string, ...args: unknown[]) => handlers.get(channel)!(trusted, ...args);
 
@@ -40,13 +62,69 @@ describe('registered IPC handlers', () => {
     expect([...handlers.keys()].sort()).toEqual([...ALL_IPC_CHANNELS].sort());
   });
 
-  it('reject any payload on every channel', async () => {
+  it('reject junk payloads on every channel', async () => {
     for (const channel of ALL_IPC_CHANNELS) {
-      for (const payload of [null, {}, [], '', 'C:\\Windows', 0, true]) {
+      for (const payload of [null, {}, [], '', 'C:\\Windows', 0, true, { path: 'C:\\Windows' }]) {
         await expect(call(channel, payload)).resolves.toMatchObject({ ok: false, error: { code: 'VALIDATION' } });
       }
     }
     expect(openFolder).not.toHaveBeenCalled();
+    expect(dialogs.chooseImportFile).not.toHaveBeenCalled();
+    expect(dialogs.chooseSaveFile).not.toHaveBeenCalled();
+  });
+
+  it('take no payload at all where none is expected', () => {
+    const none = ALL_IPC_CHANNELS.filter((c) => ipcInputSchemas[c].safeParse(undefined).success);
+    expect(none.sort()).toEqual(
+      [
+        IPC_CHANNELS.appGetInfo,
+        IPC_CHANNELS.appOpenDataFolder,
+        IPC_CHANNELS.settingsGetAll,
+        IPC_CHANNELS.leadsFilterOptions,
+        IPC_CHANNELS.companiesOptions,
+        IPC_CHANNELS.importSelectFile,
+      ].sort(),
+    );
+  });
+
+  it('create a lead and list it', async () => {
+    await expect(call(IPC_CHANNELS.leadsCreate, { lead: leadInput(), allowDuplicate: false })).resolves.toMatchObject({
+      ok: true,
+      data: { status: 'saved' },
+    });
+    await expect(call(IPC_CHANNELS.leadsList, { filter, sort, page: 1, pageSize: 25 })).resolves.toMatchObject({
+      ok: true,
+      data: { total: 1 },
+    });
+  });
+
+  it('report invalid lead fields by name', async () => {
+    await expect(
+      call(IPC_CHANNELS.leadsCreate, { lead: leadInput({ contactName: '', email: 'x' }), allowDuplicate: false }),
+    ).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'VALIDATION', fieldErrors: { 'lead.contactName': expect.any(String), 'lead.email': expect.any(String) } },
+    });
+  });
+
+  it('never take a file path from the renderer, and do nothing when a dialog is cancelled', async () => {
+    await expect(call(IPC_CHANNELS.importSelectFile, 'C:\\secret.csv')).resolves.toMatchObject({ ok: false });
+    await expect(call(IPC_CHANNELS.importSelectFile)).resolves.toEqual({ ok: true, data: null });
+
+    await call(IPC_CHANNELS.leadsCreate, { lead: leadInput(), allowDuplicate: false });
+    const request = { format: 'csv', ids: null, filter, sort };
+    await expect(call(IPC_CHANNELS.leadsExport, { ...request, filePath: 'C:\\x.csv' })).resolves.toMatchObject({
+      ok: false,
+    });
+    await expect(call(IPC_CHANNELS.leadsExport, request)).resolves.toEqual({ ok: true, data: null });
+
+    const target = path.join(t.dir, 'chosen.csv');
+    dialogs.chooseSaveFile.mockResolvedValue(target);
+    await expect(call(IPC_CHANNELS.leadsExport, request)).resolves.toEqual({
+      ok: true,
+      data: { filePath: target, count: 1 },
+    });
+    expect(fs.readFileSync(target, 'utf8')).toContain('Asha Verma');
   });
 
   it("only ever open the app's own data folder", async () => {

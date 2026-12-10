@@ -46,3 +46,4 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - `phase-tester` finished Phases 1-2: builder's claims confirmed (typecheck, lint, 56 tests, smoke, pack), app, security, restart and packaged checks pass. Installer not tested (Phase 10).
 - Found 5 bugs, none blocking: KI-1 (medium) `INSERT OR REPLACE` can overwrite call/activity history; KI-2 to KI-5 minor. See `KNOWN_ISSUES.md`. Added tests (75 pass, 3 expected fail); not pushed.
 - `leads-builder` started. Part 1 done: KI-1 to KI-5 fixed and checked in the running app (81 tests pass). Committed as "Fix KI-1 to KI-5". Next: Phases 3-4.
+- Phases 3-4 backend done (migration 002, shared schemas, repositories, services, IPC, import/export): 165 tests pass. Default lead statuses now match the user's list. Next: renderer pages, then check in the running app.

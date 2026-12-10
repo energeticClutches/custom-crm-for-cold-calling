@@ -17,13 +17,16 @@ const tones: Record<BadgeTone, string> = {
  */
 const STATUS_TONES: Record<string, BadgeTone> = {
   new: 'brand',
+  'not contacted': 'neutral',
   contacted: 'info',
+  'follow-up required': 'warning',
+  'discussion ongoing': 'info',
+  'not reachable': 'warning',
+  archived: 'neutral',
   interested: 'success',
   'not interested': 'neutral',
-  'follow-up': 'warning',
   'meeting scheduled': 'info',
   converted: 'success',
-  lost: 'neutral',
   connected: 'success',
   dnp: 'warning',
   busy: 'warning',
