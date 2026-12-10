@@ -4,7 +4,7 @@ export type Db = Database.Database;
 
 /**
  * Opens (or creates) a SQLite database with the settings every connection must have:
- * WAL journal, enforced foreign keys, and a busy timeout. Throws if foreign keys
+ * WAL journal, enforced foreign keys, recursive triggers and a busy timeout. Throws if foreign keys
  * could not be turned on, because data integrity depends on them.
  */
 export function openDatabase(filePath: string): Db {
@@ -13,6 +13,9 @@ export function openDatabase(filePath: string): Db {
     db.pragma('journal_mode = WAL');
     db.pragma('synchronous = NORMAL');
     db.pragma('foreign_keys = ON');
+    // Without this, INSERT OR REPLACE deletes the old row without firing the delete triggers
+    // that protect leads, call records and activity history.
+    db.pragma('recursive_triggers = ON');
     db.pragma('busy_timeout = 5000');
     const fk = db.pragma('foreign_keys', { simple: true });
     if (fk !== 1) {

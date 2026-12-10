@@ -2,21 +2,6 @@
 
 ## Open
 
-### Bugs found by testing Phases 1-2 (2026-12-11)
-
-- **KI-1 (medium): `INSERT OR REPLACE` overwrites protected history.** Activities, call logs, and leads that have no child rows can be silently replaced, bypassing the delete triggers. No app code uses REPLACE today.
-  Reproduce: insert an activity with `id = 1`, then run `INSERT OR REPLACE INTO activities (id, ...) VALUES (1, ...)` with a new title. It succeeds and the original is gone.
-  Cause: SQLite fires delete triggers for REPLACE only when `PRAGMA recursive_triggers` is ON; `database/db.ts` does not set it. Turning it on blocked all three cases in a probe.
-  Tests: `tests/integration/history-replace.test.ts` (change `it.fails` to `it` once fixed).
-- **KI-2 (low): a non-dismissible dialog closes on the second Escape.** `Modal` with `dismissible={false}` (for example `ConfirmDialog` while `busy`) stays open on the first Escape and closes on the second. The parent still has `open = true`, so the dialog cannot be opened again until that state is reset. No page uses a busy dialog yet.
-  Reproduce: render `ConfirmDialog` with `open` and `busy`, press Escape twice.
-  Cause: Chromium lets a page cancel a `<dialog>` close request only once without a new user interaction, and `src/components/ui/Modal.tsx` does not handle the resulting `close`.
-- **KI-3 (low): a database from a newer app version gives a generic startup message.** The box says only "The database could not be opened"; the useful text ("created by a newer version... Update the app") goes to the log only. The database is correctly left unchanged.
-  Reproduce: add a row with `version = 99` to `schema_migrations` in a test data folder and start the app.
-- **KI-4 (low): an unusable data folder shows a raw stack trace.** Spec section 16 says users never see one.
-  Reproduce: set `AI_LEAD_DESK_DATA_DIR` to the path of an existing file and start the app: "A JavaScript error occurred in the main process ... EEXIST". Cause: `fs.mkdirSync` runs unguarded at the top of `electron/main/index.ts`.
-- **KI-5 (trivial): `ConfirmDialog` focuses the X button, not Cancel**, when it opens (`autoFocus` is applied before `showModal()`). Enter still cancels, so nothing destructive happens.
-
 ### To decide in Phase 5
 
 - Call log rows cannot be deleted, but the database does allow `UPDATE` (including `call_outcome`). The specification says call attempts are "never overwritten", so the calls module should either not offer editing or limit it to notes.
@@ -33,5 +18,15 @@
 - **Low free memory** on the development machine (about 2 GB free of 15.8 GB at inspection). Builds and packaging worked, but closing other apps during Phase 10 E2E runs is advisable.
 
 ## Resolved
+
+Bugs found by testing Phases 1-2, fixed on 2026-12-11:
+
+- **KI-1: `INSERT OR REPLACE` could overwrite protected history.** Every connection now sets `PRAGMA recursive_triggers = ON`, so the delete triggers fire for REPLACE. Covered by `tests/integration/history-replace.test.ts`.
+- **KI-2: a busy dialog closed on the second Escape.** `Modal` blocks Escape while it is not dismissible and keeps itself in step if the browser closes the dialog anyway. Checked in the running app (stays open after repeated Escape).
+- **KI-3: a newer-version database gave a generic message.** The startup box now says the database was created by a newer version and to update the app. Checked with the built app.
+- **KI-4: an unusable data folder showed a stack trace.** The app now shows a plain message naming the folder and exits. Checked with the built app.
+- **KI-5: `ConfirmDialog` focused the X button.** It now focuses Cancel. Checked in the running app.
+
+Earlier:
 
 - **better-sqlite3 and missing C++ Build Tools (risk R1/R2).** Resolved in Phase 1: better-sqlite3 13.2.0 ships N-API prebuilt binaries that load in Node 24 and Electron 45 without compiling. No Build Tools needed.

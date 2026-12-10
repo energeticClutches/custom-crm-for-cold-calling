@@ -4,7 +4,7 @@
 
 ## Conventions
 
-- Engine: SQLite 3.54 via better-sqlite3 13.2. Every connection (`database/db.ts`) sets `journal_mode = WAL`, `synchronous = NORMAL`, `foreign_keys = ON` (verified, startup fails otherwise) and `busy_timeout = 5000`.
+- Engine: SQLite 3.54 via better-sqlite3 13.2. Every connection (`database/db.ts`) sets `journal_mode = WAL`, `synchronous = NORMAL`, `foreign_keys = ON` (verified, startup fails otherwise), `recursive_triggers = ON` (so `INSERT OR REPLACE` cannot bypass the delete triggers below) and `busy_timeout = 5000`.
 - Primary keys: `INTEGER PRIMARY KEY`.
 - Timestamps (`*_at`, `*_datetime`): ISO-8601 UTC text, e.g. `2026-12-10T18:00:00.000Z`. Shown in local time in the UI.
 - Calendar dates (`assigned_date`, `report_date`): local `YYYY-MM-DD`.

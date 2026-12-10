@@ -17,7 +17,8 @@ const widths = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-3xl' };
 
 /**
  * Modal built on the native <dialog> element: focus is trapped inside, Escape closes
- * it, and focus returns to the opener when it closes.
+ * it, and focus returns to the opener when it closes. Mark the element that should be
+ * focused on opening with `data-autofocus` (React's autoFocus runs too early).
  */
 export function Modal({ open, title, onClose, children, footer, size = 'md', dismissible = true }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -26,9 +27,23 @@ export function Modal({ open, title, onClose, children, footer, size = 'md', dis
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+    }
     if (!open && dialog.open) dialog.close();
   }, [open]);
+
+  // Chromium lets a page cancel only one close request per user interaction, so a second
+  // Escape would close the dialog anyway. Stop Escape before it becomes a close request.
+  useEffect(() => {
+    if (!open || dismissible) return;
+    function blockEscape(e: KeyboardEvent) {
+      if (e.key === 'Escape') e.preventDefault();
+    }
+    window.addEventListener('keydown', blockEscape, true);
+    return () => window.removeEventListener('keydown', blockEscape, true);
+  }, [open, dismissible]);
 
   return (
     <dialog
@@ -37,6 +52,14 @@ export function Modal({ open, title, onClose, children, footer, size = 'md', dis
       onCancel={(e) => {
         e.preventDefault();
         if (dismissible) onClose();
+      }}
+      onClose={() => {
+        // The browser closed the dialog by itself while `open` is still true: tell the
+        // parent, or reopen it if it must not be dismissed.
+        const dialog = ref.current;
+        if (!open || !dialog || dialog.open) return;
+        if (dismissible) onClose();
+        else dialog.showModal();
       }}
       className={cn(
         'm-auto w-full rounded-lg border border-slate-200 bg-surface p-0 text-slate-800 shadow-xl',

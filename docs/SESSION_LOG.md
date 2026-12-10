@@ -4,17 +4,17 @@ Read this first in every new session. Update "Where we are" and add to the log a
 
 ## Where we are (2026-12-11)
 
-**Current step:** `phase-tester` is testing Phases 1-2 (commit `53d79bb`).
+**Current step:** `leads-builder` is fixing KI-1 to KI-5 from testing, then building Phases 3-4. Last tested commit: `9ff0615`.
 
 **Next:**
-1. Get `phase-tester`'s report. If the session was cut off before it finished, run it again.
-2. Fix any failures with `foundation-builder`.
-3. Run `leads-builder` on Phases 3-4.
+1. Get `leads-builder`'s report. If the session was cut off before it finished, start it again and tell it to continue from the existing files.
+2. Run `phase-tester` on the bug fixes and Phases 3-4.
+3. Run `activity-builder` on Phase 5. Tell it the database still allows `UPDATE` on `call_logs`, but call attempts must never be overwritten (see `KNOWN_ISSUES.md`).
 
 ## Checklist
 
 - [x] Phases 1-2: foundation and database (`foundation-builder`)
-- [ ] Test Phases 1-2 (`phase-tester`)
+- [x] Test Phases 1-2 (`phase-tester`)
 - [ ] Phases 3-4: leads and Excel/CSV import (`leads-builder`)
 - [ ] Test Phases 3-4
 - [ ] Phase 5: calls (`activity-builder`)
@@ -45,3 +45,4 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - Started `phase-tester` on Phases 1-2.
 - `phase-tester` finished Phases 1-2: builder's claims confirmed (typecheck, lint, 56 tests, smoke, pack), app, security, restart and packaged checks pass. Installer not tested (Phase 10).
 - Found 5 bugs, none blocking: KI-1 (medium) `INSERT OR REPLACE` can overwrite call/activity history; KI-2 to KI-5 minor. See `KNOWN_ISSUES.md`. Added tests (75 pass, 3 expected fail); not pushed.
+- `leads-builder` started. Part 1 done: KI-1 to KI-5 fixed and checked in the running app (81 tests pass). Committed as "Fix KI-1 to KI-5". Next: Phases 3-4.

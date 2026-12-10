@@ -17,6 +17,7 @@ import { createIpcRegistry } from '../ipc/registry';
 import { registerSettingsIpc } from '../ipc/settings.ipc';
 import { initLogger, log } from './logger';
 import { resolveDataDir } from './paths';
+import { dataFolderErrorMessage, databaseErrorMessage } from './startup-errors';
 import { createMainWindow, getRendererUrl, hardenSession, isAppUrl } from './window';
 
 const APP_USER_MODEL_ID = 'com.aileaddesk.app';
@@ -30,10 +31,19 @@ const dataDir = resolveDataDir({
   defaultUserData: path.join(app.getPath('appData'), APP_NAME),
   cwd: process.cwd(),
 });
-fs.mkdirSync(dataDir.dir, { recursive: true });
-app.setPath('userData', dataDir.dir);
+try {
+  fs.mkdirSync(dataDir.dir, { recursive: true });
+  app.setPath('userData', dataDir.dir);
+  initLogger(dataDir.dir);
+} catch (err) {
+  // No log file is possible without a data folder.
+  console.error('The data folder could not be used', err);
+  if (!isSmokeTest) {
+    dialog.showErrorBox(`${APP_NAME} could not start`, dataFolderErrorMessage(dataDir));
+  }
+  process.exit(1);
+}
 app.setName(APP_NAME);
-initLogger(dataDir.dir);
 
 const databasePath = path.join(dataDir.dir, DATABASE_FILE_NAME);
 let db: Db | null = null;
@@ -96,8 +106,7 @@ function startApp(): void {
     log.error('Database could not be opened at startup', err);
     dialog.showErrorBox(
       `${APP_NAME} could not start`,
-      'The database could not be opened. Your data has not been changed.\n\n' +
-        `Details were written to:\n${path.join(dataDir.dir, 'logs', 'main.log')}`,
+      databaseErrorMessage(err, path.join(dataDir.dir, 'logs', 'main.log')),
     );
     app.exit(1);
     return;
