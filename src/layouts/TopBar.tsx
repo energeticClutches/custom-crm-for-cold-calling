@@ -2,9 +2,9 @@ import type { ReactNode } from 'react';
 import { AppMenu } from './AppMenu';
 
 /**
- * Top bar: page title on the left, global actions on the right. Global search, the
- * notification bell and quick-add are added here by the modules that provide them
- * (leads, reminders), so no control appears before it can do something.
+ * Top bar: page title on the left, global actions on the right (lead search and
+ * quick-add; the notification bell arrives with reminders), so no control appears
+ * before it can do something.
  */
 export function TopBar({ title, actions }: { title: string; actions?: ReactNode }) {
   return (

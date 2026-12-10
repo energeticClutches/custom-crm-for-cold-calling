@@ -1,6 +1,6 @@
 # Database Schema
 
-> **Implemented in Phase 2** (migration `001_initial_schema`, schema version 1). The source of truth is [database/migrations/001_initial_schema.ts](../database/migrations/001_initial_schema.ts); this file summarises it.
+> **Schema version 2.** Migrations: `001_initial_schema` (Phase 2) and `002_company_archive` (Phase 3). The source of truth is [database/migrations](../database/migrations); this file summarises it.
 
 ## Conventions
 
@@ -35,11 +35,11 @@
 ## Tables
 
 ### companies
-`id`, `company_name` (required, not blank), `website`, `industry`, `location`, `address`, `description`, `created_at`, `updated_at`. One company has many leads.
+`id`, `company_name` (required, not blank), `website`, `industry`, `location`, `address`, `description`, `archived_at` (null = active, added by migration 002), `created_at`, `updated_at`. One company has many leads. Names are unique after normalisation (checked by the app, not the database).
 
 ### leads
 `id`, `contact_name` (required, not blank), `designation`, `mobile_number`, `mobile_normalized`, `alternative_mobile`, `email`, `email_normalized`, `linkedin_url`, `company_id` -> companies (nullable), `lead_status` (default `New`), `lead_source`, `assigned_date`, `notes`, `last_contacted_at`, `next_followup_at`, `archived_at` (null = active), `created_at`, `updated_at`.
-`mobile_normalized` and `email_normalized` are for duplicate detection; the leads phase fills them.
+`mobile_normalized` (digits only, leading zeros removed, last 10 kept, at least 7) and `email_normalized` (lower case) are for duplicate detection (`shared/utils/normalize.ts`).
 
 ### call_logs
 `id`, `lead_id` -> leads (required), `call_datetime`, `call_outcome` (required), `call_notes`, `prospect_response`, `interest_level`, `next_action`, `followup_required` (0/1), `created_at`, `updated_at`.
@@ -78,7 +78,7 @@ Defaults (`shared/constants/settings.ts`) are inserted with `INSERT OR IGNORE` o
 | theme | `light` |
 | notifications_enabled | `true` |
 | notification_sound | `true` |
-| lead_statuses | New, Contacted, Interested, Not Interested, Follow-up, Meeting Scheduled, Converted, Lost |
+| lead_statuses | New, Not Contacted, Contacted, DNP, Interested, Follow-up Required, Meeting Scheduled, Discussion Ongoing, Not Interested, Converted, Not Reachable |
 | lead_sources | Assigned, Referral, LinkedIn, Website, Event, Other |
 | call_outcomes | Connected, DNP, Busy, Switched Off, Number Not Reachable, Wrong Number, Call Back Requested, Interested, Not Interested, Meeting Scheduled |
 | followup_categories | Call, Email, WhatsApp, LinkedIn, Meeting, General task |

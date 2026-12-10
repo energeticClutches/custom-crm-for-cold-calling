@@ -1,5 +1,7 @@
 import { Outlet, useLocation } from 'react-router';
 import { titleForPath } from '../app/navigation';
+import { GlobalSearch } from '../components/leads/GlobalSearch';
+import { QuickAddLead } from '../components/leads/QuickAddLead';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 
@@ -9,7 +11,15 @@ export function AppLayout() {
     <div className="flex h-full">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar title={titleForPath(pathname)} />
+        <TopBar
+          title={titleForPath(pathname)}
+          actions={
+            <>
+              <GlobalSearch />
+              <QuickAddLead />
+            </>
+          }
+        />
         <main className="flex-1 overflow-y-auto px-6 py-6">
           <div className="mx-auto max-w-7xl">
             <Outlet />

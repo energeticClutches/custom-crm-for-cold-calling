@@ -118,6 +118,26 @@ describe('creating and editing leads', () => {
     expect(getLeadDetail(t.db, id).company).toMatchObject({ id: company.id, industry: 'Alloys', location: '' });
   });
 
+  it('does not rename a company when someone new is added with its name typed differently', () => {
+    const id = add(leadInput({ company: { name: 'Example Industries' } }));
+    const company = getLeadDetail(t.db, id).company!;
+    const second = add(leadInput({ contactName: 'Second', company: { id: company.id, name: 'example industries' } }));
+    expect(getLeadDetail(t.db, second).company).toMatchObject({ id: company.id, name: 'Example Industries' });
+
+    const other = add(leadInput({ contactName: 'Third' }));
+    updateLead(t.db, other, leadInput({ contactName: 'Third', company: { id: company.id, name: 'EXAMPLE INDUSTRIES' } }), {
+      allowDuplicate: false,
+    });
+    expect(getLeadDetail(t.db, other).company?.name).toBe('Example Industries');
+  });
+
+  it('lets a lead already at a company correct how its name is written', () => {
+    const id = add(leadInput({ company: { name: 'example industries' } }));
+    const company = getLeadDetail(t.db, id).company!;
+    updateLead(t.db, id, leadInput({ company: { id: company.id, name: 'Example Industries' } }), { allowDuplicate: false });
+    expect(getLeadDetail(t.db, id).company).toMatchObject({ id: company.id, name: 'Example Industries' });
+  });
+
   it('moves a lead to another company without renaming the old one', () => {
     const id = add(leadInput({ company: { name: 'Old Co' } }));
     const old = getLeadDetail(t.db, id).company!;

@@ -20,7 +20,7 @@ import type { LeadInput } from '../../../shared/schemas/lead';
 import type { ImportOutcome, ImportResult, ImportRowResult } from '../../../shared/types/leads';
 import { normalizeEmail, normalizePhone } from '../../../shared/utils/normalize';
 import { AppError } from '../../ipc/errors';
-import { fillBlankCompanyFields, toCompanyValues } from '../companies.service';
+import { fillBlankCompanyFields, hasOtherDetails, toCompanyValues } from '../companies.service';
 import { toLeadValues } from '../lead-mapping';
 import { analyseSheet, FIELD_LABELS, type PreparedRow } from './analyse';
 import type { SheetData } from './read-file';
@@ -163,16 +163,21 @@ function companyFor(run: Run, input: LeadInput): { id: number | null; warnings: 
       updateCompanyRow(run.db, existing.id, filled);
       run.companies.set(key, { ...existing, ...filled });
     }
-    return { id: existing.id, warnings: [] };
+    return {
+      id: existing.id,
+      warnings: hasOtherDetails({ ...existing, ...filled }, values)
+        ? [`An earlier row gave "${existing.company_name}" different company details, so this row's were not used.`]
+        : [],
+    };
   }
-  const differs = (['website', 'industry', 'location', 'address', 'description'] as const).some(
-    (field) => values[field] && values[field] !== existing[field],
-  );
   return {
     id: existing.id,
-    warnings: differs ? [`Company "${existing.company_name}" is already saved, so its details were not changed.`] : [],
+    warnings: hasOtherDetails(existing, values) ? [keptCompany(existing)] : [],
   };
 }
+
+const keptCompany = (company: CompanyRow) =>
+  `Company "${company.company_name}" is already saved, so its details were not changed.`;
 
 function createFromRow(run: Run, input: LeadInput, rowNumber: number): { id: number; warnings: string[] } {
   const company = companyFor(run, input);
@@ -239,7 +244,9 @@ function updateFromRow(run: Run, row: PreparedRow, input: LeadInput, leadId: num
       history.push(`Company: (none) -> ${input.company.name}`);
     } else if (companyKey(current.company_name) === companyKey(input.company.name)) {
       const { id: _unused, ...details } = input.company;
-      const filled = fillBlankCompanyFields(current, toCompanyValues(details));
+      const values = toCompanyValues(details);
+      const filled = fillBlankCompanyFields(current, values);
+      if (hasOtherDetails({ ...current, ...filled }, values)) warnings.push(keptCompany(current));
       if (filled) {
         updateCompanyRow(run.db, current.id, filled);
         run.companies.set(companyKey(filled.company_name), { ...current, ...filled });

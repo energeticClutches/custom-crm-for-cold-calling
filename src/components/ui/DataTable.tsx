@@ -36,6 +36,13 @@ export interface DataTableProps<T> {
   onSortChange?: (sort: SortState) => void;
   onRowClick?: (row: T) => void;
   caption?: string;
+  /** Adds a checkbox column. The header checkbox selects the rows shown. */
+  selection?: {
+    selected: ReadonlySet<string | number>;
+    onChange: (selected: Set<string | number>) => void;
+    /** Accessible name of a row's checkbox. */
+    rowLabel: (row: T) => string;
+  };
 }
 
 export function DataTable<T>({
@@ -50,6 +57,7 @@ export function DataTable<T>({
   onSortChange,
   onRowClick,
   caption,
+  selection,
 }: DataTableProps<T>) {
   const [localSort, setLocalSort] = useState<SortState | null>(initialSort ?? null);
   const isControlled = controlledSort !== undefined;
@@ -72,12 +80,38 @@ export function DataTable<T>({
   if (loading) return <LoadingState />;
   if (rows.length === 0) return <EmptyState title={emptyTitle} description={emptyDescription} />;
 
+  const selectedHere = selection ? rows.filter((r) => selection.selected.has(rowKey(r))).length : 0;
+
+  function select(keys: (string | number)[], checked: boolean) {
+    if (!selection) return;
+    const next = new Set(selection.selected);
+    for (const key of keys) {
+      if (checked) next.add(key);
+      else next.delete(key);
+    }
+    selection.onChange(next);
+  }
+
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-sm">
         {caption && <caption className="sr-only">{caption}</caption>}
         <thead>
           <tr className="border-b border-slate-200 bg-slate-50/80">
+            {selection && (
+              <th scope="col" className="w-10 px-4 py-2.5 text-left">
+                <input
+                  type="checkbox"
+                  aria-label="Select all rows on this page"
+                  checked={selectedHere === rows.length}
+                  ref={(el) => {
+                    if (el) el.indeterminate = selectedHere > 0 && selectedHere < rows.length;
+                  }}
+                  onChange={(e) => select(rows.map(rowKey), e.target.checked)}
+                  className="h-4 w-4 align-middle accent-brand-600"
+                />
+              </th>
+            )}
             {columns.map((col) => {
               const active = sort?.key === col.key;
               const ariaSort = active ? (sort?.direction === 'asc' ? 'ascending' : 'descending') : undefined;
@@ -120,8 +154,21 @@ export function DataTable<T>({
               className={cn(
                 'border-b border-slate-100 last:border-0',
                 onRowClick && 'cursor-pointer hover:bg-slate-50',
+                selection?.selected.has(rowKey(row)) && 'bg-brand-50/60',
               )}
             >
+              {selection && (
+                // Clicking the checkbox cell selects; it must not also open the row.
+                <td className="w-10 px-4 py-2.5" onClick={(e) => e.stopPropagation()}>
+                  <input
+                    type="checkbox"
+                    aria-label={selection.rowLabel(row)}
+                    checked={selection.selected.has(rowKey(row))}
+                    onChange={(e) => select([rowKey(row)], e.target.checked)}
+                    className="h-4 w-4 align-middle accent-brand-600"
+                  />
+                </td>
+              )}
               {columns.map((col) => (
                 <td
                   key={col.key}

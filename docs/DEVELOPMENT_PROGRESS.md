@@ -1,5 +1,30 @@
 # Development Progress
 
+## 2026-12-11 — Phases 3 and 4: leads, companies, import and export
+
+**Status:** built and checked by the builder. Not yet independently tested. KI-1 to KI-5 were fixed first (commit "Fix KI-1 to KI-5").
+
+### Phase 3 — leads and companies
+- Add, edit, view, archive and restore leads and companies. Nothing is hard-deleted. A company can be archived only when it has no active leads (migration `002_company_archive`).
+- Lead list: search, sort on every column, combinable filters (status, industry, source, assigned date range, active/archived), pagination (25/50/100), multi-select, bulk status change with confirmation. Filters live in the address, so Back keeps them.
+- Lead profile: contact and company header, status change, edit, archive; Timeline, Calls, Follow-ups, Reminders, Meetings, Communication and Notes sections. Sections for modules not built yet show an empty state with no controls.
+- Duplicate detection on normalised mobile, normalised email, and company + contact name. Matches are shown and the user decides; nothing is ever merged automatically.
+- Default lead statuses changed to the required list.
+- Top bar: global lead search and quick-add.
+
+### Phase 4 — import and export
+- Import wizard for `.xlsx` and `.csv`: choose file, preview and map columns (headers matched automatically), check rows, choose what happens to duplicates (skip by default, import as new, or update, overall or per row), confirm, results with every row accounted for, and a saveable error report.
+- Existing records change only when the user chooses "update". Updates never change a name, never move a lead between companies, never erase with an empty cell, append notes and are recorded in the lead's history. The whole import is one transaction.
+- Export of the filtered list or the selected leads to CSV or Excel. Cell text that looks like a formula is neutralised.
+
+### Checks run
+- `npm run check` (type check, lint, tests): pass, 169/169 tests.
+- `npm run test:electron`, `npm run pack`, `npm run pack:smoke`: pass.
+- Built app driven end to end with a temp data folder and synthetic data: pass. Details in TESTING.md.
+
+### Next step
+Independent test of Phases 3-4, then Phase 5 (call logging). Phase 5 should set `leads.last_contacted_at`; Phase 6 should set `leads.next_followup_at`. The list and profile already show both.
+
 ## 2026-12-10/11 — Phases 1 and 2: scaffold, secure shell, UI components, database
 
 **Status:** done. The user approved the plan in ARCHITECTURE.md on 2026-12-10 (including react-router, exceljs, papaparse and electron-vite).

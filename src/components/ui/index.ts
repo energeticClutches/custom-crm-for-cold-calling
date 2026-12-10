@@ -5,6 +5,7 @@ export { DataTable, type Column, type DataTableProps, type SortState } from './D
 export { DateField, DateTimeField, TimeField } from './DateTimeFields';
 export { FieldShell, SelectField, TextAreaField, TextField, type SelectOption } from './FormField';
 export { Modal, type ModalProps } from './Modal';
+export { Pagination, type PaginationProps } from './Pagination';
 export { Spinner } from './Spinner';
 export { EmptyState, ErrorState, LoadingState } from './States';
 export { StatusBadge, toneForStatus, type BadgeTone } from './StatusBadge';

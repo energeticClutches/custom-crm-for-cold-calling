@@ -56,18 +56,28 @@ export function fillBlankCompanyFields(row: CompanyRow, extra: CompanyValues): C
   return changed ? merged : null;
 }
 
+/** True if `values` holds a company detail that differs from the saved one. */
+export function hasOtherDetails(row: CompanyRow, values: CompanyValues): boolean {
+  return (['website', 'industry', 'location', 'address', 'description'] as const).some(
+    (field) => values[field] && values[field] !== row[field],
+  );
+}
+
 /**
  * Returns the company id for the lead form, creating the company if it is new.
  * Picking an existing company (id set) saves edits to its details; typing the name
- * of an existing one links to it and only fills blank details. Call inside a transaction.
+ * of an existing one links to it and only fills blank details. The saved name is
+ * only rewritten from a lead that already belongs to the company (`currentId`), so
+ * typing it in lower case while adding someone does not rename it. Call inside a transaction.
  */
-export function resolveFormCompany(db: Db, input: LeadInput['company']): number | null {
+export function resolveFormCompany(db: Db, input: LeadInput['company'], currentId: number | null = null): number | null {
   if (!input.name) return null;
   const { id, ...details } = input;
   const values = toCompanyValues(details);
 
   const picked = id === null ? undefined : findCompanyRow(db, id);
   if (picked && companyKey(picked.company_name) === companyKey(input.name)) {
+    if (picked.id !== currentId) values.company_name = picked.company_name;
     const changed = (Object.keys(values) as (keyof CompanyValues)[]).some((k) => (values[k] ?? '') !== (picked[k] ?? ''));
     if (changed) updateCompanyRow(db, picked.id, values);
     if (picked.archived_at) setCompanyArchivedAt(db, picked.id, false);

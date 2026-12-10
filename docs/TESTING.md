@@ -92,11 +92,29 @@ All runs used temporary data folders. `%APPDATA%\AI Lead Desk` and `%APPDATA%\AI
 
 New tests: `tests/unit/window-security.test.ts`, `tests/integration/ipc-handlers.test.ts`, `tests/integration/restart-upgrade.test.ts`, `tests/integration/history-replace.test.ts`. `npm test` now: 14 files, 75 pass, 3 expected failures (KI-1). Type check and lint pass.
 
+## Phases 3-4
+
+**New tests**
+- `unit/normalize.test.ts`, `unit/duplicates.test.ts`: phone, email and name normalisation; the three match rules; colleagues at one company are not duplicates.
+- `integration/leads.test.ts`: create, edit, company linking and renaming rules, duplicate warnings, status changes and history, archive, search, filters, sort, pagination, companies.
+- `integration/import.test.ts`: CSV and Excel reading, column mapping, row validation, **importing changes no existing record unless the user chose update**, never merging a different person, rollback on failure, every row accounted for, error report.
+- `integration/export.test.ts`: CSV and Excel content, formula neutralisation.
+- `unit/startup-errors.test.ts` (KI-3, KI-4).
+
+**Results, 2026-12-11 (builder's own checks):**
+- `npm run check`: pass, 169/169 tests.
+- `npm run test:electron` and `npm run pack:smoke`: SMOKE OK, schema v2.
+- Built app with a temp data folder, driven over the DevTools protocol with synthetic data and the native file dialogs replaced in the main process: add, validation, duplicate warnings (form and quick-add), save as separate lead, edit, unsaved-changes prompt, status change, archive and restore, history sections, CSV import (45 rows with errors, blanks and duplicates), two-sheet Excel import with update, error report, pagination, sort, search, combined filters, bulk status change, CSV and Excel export, cancelled dialogs, damaged file, companies, global search by keyboard. All pass, no console errors.
+- Spreadsheet libraries loaded from a copy of the packaged `app.asar` and round-tripped a workbook.
+- 10,000-row import timed with a temporary test: check 0.4 s, import 1.8 s, search afterwards 13 ms.
+
+**Not tested:** the real Windows open/save dialogs (replaced in the runs above), import and export clicked through inside the packaged exe, opening exported files in Microsoft Excel, opening web links in a browser.
+
 ## Planned coverage (later phases)
 
-**Unit:** input validation, follow-up status, reminder scheduling (month-end, leap year, DST), duplicate detection and normalisation, daily metrics, EOD calculations, template personalisation.
+**Unit:** follow-up status, reminder scheduling (month-end, leap year, DST), daily metrics, EOD calculations, template personalisation.
 
-**Integration:** lead create/update, call creation, follow-up creation, reminder persistence, meeting creation, backup and restore.
+**Integration:** call creation, follow-up creation, reminder persistence, meeting creation, backup and restore.
 
 **End-to-end (Phase 10, Playwright `_electron`):** import a lead, open profile, log DNP call, log connected call, schedule follow-up, create reminder, close app, reopen after due time, missed reminder shown, mark completed, generate EOD. Plus minimise-and-notify behaviour.
 

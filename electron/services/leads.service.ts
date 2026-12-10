@@ -87,7 +87,7 @@ export function updateLead(db: Db, id: number, input: LeadInput, options: { allo
       if (matches.length > 0) return { status: 'duplicates', matches };
     }
 
-    updateLeadRow(db, id, toLeadValues(input, resolveFormCompany(db, input.company)));
+    updateLeadRow(db, id, toLeadValues(input, resolveFormCompany(db, input.company, existing.company_id)));
     if (existing.lead_status !== input.leadStatus) {
       recordStatusChange(db, id, existing.lead_status, input.leadStatus);
     }

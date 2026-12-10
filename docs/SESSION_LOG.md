@@ -4,18 +4,17 @@ Read this first in every new session. Update "Where we are" and add to the log a
 
 ## Where we are (2026-12-11)
 
-**Current step:** `leads-builder` is fixing KI-1 to KI-5 from testing, then building Phases 3-4. Last tested commit: `9ff0615`.
+**Current step:** `leads-builder` finished KI-1 to KI-5 and Phases 3-4; committed locally, not pushed. Last independently tested commit: `9ff0615`.
 
 **Next:**
-1. Get `leads-builder`'s report. If the session was cut off before it finished, start it again and tell it to continue from the existing files.
-2. Run `phase-tester` on the bug fixes and Phases 3-4.
-3. Run `activity-builder` on Phase 5. Tell it the database still allows `UPDATE` on `call_logs`, but call attempts must never be overwritten (see `KNOWN_ISSUES.md`).
+1. Run `phase-tester` on the bug fixes and Phases 3-4.
+2. Run `activity-builder` on Phase 5. Tell it the database still allows `UPDATE` on `call_logs`, but call attempts must never be overwritten (see `KNOWN_ISSUES.md`).
 
 ## Checklist
 
 - [x] Phases 1-2: foundation and database (`foundation-builder`)
 - [x] Test Phases 1-2 (`phase-tester`)
-- [ ] Phases 3-4: leads and Excel/CSV import (`leads-builder`)
+- [x] Phases 3-4: leads and Excel/CSV import (`leads-builder`)
 - [ ] Test Phases 3-4
 - [ ] Phase 5: calls (`activity-builder`)
 - [ ] Phase 6: follow-ups and reminders (`reminder-builder`)
@@ -47,3 +46,5 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - Found 5 bugs, none blocking: KI-1 (medium) `INSERT OR REPLACE` can overwrite call/activity history; KI-2 to KI-5 minor. See `KNOWN_ISSUES.md`. Added tests (75 pass, 3 expected fail); not pushed.
 - `leads-builder` started. Part 1 done: KI-1 to KI-5 fixed and checked in the running app (81 tests pass). Committed as "Fix KI-1 to KI-5". Next: Phases 3-4.
 - Phases 3-4 backend done (migration 002, shared schemas, repositories, services, IPC, import/export): 165 tests pass. Default lead statuses now match the user's list. Next: renderer pages, then check in the running app.
+- Phases 3-4 done: pages, import wizard, top bar search and quick-add. 169 tests, smoke, packaged smoke and an end-to-end run in the built app pass. Found and fixed while testing: typing a company name in lower case renamed the company; some unused company details in imports gave no warning.
+- A faulty test script in the bug-fix part created `%APPDATA%\AI Lead Desk Dev` (empty database, old status list). Left in place; ask the user whether to delete it. See `KNOWN_ISSUES.md`.

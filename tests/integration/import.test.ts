@@ -428,4 +428,21 @@ describe('results and report', () => {
     run(await openCsv(`Contact name,Company name,Industry,Location\nA,New Co,Steel,\nB,new co,,Pune\n`));
     expect(all('companies')).toMatchObject([{ company_name: 'New Co', industry: 'Steel', location: 'Pune' }]);
   });
+
+  it('says so when a later row gives a new company different details', async () => {
+    const result = run(await openCsv(`Contact name,Company name,Industry\nA,New Co,Steel\nB,New Co,Food\nC,New Co,Steel\n`));
+    expect(result.rows.map((r) => r.warnings.length)).toEqual([0, 1, 0]);
+    expect(result.rows[1]?.warnings[0]).toMatch(/earlier row/);
+    expect(all('companies')).toMatchObject([{ industry: 'Steel' }]);
+  });
+
+  it('says so when an update leaves different company details unused', async () => {
+    save({ mobileNumber: '9000000001', company: { name: 'Example Industries', industry: 'Steel' } });
+    const result = run(await openCsv(`${HEADER}\nAsha Verma,Example Industries,9000000001,,Director,Food,,\n`), {
+      duplicateAction: 'update',
+    });
+    expect(result.rows[0]?.outcome).toBe('updated');
+    expect(result.rows[0]?.warnings.join()).toMatch(/details were not changed/);
+    expect(all('companies')).toMatchObject([{ industry: 'Steel' }]);
+  });
 });

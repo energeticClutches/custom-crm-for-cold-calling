@@ -2,14 +2,28 @@
 
 ## Open
 
+### Waiting for the user
+
+- **A stray development database has the old lead statuses.** On 2026-12-11 a faulty test script started the app without `AI_LEAD_DESK_DATA_DIR`, which created `%APPDATA%\AI Lead Desk Dev`. Its database is empty (no leads or other records) but holds the earlier default status list, and the app never overwrites saved settings. Deleting that folder makes `npm run dev` start fresh with the correct list. It has been left in place. The installed app's folder is not affected.
+
 ### To decide in Phase 5
 
 - Call log rows cannot be deleted, but the database does allow `UPDATE` (including `call_outcome`). The specification says call attempts are "never overwritten", so the calls module should either not offer editing or limit it to notes.
 
 ### Planned gaps and limitations
 
-- **CRM modules not built yet.** Dashboard, My Leads, Calls, Follow-ups, Reminders, Meetings, Templates and Reports show an "is not available yet" message (Phases 3-8). Settings is read-only (editing in Phase 9).
-- **Top bar is incomplete on purpose.** Global search, the notification bell and quick-add are not shown until the leads (Phase 3) and reminders (Phase 6) modules exist, because they would do nothing. The top bar currently has the page title and the app menu (Open data folder, About).
+- **CRM modules not built yet.** Dashboard, Calls, Follow-ups, Reminders, Meetings, Templates and Reports show an "is not available yet" message (Phases 5-8). Settings is read-only (editing, including the status and source lists, in Phase 9).
+- **No notification bell yet.** It arrives with reminders (Phase 6).
+- **"Last contacted" and "Next follow-up" are always empty** until calls (Phase 5) and follow-ups (Phase 6) exist.
+
+### Leads, import and export
+
+- **Phone numbers are compared on their last 10 digits**, so `+91 90000 00001` and `09000000001` match. Two numbers that differ only in country code would also be flagged. A flag never changes or merges anything.
+- **Old Excel `.xls` files are not supported.** Save as `.xlsx` or CSV.
+- **Import limits:** 10,000 rows, 100 columns, 10 MB, one sheet at a time.
+- **Dates in imported text are read day first** (05/12/2026 is 5 December) unless the date format setting is `MM/dd/yyyy`.
+- **An import does not overwrite saved company details.** Updating a lead only fills a company's blank fields; differences are listed as warnings in the results.
+- **Closing the app window discards a half-filled form without asking.** Moving to another page inside the app does ask.
 - **No application icon.** The packaged app uses Electron's default icon (`assets/` has no `.ico` yet). Needed before the installer in Phase 10.
 - **Installer not verified.** `npm run dist` is configured (NSIS, per-user, keeps data on uninstall) but has not been built or installed yet; only the unpacked package (`npm run pack`) was tested. Phase 10.
 - **Unsigned build.** Windows SmartScreen will warn when the installer is run. Code signing costs money and is out of scope.
