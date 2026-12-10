@@ -8,9 +8,19 @@
 
 ### Planned gaps and limitations
 
-- **CRM modules not built yet.** Dashboard, Follow-ups, Reminders, Meetings, Templates and Reports show an "is not available yet" message (Phases 6-8). Settings is read-only (editing, including the status and source lists, in Phase 9).
-- **No notification bell yet.** It arrives with reminders (Phase 6).
-- **"Next follow-up" is always empty** until follow-ups exist (Phase 6). A call saved with "Follow-up needed" is marked, but nothing is scheduled from it yet.
+- **CRM modules not built yet.** Dashboard, Meetings, Templates and Reports show an "is not available yet" message (Phases 7-8). Settings is read-only (editing, including the status and source lists and the notification settings, in Phase 9).
+
+### Follow-ups and reminders
+
+- **Reminders alert only while the app is running** (open or minimised). This is by design: when it is closed nothing runs, and reminders that fell due meanwhile are shown as missed on the next start.
+- **Missed reminders get no Windows notification**, only the in-app notice, the bell badge and the Missed tab, since the app is in front when it starts.
+- **An in-app alert card is hidden behind an open dialog** until the dialog is closed. The Windows notification and the bell badge are not affected.
+- **Snoozing applies to the reminder, not the follow-up.** A snoozed follow-up keeps its scheduled time (and stays Overdue if that has passed); use Reschedule to move the follow-up. A follow-up without a reminder cannot be snoozed.
+- **Reminders of archived leads still alert.** Archiving does not cancel anything (nothing is discarded). Completing, snoozing and cancelling still work; adding, editing and rescheduling need the lead restored.
+- **"Due" becomes "Overdue" at local midnight** after the alert time; the follow-up Overdue view includes anything whose time has passed today.
+- **Not checked on the installed build yet:** that the Windows notification appears in the Action Centre with the app's name (it needs the Start Menu shortcut, risk R5). Phase 10.
+- **The reminder lead-time and default-snooze settings** exist with defaults (0 and 10 minutes). The lead time is applied; the default snooze is not used, and neither can be changed until Settings editing (Phase 9).
+- **Changing the computer's time zone** while follow-ups exist keeps their exact moment (UTC); they are shown at the new local time.
 
 ### Calls and records
 

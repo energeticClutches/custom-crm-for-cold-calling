@@ -1,5 +1,29 @@
 # Development Progress
 
+## 2026-12-11 — Phase 6: follow-ups and reminders
+
+**Status:** built and checked by the builder. Not yet independently tested (nor is Phase 5).
+
+- **Follow-ups** (Call, Email, WhatsApp, LinkedIn, Meeting, General task, from settings): add, edit, complete, snooze, reschedule, cancel. Views Today, Tomorrow, Upcoming (after tomorrow), Overdue, Completed and All, with counts, search, type and priority filters and pagination. Shown with lead, company, type, time, priority, status and reminder state.
+- **One reminder per follow-up**, optional ("Remind me at this time"). Editing or rescheduling updates the same reminder; turning it off cancels it; completing or cancelling the follow-up finishes it. Rescheduling from the reminder moves the follow-up too.
+- **Standalone reminders** (Call, Email, WhatsApp, Meeting, General task, Custom), with or without a lead.
+- **Quick schedules** 1 h, 2 h, tomorrow, 3 days, 1 week, 15 days, 1 month, 2 months, or any date and time. **Snooze** 10 min, 30 min, 1 h, tomorrow (same time), or a chosen time; it keeps the original time and alerts again at the new one.
+- **Reminder engine** in the main process (`electron/services/reminder-engine.ts`): checks every 15 s and wakes exactly at the next due time while the app runs, open or minimised. Each reminder alerts once (`notified_at`). Closing the window quits the app: no tray, service or scheduled task.
+- **Alerts:** a Windows notification (up to three at once, then a summary; clicking restores the window and opens the lead), an in-app alert card (Open lead, Mark completed, Snooze, Dismiss) and a taskbar flash when minimised. Windows notifications follow the `notifications_enabled` and `notification_sound` settings; in-app alerts always appear.
+- **Missed reminders:** on start, reminders that fell due while the app was closed are marked missed (migration `004_reminder_delivery` adds `reminders.missed_at`), announced once inside the app, and kept with their original times in the Missed tab until completed, snoozed, rescheduled or cancelled. Dismissing never completes.
+- **Notification bell** in the top bar: badge counts due and missed reminders not yet handled; the panel is the notification centre (Due, Missed, Upcoming, Completed; search and category filter; actions; opens leads). The Reminders page has the same plus Cancelled and All.
+- **Lead profile:** the Follow-ups and Reminders tabs list the lead's items with their actions and add buttons. The lead's **Next follow-up** is its earliest pending follow-up (overdue included), updated in the same transaction as every change. Follow-up and reminder changes are written to the timeline.
+- **After a call** marked "Follow-up needed", the app offers Add follow-up (title from the next action, type Call), Add reminder, or Not now.
+- **Times:** stored in UTC, shown in local time; quick choices use local calendar arithmetic (calendar months, DST-safe days); past, far-future (over 5 years) and impossible dates are refused.
+
+### Checks run
+- `npm run check`: pass, 283/283 tests (scenarios A-H on an injected clock, schedule maths, notifier, IPC).
+- `npm run test:electron`, `npm run pack`, `npm run pack:smoke`: pass, schema v4.
+- Built app driven over the DevTools protocol with temp data folders and synthetic data: call to follow-up flow, alert while minimised, snooze from the alert, missed after close and reopen, complete. No console errors. Details in TESTING.md.
+
+### Next step
+Independent test of the KI-6 to KI-13 fixes and Phases 5-6, then Phase 7. Phase 7 can give meetings their reminder with `attachReminder(db, { meetingId }, ...)`, `moveLinkedReminder` and `finishLinkedReminder` in `electron/services/reminders.service.ts`; the engine, alerts and notification centre already handle any reminder.
+
 ## 2026-12-11 — Phase 5: calls and activity history
 
 **Status:** built and checked by the builder. Not yet independently tested. KI-6 to KI-13 were fixed first (commit "Fix KI-6 to KI-13").

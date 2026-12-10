@@ -131,7 +131,7 @@ Each phase ends with: type check, lint, relevant tests, running the app, updatin
 2. Visual Studio Build Tools: **not needed.** better-sqlite3 13.2.0 ships N-API prebuilt binaries (section 7).
 3. react-router, exceljs, papaparse and electron-vite: approved.
 
-## 7. As built (Phases 1-5)
+## 7. As built (Phases 1-6)
 
 **Installed versions** (pinned exactly in `package.json`, checked on npm on 2026-12-10): electron 45.7.0, better-sqlite3 13.2.0, electron-vite 6.0.0, vite 8.4.2, @vitejs/plugin-react 6.3.1, react / react-dom 19.3.1, react-router 7.18.7 (latest 7.x; 8.x exists but the plan named 7), typescript 6.0.3, typescript-eslint 8.75.0, eslint 10.16.0, eslint-plugin-react-hooks 7.1.1, tailwindcss / @tailwindcss/vite 4.3.5, vitest 5.1.2, electron-builder 26.18.0, zod 4.6.7, date-fns 4.4.0, recharts 3.11.3, lucide-react 1.89.0, exceljs 4.4.0, papaparse 5.7.1. `@electron/rebuild` was not installed (not needed, see below). `@playwright/test` is left for Phase 10.
 
@@ -154,12 +154,19 @@ Each phase ends with: type check, lint, relevant tests, running the app, updatin
 
 **Data folder** (`electron/main/paths.ts`). `AI_LEAD_DESK_DATA_DIR` wins when set. The installed app uses `%APPDATA%\AI Lead Desk`. A development run (`npm run dev`, `npm start`) uses `%APPDATA%\AI Lead Desk Dev`, so development never opens an installed copy's database. Inside the folder: `ai-lead-desk.db`, `logs/main.log`, and `backups/` for pre-migration safety copies.
 
-**Top bar.** Page title, global lead search, quick-add and an app menu (Open data folder, About). `AppLayout` passes search and quick-add through the `TopBar` `actions` slot; the reminders phase adds the bell there.
+**Top bar.** Page title, global lead search, quick-add and an app menu (Open data folder, About). `AppLayout` passes search, quick-add and the notification bell through the `TopBar` `actions` slot, and mounts the in-app reminder alerts.
+
+**Follow-ups and reminders (Phase 6).**
+- `electron/services/followups.service.ts` and `reminders.service.ts`; SQL in `database/repositories/followups.repository.ts` and `reminders.repository.ts`. Every function takes `now`, so tests use an injected clock. Date maths and state rules shared with the renderer live in `shared/utils/schedule.ts`.
+- Reusable for meetings: `attachReminder(db, { meetingId }, values, now)` creates or updates the one reminder of a meeting, `moveLinkedReminder` and `finishLinkedReminder` follow it. The engine, alerts and lists need no change.
+- `electron/services/reminder-engine.ts` (no Electron imports) runs `recoverMissedReminders` at start, then `deliverDueReminders` every 15 s and at the exact next due time. `electron/main/notifications.ts` turns alerts into Windows notifications and in-app events. Both are stopped on `will-quit`; the app quits when its window closes.
+- **Main-to-renderer push:** one fixed channel, `IPC_EVENTS.reminders` (`reminders:event`), carrying `ReminderEvent` (due, missed, open-lead, open-reminders). The preload exposes `window.api.events.onReminderEvent(listener)`, which passes the payload only and returns an unsubscribe function. The security test allows `ipcRenderer.on` only for `IPC_EVENTS` channels.
+- Renderer: `src/components/followups/` (bell, notification centre, alerts, forms, tables, time dialogs). `changes.ts` is a small in-page signal so every open list reloads after any change.
 
 **Calls and activity history (Phase 5).**
 - `electron/services/calls.service.ts` (`logCall`, `listCalls`) and `activities.service.ts` (`recordActivity` for email, WhatsApp, LinkedIn and notes). Each save writes the record, `leads.last_contacted_at` (not for notes) and the timeline entry in one transaction.
 - There is no way to edit or delete a call: no IPC channel, and database triggers refuse it.
-- Phase 6: `call_logs.followup_required` is recorded, but nothing is scheduled from it yet. The form to extend is `src/components/activities/LogCallDialog.tsx`; its `onSaved` runs after a successful save.
+- A call saved with "Follow-up needed" offers to add a follow-up or reminder (`LogCallDialog.tsx`).
 - Dialog forms use `src/components/activities/FormModal.tsx` (asks before discarding input, shows errors inside the dialog, since notifications sit behind a modal).
 
 **Leads, companies, import, export (Phases 3-4).**

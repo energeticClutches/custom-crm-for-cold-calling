@@ -157,11 +157,40 @@ New tests: `tests/unit/web-links.test.ts`, `tests/integration/leads-independent.
 
 **Not tested:** Phase 5 screens in the packaged exe (smoke test only), `npm run dev`, choosing values in the native date and time pickers, a large call history.
 
+## Phase 6: follow-ups and reminders
+
+**New tests** (all on an injected clock, no real waiting)
+- `integration/reminder-scenarios.test.ts`: the required scenarios A-H, run against a real database file with the real reminder engine; "closed" is the engine not running and a restart reopens the same file. Also: one reminder per follow-up through edits, turning a reminder off and on, no re-alert after editing a title, the lead's next follow-up, refused past times, unknown types, archived leads and finished follow-ups, the Today/Tomorrow/Upcoming/Overdue views by local day, timeline entries, and the engine waking exactly at the next due time.
+- `unit/schedule.test.ts`: calendar months at month ends and in leap years, DST (run in `Europe/London`), every quick schedule and snooze option, invalid and far-future dates, reminder states.
+- `unit/reminder-notifier.test.ts`: Windows and in-app alerts while minimised (B) and focused (A), clicking a notification restores the window and opens the lead, the limit of three notifications, notifications off or unsupported, missed reminders in-app only; static checks that closing quits and nothing registers a login item, service or scheduled task (C).
+- `integration/ipc-handlers.test.ts`: the new channels are registered, reject junk and validate times. `unit/security-config.test.ts`: the preload may listen only on the fixed push channel and passes the payload alone.
+
+| Scenario | Result |
+|---|---|
+| A. Due while open: alerts once | PASS (engine and notifier tests) |
+| B. Due while minimised: alerts | PASS (notifier test; and the built app, below) |
+| C. Due while closed: no alert | PASS (no alert at any time; static checks) |
+| D. Reopen: shown as missed with the original time | PASS (tests and the built app) |
+| E. Snoozed: alerts again at the new time, once | PASS |
+| F. Rescheduled: the old time no longer fires | PASS |
+| G. Completed: never alerts again, across a restart | PASS |
+| H. Two months ahead (31 Dec + 2 months = 28 Feb): survives restarts, alerts on time | PASS |
+
+**Results, 2026-12-11 (builder's own checks):**
+- `npm run check`: pass, 283/283 tests. `npm run test:electron`, `npm run pack`, `npm run pack:smoke`: SMOKE OK, schema v4.
+- Built app over the DevTools protocol, temp data folders, synthetic data:
+  - Log a call with "Follow-up needed": the offer appears; "Add follow-up" opens with the next action as title; "Tomorrow" fills the time; saved; the lead's Next follow-up, its Follow-ups tab and the Follow-ups page (Tomorrow) show it.
+  - A reminder due in 70 s with the window minimised (checked with `IsIconic`): the in-app alert event arrived on time while minimised (one Windows notification with "TEST synthetic reminder" text was raised, no failure logged); after restoring, the alert card and bell badge (1) were shown; snoozing 10 minutes from the card removed it and kept the original time.
+  - Notification centre has Due, Missed, Upcoming, Completed.
+  - A reminder due 40 s after quitting: on reopening, the "1 reminder missed" notice, bell badge 1, "View missed" opens the Missed tab with the original time; dismissing keeps it; Mark completed completes the follow-up and clears the badge; the timeline shows the entries. No console errors.
+
+**Not tested:** that the Windows notification was actually visible on screen (only that Electron raised it without error), clicking a real Windows notification, notifications in the packaged exe (smoke test only), sleep and resume of the computer, `npm run dev`.
+
 ## Planned coverage (later phases)
 
-**Unit:** follow-up status, reminder scheduling (month-end, leap year, DST), daily metrics, EOD calculations, template personalisation.
+**Unit:** daily metrics, EOD calculations, template personalisation.
 
-**Integration:** call creation, follow-up creation, reminder persistence, meeting creation, backup and restore.
+**Integration:** meeting creation, backup and restore.
 
 **End-to-end (Phase 10, Playwright `_electron`):** import a lead, open profile, log DNP call, log connected call, schedule follow-up, create reminder, close app, reopen after due time, missed reminder shown, mark completed, generate EOD. Plus minimise-and-notify behaviour.
 

@@ -1,6 +1,6 @@
 # Database Schema
 
-> **Schema version 3.** Migrations: `001_initial_schema` (Phase 2), `002_company_archive` (Phase 3) and `003_call_logs_permanent` (Phase 5). The source of truth is [database/migrations](../database/migrations); this file summarises it.
+> **Schema version 4.** Migrations: `001_initial_schema` (Phase 2), `002_company_archive` (Phase 3), `003_call_logs_permanent` (Phase 5) and `004_reminder_delivery` (Phase 6). The source of truth is [database/migrations](../database/migrations); this file summarises it.
 
 ## Conventions
 
@@ -46,14 +46,14 @@
 
 ### followups
 `id`, `lead_id` -> leads (required), `followup_type` (required), `title` (required), `description`, `scheduled_at`, `priority` (`Low` / `Medium` / `High`, default `Medium`), `status` (`Pending` / `Completed` / `Cancelled`, default `Pending`), `completed_at`, `created_at`, `updated_at`.
-Today / Tomorrow / Upcoming / Overdue are computed from `scheduled_at`, not stored.
+Today / Tomorrow / Upcoming (after tomorrow) / Overdue (pending and past) are computed from `scheduled_at` against local day boundaries, not stored. `leads.next_followup_at` is kept equal to the lead's earliest pending `scheduled_at` by every follow-up change.
 
 ### meetings
 `id`, `lead_id` -> leads (required), `meeting_title` (required), `meeting_datetime`, `meeting_platform`, `meeting_link`, `meeting_purpose`, `meeting_notes`, `meeting_status` (`Scheduled` / `Completed` / `Rescheduled` / `Cancelled` / `No Show`, default `Scheduled`), `created_at`, `updated_at`. Company and contact come from the linked lead.
 
 ### reminders
-`id`, `lead_id` -> leads (nullable), `followup_id` -> followups (nullable, unique when set), `meeting_id` -> meetings (nullable, unique when set), `title` (required), `description`, `reminder_type` (required), `scheduled_at`, `status` (`Pending` / `Snoozed` / `Completed` / `Cancelled`, default `Pending`), `snoozed_until`, `completed_at`, `notified_at` (delivery recorded so a reminder alerts once), `notification_seen_at`, `created_at`, `updated_at`.
-Upcoming / Due / Overdue are computed from `scheduled_at`, `snoozed_until` and `status`. `meeting_id` was added to the original plan so meeting reminders follow the same one-reminder rule as follow-ups.
+`id`, `lead_id` -> leads (nullable), `followup_id` -> followups (nullable, unique when set), `meeting_id` -> meetings (nullable, unique when set), `title` (required), `description`, `reminder_type` (required), `scheduled_at`, `status` (`Pending` / `Snoozed` / `Completed` / `Cancelled`, default `Pending`), `snoozed_until`, `completed_at`, `notified_at` (delivery recorded so a reminder alerts once), `notification_seen_at` (alert dismissed; never completes anything), `missed_at` (migration 004: became due while the app was closed), `created_at`, `updated_at`.
+States are computed (`shared/utils/schedule.ts`): Completed and Cancelled are stored; otherwise the alert time is `snoozed_until` while Snoozed, else `scheduled_at`; before it the state is Upcoming (or Snoozed), after it Due, and Overdue from the next local day. Snoozing or rescheduling clears `notified_at`, `notification_seen_at` and `missed_at`, so the reminder alerts once more. Editing only the text keeps them. `meeting_id` was added to the original plan so meeting reminders follow the same one-reminder rule as follow-ups.
 
 ### activities
 `id`, `lead_id` -> leads (required), `activity_type` (required; values in `ACTIVITY_TYPES`), `activity_title`, `activity_description`, `activity_datetime`, `related_entity` (`call_log` / `followup` / `reminder` / `meeting` or null), `related_id`, `created_at`. Append-only. `related_entity` / `related_id` were added so timeline entries can link to the record they describe.
@@ -90,4 +90,4 @@ Defaults (`shared/constants/settings.ts`) are inserted with `INSERT OR IGNORE` o
 
 ## Indexes
 
-companies(company_name NOCASE); leads(company_id), leads(lead_status), leads(mobile_normalized), leads(email_normalized), leads(next_followup_at), leads(archived_at), leads(contact_name NOCASE); call_logs(lead_id, call_datetime), call_logs(call_datetime), call_logs(call_outcome); followups(status, scheduled_at), followups(lead_id); meetings(meeting_datetime), meetings(lead_id); reminders(status, scheduled_at), reminders(lead_id), unique reminders(followup_id) and reminders(meeting_id) where not null; activities(lead_id, activity_datetime), activities(activity_datetime).
+companies(company_name NOCASE); leads(company_id), leads(lead_status), leads(mobile_normalized), leads(email_normalized), leads(next_followup_at), leads(archived_at), leads(contact_name NOCASE); call_logs(lead_id, call_datetime), call_logs(call_datetime), call_logs(call_outcome); followups(status, scheduled_at), followups(lead_id); meetings(meeting_datetime), meetings(lead_id); reminders(status, scheduled_at), reminders(status, notified_at), reminders(lead_id), unique reminders(followup_id) and reminders(meeting_id) where not null; activities(lead_id, activity_datetime), activities(activity_datetime).

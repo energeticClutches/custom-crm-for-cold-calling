@@ -4,7 +4,7 @@ Read this first in every new session. Update "Where we are" and add to the log a
 
 ## Where we are (2026-12-11)
 
-**Current step:** `activity-builder` finished: KI-6 to KI-13 fixed and Phase 5 (calls) built, not yet independently tested. Last independently tested commit: `f7e0bc9`.
+**Current step:** `reminder-builder` finished Phase 6 (follow-ups and reminders), not yet independently tested; Phase 5 is not independently tested either. Last independently tested commit: `f7e0bc9`.
 
 **Waiting on the user (not blocking):**
 - May we delete `%APPDATA%\AI Lead Desk Dev`? Do not delete it without a yes.
@@ -21,7 +21,7 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - [x] Phases 3-4: leads and Excel/CSV import (`leads-builder`)
 - [x] Test Phases 3-4
 - [x] Phase 5: calls (`activity-builder`)
-- [ ] Phase 6: follow-ups and reminders (`reminder-builder`)
+- [x] Phase 6: follow-ups and reminders (`reminder-builder`)
 - [ ] Test Phases 5-6
 - [ ] Phase 7: meetings and templates (`activity-builder`)
 - [ ] Phase 8: dashboard and reports (`reports-builder`)
@@ -63,3 +63,4 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - `reminder-builder` part 2 done: IPC channels for follow-ups and reminders, one push channel for alerts (security test updated to allow only it), Windows/in-app notifier, engine started in main. 282 tests pass. Committed. Next: UI.
 - `reminder-builder` part 3 done: UI (bell and notification centre, in-app alerts, Follow-ups and Reminders pages, lead profile sections, follow-up offer after a call). Type check, lint, tests pass. Committed. Next: check in the running app.
 - `reminder-builder` part 4: engine now wakes exactly at the next due time (15 s checks as backstop). Built app driven over DevTools with temp data folders: call -> follow-up offer, alert while minimised (one synthetic Windows notification), snooze from alert, missed after close/reopen, complete. check (283 tests), test:electron, pack, pack:smoke pass. Committed.
+- `reminder-builder` finished Phase 6: docs updated (progress, known issues, schema v4, architecture, testing). Scenarios A-H pass. Committed, not pushed.
