@@ -3,7 +3,8 @@ import { QUICK_SCHEDULES, SNOOZE_OPTIONS, type SnoozeOption } from '@shared/cons
 import { scheduleProblem, SNOOZE_LABELS } from '@shared/utils/schedule';
 import { errorMessage } from '../../services/api';
 import { localInputToIso } from '../../utils/datetime';
-import { Button, DateTimeField, Modal } from '../ui';
+import { FormModal } from '../activities/FormModal';
+import { Button, DateTimeField } from '../ui';
 import { ScheduleField } from './ScheduleField';
 
 /** Checks a picked local time; returns the UTC value or a message. */
@@ -46,47 +47,37 @@ export function SnoozeDialog({
   }
 
   return (
-    <Modal open size="sm" title="Snooze reminder" onClose={onClose} dismissible={!busy}>
-      <form
-        noValidate
-        className="flex flex-col gap-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const time = readTime(value);
-          if ('problem' in time) setError(time.problem);
-          else void run({ until: time.iso });
-        }}
-      >
-        <p className="text-sm text-slate-600">{subject}</p>
-        {error && (
-          <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            {error}
-          </p>
-        )}
-        <div className="grid grid-cols-2 gap-2">
-          {SNOOZE_OPTIONS.map((option, i) => (
-            <Button
-              key={option}
-              variant="secondary"
-              disabled={busy}
-              data-autofocus={i === 0 ? true : undefined}
-              onClick={() => void run({ option })}
-            >
-              {SNOOZE_LABELS[option]}
-            </Button>
-          ))}
-        </div>
-        <DateTimeField label="Or until" value={value} onChange={(e) => setValue(e.target.value)} />
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={onClose} disabled={busy}>
-            Cancel
+    <FormModal
+      size="sm"
+      title="Snooze reminder"
+      submitLabel="Snooze until this time"
+      submitDisabled={!value}
+      dirty={value !== ''}
+      saving={busy}
+      error={error}
+      onClose={onClose}
+      onSubmit={() => {
+        const time = readTime(value);
+        if ('problem' in time) setError(time.problem);
+        else void run({ until: time.iso });
+      }}
+    >
+      <p className="text-sm text-slate-600">{subject}</p>
+      <div className="grid grid-cols-2 gap-2">
+        {SNOOZE_OPTIONS.map((option, i) => (
+          <Button
+            key={option}
+            variant="secondary"
+            disabled={busy}
+            data-autofocus={i === 0 ? true : undefined}
+            onClick={() => void run({ option })}
+          >
+            {SNOOZE_LABELS[option]}
           </Button>
-          <Button type="submit" loading={busy} disabled={!value}>
-            Snooze until this time
-          </Button>
-        </div>
-      </form>
-    </Modal>
+        ))}
+      </div>
+      <DateTimeField label="Or until" value={value} onChange={(e) => setValue(e.target.value)} />
+    </FormModal>
   );
 }
 
@@ -125,42 +116,29 @@ export function RescheduleDialog({
   }
 
   return (
-    <Modal open size="md" title="Reschedule" onClose={onClose} dismissible={!busy}>
-      <form
-        noValidate
-        className="flex flex-col gap-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void save();
+    <FormModal
+      size="md"
+      title="Reschedule"
+      submitLabel="Reschedule"
+      dirty={value !== ''}
+      saving={busy}
+      error={failure}
+      onClose={onClose}
+      onSubmit={() => void save()}
+    >
+      <p className="text-sm text-slate-600">{subject}</p>
+      {hint && <p className="text-xs text-slate-500">{hint}</p>}
+      <ScheduleField
+        label="New date and time"
+        choices={QUICK_SCHEDULES}
+        value={value}
+        error={error}
+        autoFocus
+        onChange={(v) => {
+          setValue(v);
+          setError(undefined);
         }}
-      >
-        <p className="text-sm text-slate-600">{subject}</p>
-        {hint && <p className="text-xs text-slate-500">{hint}</p>}
-        {failure && (
-          <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            {failure}
-          </p>
-        )}
-        <ScheduleField
-          label="New date and time"
-          choices={QUICK_SCHEDULES}
-          value={value}
-          error={error}
-          autoFocus
-          onChange={(v) => {
-            setValue(v);
-            setError(undefined);
-          }}
-        />
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={onClose} disabled={busy}>
-            Cancel
-          </Button>
-          <Button type="submit" loading={busy}>
-            Reschedule
-          </Button>
-        </div>
-      </form>
-    </Modal>
+      />
+    </FormModal>
   );
 }

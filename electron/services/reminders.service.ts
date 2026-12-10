@@ -26,6 +26,7 @@ import type { ReminderCounts, ReminderItem, ReminderSummary } from '../../shared
 import type { Paged } from '../../shared/types/leads';
 import {
   applyQuickChoice,
+  canSnooze,
   isActiveReminderStatus,
   reminderState,
   scheduleProblem,
@@ -194,10 +195,14 @@ export function snoozeTime(input: SnoozeInput, now: Date): string {
   return until;
 }
 
-/** Alerts again at the new time. The original time is kept and shown. */
+/** Alerts again at the new time. The original time is kept and shown. Only once it is due. */
 export function snoozeReminder(db: Db, input: SnoozeInput, now: Date): ReminderItem {
   return db.transaction(() => {
-    requireActiveReminder(db, input.id);
+    const row = requireActiveReminder(db, input.id);
+    const timing = { status: row.status, scheduledAt: row.scheduled_at, snoozedUntil: row.snoozed_until };
+    if (!canSnooze(reminderState(timing, now))) {
+      throw new AppError('CONFLICT', 'This reminder is not due yet. Use Reschedule to change its time.');
+    }
     setReminderSnoozed(db, input.id, snoozeTime(input, now), now.toISOString());
     return getReminderItem(db, input.id, now);
   })();

@@ -99,6 +99,14 @@ export function reminderState(r: ReminderTiming, now: Date): ReminderState {
   return due < startOfDay(now) ? 'Overdue' : 'Due';
 }
 
+/**
+ * Only a reminder that has come due (including a missed one) can be snoozed. Snoozing an
+ * earlier one would replace its alert; changing a future time is what Reschedule is for.
+ */
+export function canSnooze(state: ReminderState): boolean {
+  return state === 'Due' || state === 'Overdue';
+}
+
 /** Local day boundaries used by the follow-up views, as UTC timestamps. */
 export function dayBoundaries(now: Date): { todayStart: string; tomorrowStart: string; dayAfterStart: string } {
   const today = startOfDay(now);

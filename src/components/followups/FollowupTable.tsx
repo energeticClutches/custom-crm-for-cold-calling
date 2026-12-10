@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AlarmClock, CalendarClock, Check, Pencil, X } from 'lucide-react';
 import { Link } from 'react-router';
 import type { FollowupItem } from '@shared/types/followups';
+import { canSnooze } from '@shared/utils/schedule';
 import { useDateFormats } from '../../hooks/useDateFormats';
 import { api, errorMessage } from '../../services/api';
 import { formatDateTime } from '../../utils/format';
@@ -129,7 +130,7 @@ export function FollowupTable({
         f.status === 'Pending' ? (
           <span className="flex justify-end">
             <Action label="Mark completed" icon={<Check size={15} aria-hidden="true" />} disabled={busy} onClick={() => void finish(f, 'complete')} />
-            {f.reminder && isActiveReminder(f.reminder) && (
+            {f.reminder && canSnooze(f.reminder.state) && (
               <Action label="Snooze reminder" icon={<AlarmClock size={15} aria-hidden="true" />} onClick={() => setSnoozing(f)} />
             )}
             {!f.leadArchived && (

@@ -11,8 +11,10 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - Told them to deactivate the access key that a test run exposed.
 
 **Next:**
-1. Fix KI-14 (and decide on KI-15).
-2. Run `activity-builder` on Phase 7.
+1. `activity-builder` is fixing KI-14 and KI-15, then building Phase 7. If the session was cut off before it finished, start it again and tell it to continue from the existing files.
+2. Run `reports-builder` on Phase 8, then `phase-tester` on Phases 7-8.
+
+**KI-15 decision (ours, minor):** offer Snooze only for reminders that are already due; use Reschedule to change a future one.
 
 ## Checklist
 
@@ -65,3 +67,4 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - `reminder-builder` part 4: engine now wakes exactly at the next due time (15 s checks as backstop). Built app driven over DevTools with temp data folders: call -> follow-up offer, alert while minimised (one synthetic Windows notification), snooze from alert, missed after close/reopen, complete. check (283 tests), test:electron, pack, pack:smoke pass. Committed.
 - `reminder-builder` finished Phase 6: docs updated (progress, known issues, schema v4, architecture, testing). Scenarios A-H pass. Committed, not pushed.
 - `phase-tester` finished KI-6 to KI-13 and Phases 5-6: reminders (once, missed after real close/reopen, in step with follow-ups), call history, push channel, packaged exe and `npm run dev` pass; 289 tests pass. Found KI-14 (medium: clicking a reminder notification discards an open Log call dialog) and KI-15 (low: snoozing a not-yet-due reminder brings it forward). Committed, not pushed.
+- `activity-builder` part 1 done: KI-14 (leave guard for every dialog with typed input) and KI-15 (snooze only when due) fixed; 293 tests pass. Committed. Next: Phase 7, then check in the running app.

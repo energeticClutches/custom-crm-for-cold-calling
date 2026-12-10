@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AlarmClock, CalendarClock, Check, ExternalLink, EyeOff, X } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import type { ReminderItem } from '@shared/types/followups';
+import { canSnooze } from '@shared/utils/schedule';
 import { useDateFormats } from '../../hooks/useDateFormats';
 import { api, errorMessage } from '../../services/api';
 import { cn } from '../../utils/cn';
@@ -140,13 +141,15 @@ export function ReminderList({
   const navigate = useNavigate();
   const { actions, dialogs } = useReminderActions();
 
-  if (items.length === 0) return <EmptyState title={emptyTitle} description={emptyDescription} />;
+  // The dialogs stay mounted when the list empties (a reload while one is open), so what
+  // has been typed into them is not lost.
   return (
     <>
+      {items.length === 0 && <EmptyState title={emptyTitle} description={emptyDescription} />}
       <ul>
         {items.map((r) => {
           const active = isActiveReminder(r);
-          const alerting = r.state === 'Due' || r.state === 'Overdue';
+          const alerting = canSnooze(r.state);
           return (
             <li
               key={r.id}
@@ -176,7 +179,9 @@ export function ReminderList({
                 {active && (
                   <>
                     <IconAction label="Mark completed" icon={<Check size={15} aria-hidden="true" />} onClick={() => void actions.complete(r)} disabled={actions.busy} />
-                    <IconAction label="Snooze" icon={<AlarmClock size={15} aria-hidden="true" />} onClick={() => actions.snooze(r)} />
+                    {canSnooze(r.state) && (
+                      <IconAction label="Snooze" icon={<AlarmClock size={15} aria-hidden="true" />} onClick={() => actions.snooze(r)} />
+                    )}
                     <IconAction label="Reschedule" icon={<CalendarClock size={15} aria-hidden="true" />} onClick={() => actions.reschedule(r)} />
                   </>
                 )}

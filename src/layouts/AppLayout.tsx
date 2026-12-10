@@ -4,6 +4,7 @@ import { NotificationBell } from '../components/followups/NotificationBell';
 import { ReminderAlerts } from '../components/followups/ReminderAlerts';
 import { GlobalSearch } from '../components/leads/GlobalSearch';
 import { QuickAddLead } from '../components/leads/QuickAddLead';
+import { LeaveGuard } from '../components/ui';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 
@@ -31,6 +32,7 @@ export function AppLayout() {
         </main>
       </div>
       <ReminderAlerts />
+      <LeaveGuard />
     </div>
   );
 }

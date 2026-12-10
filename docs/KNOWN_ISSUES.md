@@ -6,11 +6,6 @@
 
 - **A stray development database has the old lead statuses.** On 2026-12-11 a faulty test script started the app without `AI_LEAD_DESK_DATA_DIR`, which created `%APPDATA%\AI Lead Desk Dev`. Its database is empty (no leads or other records) but holds the earlier default status list, and the app never overwrites saved settings. Deleting that folder makes `npm run dev` start fresh with the correct list. It has been left in place. The installed app's folder is not affected.
 
-### Found by testing Phases 5-6 (2026-12-11)
-
-- **KI-14 (medium): clicking a reminder notification throws away a half-filled dialog.** Steps: open a lead, click Log call, type notes, then click the Windows notification of a reminder for a different lead. The app opens that lead and the dialog is gone without asking; nothing was saved. Expected: ask "Discard what you have entered?" or keep the dialog. Cause: `ReminderAlerts` navigates on `open-lead` / `open-reminders`, and `FormModal` has no leave guard (the lead and company forms do, and ask correctly). From the code, the follow-up, reminder and record dialogs share this.
-- **KI-15 (low): snoozing a reminder that is not due yet brings it forward.** Steps: on a follow-up set for tomorrow, click Snooze reminder, then 10 minutes. It alerts in 10 minutes; from the code, there is then no alert at tomorrow's time, although the follow-up still shows that time. Expected: offer Snooze only once a reminder is due, or say that the scheduled alert is replaced.
-
 ### Planned gaps and limitations
 
 - **CRM modules not built yet.** Dashboard, Meetings, Templates and Reports show an "is not available yet" message (Phases 7-8). Settings is read-only (editing, including the status and source lists and the notification settings, in Phase 9).
@@ -20,7 +15,7 @@
 - **Reminders alert only while the app is running** (open or minimised). This is by design: when it is closed nothing runs, and reminders that fell due meanwhile are shown as missed on the next start.
 - **Missed reminders get no Windows notification**, only the in-app notice, the bell badge and the Missed tab, since the app is in front when it starts.
 - **An in-app alert card is hidden behind an open dialog** until the dialog is closed. The Windows notification and the bell badge are not affected.
-- **Snoozing applies to the reminder, not the follow-up.** A snoozed follow-up keeps its scheduled time (and stays Overdue if that has passed); use Reschedule to move the follow-up. A follow-up without a reminder cannot be snoozed.
+- **Snoozing applies to the reminder, not the follow-up.** A snoozed follow-up keeps its scheduled time (and stays Overdue if that has passed); use Reschedule to move the follow-up. A follow-up without a reminder cannot be snoozed, and nothing can be snoozed before it is due.
 - **Reminders of archived leads still alert.** Archiving does not cancel anything (nothing is discarded). Completing, snoozing and cancelling still work; adding, editing and rescheduling need the lead restored.
 - **"Due" becomes "Overdue" at local midnight** after the alert time; the follow-up Overdue view includes anything whose time has passed today.
 - **Not checked on the installed build yet:** that the Windows notification appears in the Action Centre with the app's name (it needs the Start Menu shortcut, risk R5). Phase 10.
@@ -51,6 +46,11 @@
 - **Low free memory** on the development machine (about 2 GB free of 15.8 GB at inspection). Builds and packaging worked, but closing other apps during Phase 10 E2E runs is advisable.
 
 ## Resolved
+
+Bugs found by testing Phases 5-6, fixed on 2026-12-11:
+
+- **KI-14: clicking a reminder notification threw away a half-filled dialog.** Any change of page now asks "Discard what you have entered?" while a form or dialog holds typed input, and every such dialog asks before being closed too (including snooze, reschedule and quick add).
+- **KI-15: snoozing a reminder that was not due yet brought it forward.** Snooze is offered, and accepted, only once a reminder is due, overdue or missed. Reschedule changes a future one.
 
 Bugs found by testing Phases 3-4, fixed on 2026-12-11:
 

@@ -1,8 +1,16 @@
 import { useCallback, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { companyInputSchema, type CompanyInput } from '@shared/schemas/lead';
-import { useUnsavedChangesGuard } from '../../components/leads/useUnsavedChangesGuard';
-import { Button, Card, ErrorState, LoadingState, TextAreaField, TextField, useToast } from '../../components/ui';
+import {
+  Button,
+  Card,
+  ErrorState,
+  LoadingState,
+  TextAreaField,
+  TextField,
+  useToast,
+  useUnsavedInput,
+} from '../../components/ui';
 import { useAsync } from '../../hooks/useAsync';
 import { api, errorMessage } from '../../services/api';
 
@@ -31,7 +39,7 @@ function CompanyForm({ companyId, initial }: { companyId: number | null; initial
   const [saving, setSaving] = useState(false);
   const navigate = useNavigate();
   const toast = useToast();
-  const guard = useUnsavedChangesGuard(JSON.stringify(form) !== JSON.stringify(initial));
+  const allowLeave = useUnsavedInput(JSON.stringify(form) !== JSON.stringify(initial));
 
   const field = (key: keyof CompanyInput) => ({
     value: form[key],
@@ -54,7 +62,7 @@ function CompanyForm({ companyId, initial }: { companyId: number | null; initial
           ? await api.companies.create(parsed.data)
           : await api.companies.update({ id: companyId, company: parsed.data });
       toast.success(companyId === null ? 'Company added' : 'Company saved', parsed.data.name);
-      guard.allowLeave();
+      allowLeave();
       navigate(`/leads/companies/${id}`, { replace: true });
     } catch (err) {
       toast.error('The company was not saved', errorMessage(err));
@@ -87,7 +95,6 @@ function CompanyForm({ companyId, initial }: { companyId: number | null; initial
           {companyId === null ? 'Add company' : 'Save changes'}
         </Button>
       </div>
-      {guard.dialog}
     </form>
   );
 }

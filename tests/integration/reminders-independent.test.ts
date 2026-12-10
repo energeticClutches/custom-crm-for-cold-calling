@@ -95,6 +95,7 @@ describe('restarting with reminders in different states', () => {
   it('shows a snooze that ran out while closed as missed, keeping the original time', () => {
     const first = openApp();
     const id = reminder(30);
+    clock = at(30);
     snoozeReminder(db, { id, until: at(45).toISOString() }, clock);
     first.engine.stop();
     restart();
@@ -149,6 +150,7 @@ describe('acting on a follow-up through its reminder', () => {
   it('editing a snoozed follow-up without moving it keeps the snooze', () => {
     const app = openApp();
     const id = followup('Snoozed', 60);
+    clock = at(60);
     snoozeReminder(db, { id: reminderOf(id), until: at(200).toISOString() }, clock);
     updateFollowup(db, id, fields('Renamed', 60), clock);
     clock = at(90);

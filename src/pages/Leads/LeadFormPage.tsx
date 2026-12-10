@@ -5,7 +5,6 @@ import type { Company, DuplicateMatch } from '@shared/types/leads';
 import { normalizeName } from '@shared/utils/normalize';
 import { DuplicateList } from '../../components/leads/DuplicateList';
 import { emptyLead, validateLead } from '../../components/leads/lead-form';
-import { useUnsavedChangesGuard } from '../../components/leads/useUnsavedChangesGuard';
 import {
   Button,
   Card,
@@ -17,6 +16,7 @@ import {
   TextAreaField,
   TextField,
   useToast,
+  useUnsavedInput,
 } from '../../components/ui';
 import { useAsync } from '../../hooks/useAsync';
 import { api, errorMessage } from '../../services/api';
@@ -101,7 +101,7 @@ function LeadForm({ leadId, initial, statuses, sources, companies }: FormData & 
   const navigate = useNavigate();
   const toast = useToast();
   const companyListId = useId();
-  const guard = useUnsavedChangesGuard(JSON.stringify(form) !== JSON.stringify(initial));
+  const allowLeave = useUnsavedInput(JSON.stringify(form) !== JSON.stringify(initial));
 
   const set = <K extends keyof LeadInput>(key: K, value: LeadInput[K]) => setForm((f) => ({ ...f, [key]: value }));
   const setCompany = (key: keyof LeadInput['company'], value: string) =>
@@ -136,7 +136,7 @@ function LeadForm({ leadId, initial, statuses, sources, companies }: FormData & 
         return;
       }
       toast.success(leadId === null ? 'Lead added' : 'Lead saved', data.contactName);
-      guard.allowLeave();
+      allowLeave();
       navigate(`/leads/${result.id}`, { replace: true });
     } catch (err) {
       toast.error('The lead was not saved', errorMessage(err));
@@ -235,7 +235,6 @@ function LeadForm({ leadId, initial, statuses, sources, companies }: FormData & 
           }}
         />
       </Modal>
-      {guard.dialog}
     </form>
   );
 }

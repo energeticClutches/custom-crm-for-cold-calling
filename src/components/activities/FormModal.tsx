@@ -1,9 +1,10 @@
 import { useId, useState, type ReactNode } from 'react';
-import { Button, Modal } from '../ui';
+import { Button, Modal, useUnsavedInput, type ModalProps } from '../ui';
 
 /**
- * A form in a dialog. Once something has been entered, Escape does nothing and closing
- * asks first. Errors are shown inside the dialog, where notifications cannot reach.
+ * A form in a dialog. Once something has been entered, Escape does nothing, and closing
+ * the dialog or leaving the page asks first. Errors are shown inside the dialog, where
+ * notifications cannot reach. Every dialog with typed input uses this.
  */
 export function FormModal({
   title,
@@ -13,6 +14,8 @@ export function FormModal({
   error,
   onSubmit,
   onClose,
+  size = 'lg',
+  submitDisabled = false,
   children,
 }: {
   title: string;
@@ -22,16 +25,19 @@ export function FormModal({
   error: string | null;
   onSubmit: () => void;
   onClose: () => void;
+  size?: ModalProps['size'];
+  submitDisabled?: boolean;
   children: ReactNode;
 }) {
   const formId = useId();
   const [confirming, setConfirming] = useState(false);
   const requestClose = () => (dirty ? setConfirming(true) : onClose());
+  useUnsavedInput(dirty, onClose);
 
   return (
     <Modal
       open
-      size="lg"
+      size={size}
       title={title}
       onClose={requestClose}
       dismissible={!saving}
@@ -52,7 +58,7 @@ export function FormModal({
             <Button variant="secondary" onClick={requestClose} disabled={saving}>
               Cancel
             </Button>
-            <Button type="submit" form={formId} loading={saving}>
+            <Button type="submit" form={formId} loading={saving} disabled={submitDisabled}>
               {submitLabel}
             </Button>
           </>

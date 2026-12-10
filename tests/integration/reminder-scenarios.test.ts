@@ -239,7 +239,7 @@ describe('reminder scenarios', () => {
 
     const viaReminder = followup({ title: 'Second', scheduledAt: at(30).toISOString() });
     const rid = reminderOf(viaReminder);
-    snoozeReminder(db, { id: rid, option: '1h' }, clock);
+    snoozeReminder(db, { id: rid, option: '1h' }, at(30));
     completeReminderTask(db, rid, clock);
 
     const standalone = createReminder(
