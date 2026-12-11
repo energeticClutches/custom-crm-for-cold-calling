@@ -6,6 +6,12 @@
 
 - **A stray development database has the old lead statuses.** On 2026-12-11 a faulty test script started the app without `AI_LEAD_DESK_DATA_DIR`, which created `%APPDATA%\AI Lead Desk Dev`. Its database is empty (no leads or other records) but holds the earlier default status list, and the app never overwrites saved settings. Deleting that folder makes `npm run dev` start fresh with the correct list. It has been left in place. The installed app's folder is not affected.
 
+### Found by the final audit (open)
+
+- **The user guide is a stub** (`docs/USER_GUIDE.md`, 18 lines). The definition of done asks for complete documentation; `docs-writer` still has to run.
+- **The installer has not been checked on a clean machine** (definition of done). See "Planned gaps" below.
+- **Settings stores a theme value but offers no choice.** Light only; dark is optional in the specification.
+
 ### Planned gaps and limitations
 
 - **No dark theme** (optional in the specification), so Settings offers no theme choice.
@@ -74,6 +80,11 @@
 - **Low free memory** on the development machine (about 2 GB free of 15.8 GB at inspection). Builds and packaging worked, but closing other apps during Phase 10 E2E runs is advisable.
 
 ## Resolved
+
+Found and fixed by the final audit on 2026-12-11:
+
+- **KI-23: My Leads could not filter by DNP calls, pending or overdue follow-ups, or scheduled meetings** (the user's list). Added "Had a DNP call", "Follow-up pending", "Follow-up overdue" and "Meeting scheduled" ticks beside "Contacted". They combine with each other and with status, source, industry and dates, and apply to export too. Covered by `lead-flag-filters.test.ts` and `audit.spec.ts`.
+- **KI-24: two quick filter changes on My Leads kept only the second.** Each change was built on the address as last drawn, so a change made before the page redrew was lost. Each change now builds on the one before. Checked in the built app.
 
 Bugs found by testing Phases 9-10, fixed on 2026-12-11:
 

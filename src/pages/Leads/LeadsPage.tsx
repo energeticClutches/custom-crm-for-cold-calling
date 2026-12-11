@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Phone, Plus, Upload } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ARCHIVE_FILTERS, LEAD_SORT_KEYS, PAGE_SIZES, type ExportFormat } from '@shared/constants/lead';
@@ -38,7 +38,20 @@ const PARAMS: Record<keyof LeadFilter, string> = {
   assignedTo: 'to',
   show: 'show',
   contacted: 'contacted',
+  dnp: 'dnp',
+  followupPending: 'followup',
+  overdue: 'overdue',
+  meetingOpen: 'meeting',
 };
+
+/** Yes/no filters that combine with each other and with the others. */
+const FLAG_FILTERS = [
+  { key: 'contacted', label: 'Contacted' },
+  { key: 'dnp', label: 'Had a DNP call' },
+  { key: 'followupPending', label: 'Follow-up pending' },
+  { key: 'overdue', label: 'Follow-up overdue' },
+  { key: 'meetingOpen', label: 'Meeting scheduled' },
+] as const;
 
 function readQuery(params: URLSearchParams): LeadListQuery {
   const get = (key: string) => params.get(key) ?? '';
@@ -53,7 +66,7 @@ function readQuery(params: URLSearchParams): LeadListQuery {
       assignedFrom: date('from'),
       assignedTo: date('to'),
       show: ARCHIVE_FILTERS.find((s) => s === get('show')) ?? 'active',
-      ...(get('contacted') === '1' && { contacted: true }),
+      ...Object.fromEntries(FLAG_FILTERS.filter((f) => get(PARAMS[f.key]) === '1').map((f) => [f.key, true])),
     },
     sort: {
       key: LEAD_SORT_KEYS.find((k) => k === get('sort')) ?? 'createdAt',
@@ -67,6 +80,11 @@ function readQuery(params: URLSearchParams): LeadListQuery {
 export function LeadsPage() {
   const [params, setParams] = useSearchParams();
   const paramText = params.toString();
+  const latestParams = useRef(paramText);
+  // Follow the address when it changes from outside (links, back and forward).
+  useLayoutEffect(() => {
+    latestParams.current = paramText;
+  }, [paramText]);
   const query = useMemo(() => readQuery(new URLSearchParams(paramText)), [paramText]);
   const { filter, sort } = query;
 
@@ -93,18 +111,15 @@ export function LeadsPage() {
   /** Writes changes to the URL. Anything except paging goes back to page 1. */
   const update = useCallback(
     (changes: Record<string, string>) => {
-      setParams(
-        (previous) => {
-          const next = new URLSearchParams(previous);
-          if (!('page' in changes)) next.delete('page');
-          for (const [key, value] of Object.entries(changes)) {
-            if (value) next.set(key, value);
-            else next.delete(key);
-          }
-          return next;
-        },
-        { replace: true },
-      );
+      // Built on the last change, not on the last render: two quick changes must both stay.
+      const next = new URLSearchParams(latestParams.current);
+      if (!('page' in changes)) next.delete('page');
+      for (const [key, value] of Object.entries(changes)) {
+        if (value) next.set(key, value);
+        else next.delete(key);
+      }
+      latestParams.current = next.toString();
+      setParams(next, { replace: true });
     },
     [setParams],
   );
@@ -118,7 +133,7 @@ export function LeadsPage() {
     filter.industry !== '' ||
     filter.assignedFrom !== '' ||
     filter.assignedTo !== '' ||
-    filter.contacted === true ||
+    FLAG_FILTERS.some((f) => filter[f.key] === true) ||
     filter.show !== 'active';
   const clearFilters = () => update(Object.fromEntries(Object.values(PARAMS).map((p) => [p, ''])));
 
@@ -281,14 +296,19 @@ export function LeadsPage() {
             value={filter.show}
             onChange={(e) => setFilter('show', e.target.value === 'active' ? '' : e.target.value)}
           />
-          <label className="flex items-center gap-2 text-sm text-slate-700">
-            <input
-              type="checkbox"
-              checked={filter.contacted ?? false}
-              onChange={(e) => setFilter('contacted', e.target.checked ? '1' : '')}
-            />
-            Contacted leads only
-          </label>
+          <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-700">
+            <legend className="sr-only">Only leads that</legend>
+            {FLAG_FILTERS.map((f) => (
+              <label key={f.key} className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={filter[f.key] ?? false}
+                  onChange={(e) => setFilter(f.key, e.target.checked ? '1' : '')}
+                />
+                {f.label}
+              </label>
+            ))}
+          </fieldset>
         </div>
         {filtered && (
           <div className="mt-3">

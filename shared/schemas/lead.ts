@@ -83,6 +83,14 @@ export const leadFilterSchema = z.strictObject({
   show: z.enum(ARCHIVE_FILTERS),
   /** Only leads that have been contacted at least once. */
   contacted: z.boolean().optional(),
+  /** Only leads with at least one DNP call. */
+  dnp: z.boolean().optional(),
+  /** Only leads with a pending follow-up. */
+  followupPending: z.boolean().optional(),
+  /** Only leads with a pending follow-up whose time has passed. */
+  overdue: z.boolean().optional(),
+  /** Only leads with a meeting still to be held or awaiting its outcome. */
+  meetingOpen: z.boolean().optional(),
 });
 export type LeadFilter = z.infer<typeof leadFilterSchema>;
 

@@ -324,3 +324,31 @@ Built app driven with Playwright, temp data folder, file dialogs, clipboard and 
 | Window crash: message shown, Reload brings the app back, Close the app quits, data kept | PASS |
 | Unpacked packaged app: all pages, add status and lead, change date format, kept after restart | PASS |
 | Installer and uninstaller, real file, folder and print dialogs, real Windows notification, backup and restore in the packaged exe, the "page could not be displayed" screen | NOT TESTED |
+
+## Final audit (qa-auditor)
+
+Audited at `1fceac4` on 2026-12-11 against section 19 of the specification, the user's own list and KI-20 to KI-22. Earlier rounds were not repeated. New tests: `tests/e2e/audit.spec.ts` (built app, temp data folder, dialogs, clipboard, notifications and printing faked, window off-screen) and `tests/integration/lead-flag-filters.test.ts`.
+
+| Area | Check | Result |
+| --- | --- | --- |
+| Launch | Built app starts with a temp data folder; packaged smoke | PASS |
+| Electron security | contextIsolation on, nodeIntegration off, sandbox on, no webview; no `require`, `process` or `ipcRenderer` in the page; `window.api` frozen; CSP `default-src 'self'` without `unsafe-eval`; a remote script is blocked; `window.open` and navigating to a website do nothing; malformed IPC input refused with a plain message | PASS |
+| Offline | No request left the app during the whole audit run | PASS |
+| Leads | Create four leads; duplicate by mobile in another format is detected and not saved | PASS |
+| Bulk status update | Two leads set to Not Interested at once; status filter lists exactly them | PASS |
+| Lead filters (user's list) | Status covers Not Interested, Converted, Meeting Scheduled. DNP, follow-up pending, follow-up overdue and meeting scheduled were missing; added (see fixes). All combine with each other and with status, in the page and in the database | FAIL, fixed, PASS |
+| Calls and DNP | DNP, Connected and Interested calls; two DNP calls kept as two records | PASS |
+| Follow-ups | LinkedIn follow-up with reminder counted as pending on the dashboard | PASS |
+| Meetings | Completed meeting recorded; outcome refused before the meeting time with a clear message; upcoming meeting counted as scheduled | PASS |
+| Activities | LinkedIn and email records counted on the dashboard and in the activity report | PASS |
+| Dashboard | Cards equal the records (total 4, calls 4, DNP 2, pending 1, overdue 0, meetings 1, LinkedIn 1, email 1, contacted 4). "DNP calls" opens Calls filtered to the 2 DNP calls; "LinkedIn activities" opens the activity list filtered to LinkedIn | PASS |
+| EOD | Day metrics: 4 new leads, 4 calls, 2 DNP, 2 connected, 1 email, 1 LinkedIn, 1 meeting completed; nothing counted twice | PASS |
+| Print-friendly reports | Print button on Reports calls the print function (real print dialog not opened) | PASS |
+| KI-20 | Restore from a read-only backup in the built app: succeeds, no working copy left, app restarts with the restored data | PASS |
+| KI-21 | Code reviewed: rollback only puts back a database this restore moved aside; covered by `restore-independent.test.ts` | PASS |
+| KI-22 | Renaming a status to a removed name still on leads (other capitals) is refused with a "merge" message | PASS |
+| Restart | Data, follow-up and dashboard figures survive restore and restart | PASS |
+| Full workflow (spec section 17) | `workflow.spec.ts`: import, DNP and connected call, follow-up, close, reopen after due, missed reminder, complete, EOD, backup, restore (after the fixes) | PASS |
+| Tests | `npm run check` (398 pass), `npm run test:e2e` (2 pass), `npm run dist`, `pack:smoke` after the fixes | PASS |
+| Installer and uninstaller, clean-machine install, Start Menu, real Windows notification and print dialog | Not run, by instruction | NOT TESTED |
+| Documentation | User guide is a stub (18 lines); `docs-writer` has not run yet | FAIL (pending) |

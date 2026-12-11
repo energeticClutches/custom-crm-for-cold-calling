@@ -1,4 +1,5 @@
 import type { LeadSortKey } from '../../shared/constants/lead';
+import { DNP_OUTCOME } from '../../shared/constants/reports';
 import type { LeadFilter, LeadSort } from '../../shared/schemas/lead';
 import { normalizePhone } from '../../shared/utils/normalize';
 import { escapeLike, foldCase, nowIso, type Db } from '../db';
@@ -153,6 +154,20 @@ function buildWhere(filter: LeadFilter): { sql: string; params: Record<string, u
     where.push(`(${matches.join(' OR ')})`);
   }
   if (filter.contacted) where.push('l.last_contacted_at IS NOT NULL');
+  if (filter.dnp) {
+    where.push('EXISTS (SELECT 1 FROM call_logs k WHERE k.lead_id = l.id AND k.call_outcome = @dnpOutcome)');
+    params['dnpOutcome'] = DNP_OUTCOME;
+  }
+  if (filter.followupPending) {
+    where.push("EXISTS (SELECT 1 FROM followups f WHERE f.lead_id = l.id AND f.status = 'Pending')");
+  }
+  if (filter.overdue) {
+    where.push("EXISTS (SELECT 1 FROM followups f WHERE f.lead_id = l.id AND f.status = 'Pending' AND f.scheduled_at < @now)");
+    params['now'] = nowIso();
+  }
+  if (filter.meetingOpen) {
+    where.push("EXISTS (SELECT 1 FROM meetings m WHERE m.lead_id = l.id AND m.meeting_status IN ('Scheduled', 'Rescheduled'))");
+  }
   if (filter.status) {
     where.push('l.lead_status = @status');
     params['status'] = filter.status;

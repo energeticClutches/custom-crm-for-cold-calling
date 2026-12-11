@@ -4,7 +4,7 @@ Read this first in every new session. Update "Where we are" and add to the log a
 
 ## Where we are (2026-12-11)
 
-**Current step:** Phases 9-10 built and tested; KI-16 to KI-22 fixed. Installer rebuilt at `release/AI Lead Desk Setup 1.0.0.exe` and **not run**.
+**Current step:** Final audit done. KI-20 to KI-22 confirmed fixed; KI-23 and KI-24 (lead filters) found and fixed. Installer rebuilt at `release/AI Lead Desk Setup 1.0.0.exe` and **not run**.
 
 **Waiting on the user:**
 - OK to run the installer and uninstaller on this computer (checklist in `TESTING.md`).
@@ -12,8 +12,8 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - Told them to deactivate the access key that a test run exposed.
 
 **Next:**
-1. Installer checks, once the user agrees (the fixes are in, so ask now).
-2. Final audit (`qa-auditor`) and guides (`docs-writer`).
+1. Run `docs-writer` for the guides (user guide is still a stub).
+2. Ask the user about running the installer.
 
 **Decision (ours, minor):** the names `New`, `Interested`, `Converted` and the default call outcomes are locked in Settings, because the dashboard figures depend on them. Custom ones can be added.
 
@@ -33,7 +33,8 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - [x] Test Phases 7-8
 - [x] Phases 9-10: settings, backup, installer (`release-builder`)
 - [x] Test Phases 9-10
-- [ ] Final audit (`qa-auditor`) and guides (`docs-writer`)
+- [x] Final audit (`qa-auditor`)
+- [ ] Guides (`docs-writer`)
 
 ## Log (newest at the bottom)
 
@@ -86,3 +87,5 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - `release-builder` finished Phases 9-10: 376 tests, end-to-end workflow, smoke, `npm run dist` and the packaged exe pass. Installer built, not run (needs the user's OK). Docs updated. Committed, not pushed. Next: independent test.
 - `phase-tester` finished Phases 9-10 and KI-16 to KI-19: backup, restore, list editing, settings, crash reload and the unpacked app pass; 391 tests pass, 2 expected fail. Found KI-20 (high: choosing a read-only backup breaks restore and the app then will not start), KI-21 and KI-22 (low). Installer not run. Committed, not pushed.
 - `release-builder` fixed KI-20, KI-21 and KI-22: 397 tests, end-to-end, `npm run dist` and packaged smoke pass; KI-20 reproduced in the old built app and confirmed fixed in the new one. Installer rebuilt, not run. Committed, not pushed.
+- `qa-auditor` started the final audit at HEAD `1fceac4`.
+- `qa-auditor` finished the final audit: security, offline, dashboard, EOD, meetings, LinkedIn, bulk status, print, KI-20 to KI-22 pass in the built app (`tests/e2e/audit.spec.ts`). Fixed KI-23 (My Leads lacked DNP, follow-up pending/overdue and meeting filters) and KI-24 (two quick filter changes lost one). 398 tests, both e2e specs, `npm run dist` and packaged smoke pass. Open: user guide, installer not run. Committed, not pushed.

@@ -33,7 +33,7 @@ Independent test of Phases 9-10, run the installer checks with the user's OK, th
 - **End of day:** date, summary written from the figures (no AI), activity counts, pending activities, upcoming follow-ups. Only the summary can be edited; it is saved in `daily_reports` and changes no record. Leaving the page or changing the date with unsaved text asks first.
 - **Output:** Copy, CSV, Excel (through the existing export code, formula and phone protection included) and a print layout without navigation.
 - **Activity records** page (Reports tab): calls, messages, meetings and notes across all leads; the email and LinkedIn cards open it.
-- New list filters used by the cards: Leads "Contacted leads only", Calls "Successful connections only", Follow-ups "All pending" tab.
+- New list filters used by the cards: Leads "Contacted" (renamed by the final audit, which also added "Had a DNP call", "Follow-up pending", "Follow-up overdue" and "Meeting scheduled"), Calls "Successful connections only", Follow-ups "All pending" tab.
 - No database migration (schema stays v4). Counting rules: ARCHITECTURE.md section 7.
 
 ### Checks run
