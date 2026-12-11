@@ -26,6 +26,22 @@ export const SNOOZE_LABELS: Record<SnoozeOption, string> = {
   tomorrow: 'Tomorrow, same time',
 };
 
+/** The length of each snooze choice, as the default-snooze setting stores it. */
+export const SNOOZE_MINUTES: Record<SnoozeOption, number> = { '10m': 10, '30m': 30, '1h': 60, tomorrow: 1440 };
+
+/** The snooze choice the setting asks for; 10 minutes if it names none of them. */
+export function defaultSnoozeOption(minutes: number): SnoozeOption {
+  return (Object.keys(SNOOZE_MINUTES) as SnoozeOption[]).find((o) => SNOOZE_MINUTES[o] === minutes) ?? '10m';
+}
+
+/** How long before its time a follow-up reminder alerts, in words. */
+export function leadTimeLabel(minutes: number): string {
+  if (minutes === 0) return 'At the follow-up time';
+  if (minutes % 1440 === 0) return minutes === 1440 ? '1 day before' : `${minutes / 1440} days before`;
+  if (minutes % 60 === 0) return minutes === 60 ? '1 hour before' : `${minutes / 60} hours before`;
+  return `${minutes} minutes before`;
+}
+
 /** The time a quick choice points to, counted from `from`. */
 export function applyQuickChoice(from: Date, choice: QuickSchedule | SnoozeOption): Date {
   switch (choice) {

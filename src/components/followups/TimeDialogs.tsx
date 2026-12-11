@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { QUICK_SCHEDULES, SNOOZE_OPTIONS, type SnoozeOption } from '@shared/constants/domain';
-import { scheduleProblem, SNOOZE_LABELS } from '@shared/utils/schedule';
-import { errorMessage } from '../../services/api';
+import { defaultSnoozeOption, scheduleProblem, SNOOZE_LABELS } from '@shared/utils/schedule';
+import { useAsync } from '../../hooks/useAsync';
+import { api, errorMessage } from '../../services/api';
 import { localInputToIso } from '../../utils/datetime';
 import { FormModal } from '../activities/FormModal';
 import { Button, DateTimeField } from '../ui';
@@ -17,19 +18,25 @@ function readTime(value: string): { iso: string } | { problem: string } {
   return { iso };
 }
 
-/**
- * Snooze: a quick choice snoozes straight away (counted from now by the app), or pick a
- * time. The reminder keeps its original time and alerts again at the new one.
- */
-export function SnoozeDialog({
-  subject,
-  onSnooze,
-  onClose,
-}: {
+interface SnoozeProps {
   subject: string;
   onSnooze: (choice: { option: SnoozeOption } | { until: string }) => Promise<void>;
   onClose: () => void;
-}) {
+}
+
+/**
+ * Snooze: a quick choice snoozes straight away (counted from now by the app), or pick a
+ * time. The reminder keeps its original time and alerts again at the new one. The default
+ * from Settings is highlighted and focused, so Enter takes it.
+ */
+export function SnoozeDialog(props: SnoozeProps) {
+  const settings = useAsync(api.settings.getAll);
+  if (settings.loading) return null;
+  const preferred = defaultSnoozeOption(settings.data?.reminder_default_snooze_minutes ?? 10);
+  return <SnoozeForm {...props} preferred={preferred} />;
+}
+
+function SnoozeForm({ subject, onSnooze, onClose, preferred }: SnoozeProps & { preferred: SnoozeOption }) {
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -64,12 +71,12 @@ export function SnoozeDialog({
     >
       <p className="text-sm text-slate-600">{subject}</p>
       <div className="grid grid-cols-2 gap-2">
-        {SNOOZE_OPTIONS.map((option, i) => (
+        {SNOOZE_OPTIONS.map((option) => (
           <Button
             key={option}
-            variant="secondary"
+            variant={option === preferred ? 'primary' : 'secondary'}
             disabled={busy}
-            data-autofocus={i === 0 ? true : undefined}
+            data-autofocus={option === preferred ? true : undefined}
             onClick={() => void run({ option })}
           >
             {SNOOZE_LABELS[option]}

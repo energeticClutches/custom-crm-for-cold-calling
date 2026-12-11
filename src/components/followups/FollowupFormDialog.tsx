@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { PRIORITIES, QUICK_SCHEDULES, type Priority } from '@shared/constants/domain';
 import { createFollowupSchema, followupFieldsSchema } from '@shared/schemas/followup';
 import type { FollowupItem } from '@shared/types/followups';
-import { scheduleProblem } from '@shared/utils/schedule';
+import { leadTimeLabel, scheduleProblem } from '@shared/utils/schedule';
 import { useAsync } from '../../hooks/useAsync';
 import { api, errorMessage } from '../../services/api';
 import { isoToLocalInput, localInputToIso } from '../../utils/datetime';
@@ -47,7 +47,7 @@ export function FollowupFormDialog({
   onClose: () => void;
   onSaved?: () => void;
 }) {
-  const types = useAsync(api.followups.typeOptions);
+  const settings = useAsync(api.settings.getAll);
   const toast = useToast();
   const [initial] = useState<Form>(() =>
     existing
@@ -75,10 +75,15 @@ export function FollowupFormDialog({
   }, []);
   const dirty = (Object.keys(initial) as (keyof Form)[]).some((k) => form[k] !== initial[k]) || (!lead && !existing && chosen !== null);
 
+  // Only the categories in Settings can be chosen, plus the one an existing follow-up has.
+  const categories = settings.data?.followup_categories ?? [];
+  const type = existing || categories.length === 0 || categories.includes(form.type) ? form.type : categories[0]!;
+  const leadTime = settings.data?.reminder_lead_time_minutes ?? 0;
+
   async function save() {
     const scheduledAt = localInputToIso(form.when) ?? '';
     const fields = {
-      type: form.type,
+      type,
       title: form.title,
       description: form.description,
       priority: form.priority,
@@ -115,14 +120,13 @@ export function FollowupFormDialog({
     }
   }
 
-  const typeOptions = types.data ?? [];
   return (
     <FormModal
       title={dialogTitle ?? (existing ? 'Edit follow-up' : 'Add follow-up')}
       submitLabel={existing ? 'Save changes' : 'Schedule follow-up'}
       dirty={dirty}
       saving={saving}
-      error={failure ?? types.error}
+      error={failure ?? settings.error}
       onSubmit={() => void save()}
       onClose={onClose}
     >
@@ -148,8 +152,8 @@ export function FollowupFormDialog({
         <SelectField
           label="Type"
           required
-          options={typeOptions.includes(form.type) || !form.type ? typeOptions : [form.type, ...typeOptions]}
-          value={form.type}
+          options={categories.includes(type) || !type ? categories : [type, ...categories]}
+          value={type}
           error={errors['type']}
           onChange={(e) => set('type', e.target.value)}
         />
@@ -191,7 +195,7 @@ export function FollowupFormDialog({
           onChange={(e) => set('remind', e.target.checked)}
           className="h-4 w-4 accent-brand-600"
         />
-        Remind me at this time
+        {leadTime === 0 ? 'Remind me at this time' : `Remind me ${leadTimeLabel(leadTime)}`}
       </label>
     </FormModal>
   );

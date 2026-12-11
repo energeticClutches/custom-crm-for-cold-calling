@@ -80,3 +80,4 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - `phase-tester` finished Phases 7-8 and KI-14/15: report figures, all dashboard cards, meeting reminders, templates, exports in Excel and the packaged build pass; 350 tests pass, 3 expected fail. Found KI-16 to KI-19 (all low). Committed, not pushed.
 - `release-builder` part 1 done: KI-16 to KI-19 fixed, the 3 expected-fail tests now pass normally (355 tests). KI-16/17 still to be checked in the running app. Committed. Next: Phase 9 backend.
 - `release-builder` Phase 9 backend done: settings editing (locked names), backup and restore with rollback, IPC. Tests pass. Next: Settings screen.
+- `release-builder` Phase 9 screen done: Settings page (formats, notifications, reminder preferences, lists, backup/restore). 376 tests pass. Committed. Not yet checked in the running app. Next: Phase 10 (error logging, icon, Playwright, installer).
