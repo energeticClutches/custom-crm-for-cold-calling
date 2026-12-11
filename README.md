@@ -2,7 +2,12 @@
 
 A personal, local-first desktop CRM for Windows 11, built for a cold-calling and lead-generation workflow: leads, call logs (including DNP attempts), follow-ups, reminders, meetings, email/WhatsApp templates and end-of-day (EOD) reports.
 
-> **Status: foundation built (Phases 1-2).** The secure Electron shell, the app layout, shared UI components and the full SQLite database with migrations are in place. The CRM modules (leads, calls, follow-ups, reminders, meetings, templates, reports) are not built yet; their pages say so. See [docs/DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md).
+> **Status: all features built (version 1.0.0).** Leads and companies, Excel/CSV import, calls and DNP, follow-ups, reminders, meetings, templates, dashboard, reports and end-of-day summary, settings, and backup and restore are in place. The Windows installer is built, but installing and uninstalling have **not yet been tested** on a computer. See [docs/DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md) and [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
+
+## For the user
+
+- **Installing:** [docs/INSTALLATION.md](docs/INSTALLATION.md) (includes troubleshooting).
+- **Using the app day to day, including backup and restore:** [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
 
 ## Principles
 
@@ -34,8 +39,8 @@ assets/     icons and installer resources
 | [PRODUCT_SPECIFICATION.md](docs/PRODUCT_SPECIFICATION.md) | What the product must do (requirements) |
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture, dependencies, phased plan, risks, as-built decisions |
 | [DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) | SQLite schema, migrations, history rules |
-| [INSTALLATION.md](docs/INSTALLATION.md) | Dev setup and installer instructions (to be completed) |
-| [USER_GUIDE.md](docs/USER_GUIDE.md) | End-user guide (to be written as features ship) |
+| [INSTALLATION.md](docs/INSTALLATION.md) | Installing, uninstalling, where the data is, troubleshooting, and developer setup |
+| [USER_GUIDE.md](docs/USER_GUIDE.md) | End-user guide: daily use, backup and restore, limitations |
 | [TESTING.md](docs/TESTING.md) | Test strategy and results |
 | [DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md) | Log of completed work |
 | [KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) | Open problems and limitations |

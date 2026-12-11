@@ -8,7 +8,6 @@
 
 ### Found by the final audit (open)
 
-- **The user guide is a stub** (`docs/USER_GUIDE.md`, 18 lines). The definition of done asks for complete documentation; `docs-writer` still has to run.
 - **The installer has not been checked on a clean machine** (definition of done). See "Planned gaps" below.
 - **Settings stores a theme value but offers no choice.** Light only; dark is optional in the specification.
 
