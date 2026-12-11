@@ -2,6 +2,13 @@
 
 ## Open
 
+### Bugs found by testing Phases 7-8 (2026-12-11)
+
+- **KI-16 (low): unsaved end-of-day text for an earlier day is thrown away without asking.** Reports > End of day > Yesterday > type in the summary > click the "End of day" tab at the top. Today is shown with no warning; leaving the page then does not ask either, and the typed text is gone. The page only asks when the date is changed with the date controls, and the leave guard ignores a change of only the `?date=` part of the address.
+- **KI-17 (low): "Change lead" in the template preview discards typed values without asking.** Templates > Preview and copy > pick a lead > type a missing Company name > "Change lead". The typed value is cleared at once. Likewise a value typed before any lead is picked is cleared when one is picked.
+- **KI-18 (low): the generated summary of an earlier day says "today".** Reports > End of day > Yesterday: "Follow-ups: 1 completed, 1 due today still pending." (`writeSummary` in `electron/services/eod.service.ts`). Expected-fail test in `reports-independent.test.ts`.
+- **KI-19 (very low): a template containing `{{constructor}}` or `{{__proto__}}` cannot be filled.** `fillTemplate` throws "trim is not a function" (`shared/utils/placeholders.ts`), so the preview would fail; seen in the function, not tried in the app. Expected-fail tests in `placeholders.test.ts`.
+
 ### Waiting for the user
 
 - **A stray development database has the old lead statuses.** On 2026-12-11 a faulty test script started the app without `AI_LEAD_DESK_DATA_DIR`, which created `%APPDATA%\AI Lead Desk Dev`. Its database is empty (no leads or other records) but holds the earlier default status list, and the app never overwrites saved settings. Deleting that folder makes `npm run dev` start fresh with the correct list. It has been left in place. The installed app's folder is not affected.

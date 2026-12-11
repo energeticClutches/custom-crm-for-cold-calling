@@ -246,6 +246,32 @@ Built app driven over the DevTools protocol, temp data folder, synthetic data, w
 
 The only console message was React Router's warning caused by the test script changing the address directly.
 
+## Independent test of KI-14, KI-15 and Phases 7-8
+
+Tested at `6190eb5` on 2026-12-11. New tests: `reports-independent.test.ts` with a second hand-counted data set (`tests/helpers/report-dataset.ts`: records on the first and last millisecond of days, weeks and months, an archived lead, calls that also have timeline entries). `npm run check`: 350 pass, 3 expected fail (KI-18, KI-19). `npm run build`, `test:electron`, `pack`, `pack:smoke` pass.
+
+Built app driven over the DevTools protocol, temp data folder, window off-screen, file dialogs, clipboard, notifications and printing faked:
+
+| Check | Result |
+| --- | --- |
+| Figures for today, yesterday, this week, this month and a past month match the hand count (screen, charts' totals, export) | PASS |
+| All twelve cards match the hand count and open a list with that many rows | PASS |
+| Backwards and over-long custom ranges explained | PASS |
+| Period and EOD exports (CSV, Excel) opened in Microsoft Excel: values right, typed "=1+1" is not run as a formula | PASS |
+| EOD: saving text changes no other table; text survives a restart; asks before leaving or changing date | PASS |
+| EOD: unsaved text kept or asked about when clicking the "End of day" tab on an earlier day | FAIL (KI-16) |
+| EOD generated wording for an earlier day | FAIL (KI-18) |
+| Templates: empty state, required fields, missing values flagged and copied as written, duplicate, delete asks | PASS |
+| Template preview asks before losing typed values: Close | PASS |
+| Template preview asks before losing typed values: Change lead | FAIL (KI-17) |
+| Meeting: one reminder that follows reschedule, edited time and lead time, "No reminder" and cancel; alerts once | PASS |
+| Meeting, reschedule and template dialogs ask on Cancel or Back; Log call asks on Back (KI-14) | PASS |
+| KI-15 snooze rule | PASS (automated tests only) |
+| Print layout hides navigation and buttons | PASS |
+| Templates, meetings and EOD summary still there after restart; logging a call updates the cards | PASS |
+| Packaged exe starts on a temp data folder and shows Dashboard, Meetings, Templates, Reports, End of day, Activity records with no console errors | PASS |
+| Real print and file dialogs, real clipboard and Windows notification, installer | NOT TESTED |
+
 ## Planned coverage (later phases)
 
 **Integration:** backup and restore.

@@ -50,3 +50,10 @@ describe('template placeholders', () => {
     expect(findPlaceholders('{{Contact_Name}} { {x} } {{}}')).toEqual(['contact_name']);
   });
 });
+
+describe('placeholder names that are also built-in object names', () => {
+  // KI-19: remove ".fails" once these are treated like any other unknown placeholder.
+  it.fails.each(['{{constructor}}', '{{__proto__}}'])('leaves %s as written', (text) => {
+    expect(fillTemplate(text, {})).toBe(text);
+  });
+});

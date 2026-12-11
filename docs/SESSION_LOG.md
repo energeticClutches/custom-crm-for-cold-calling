@@ -4,14 +4,14 @@ Read this first in every new session. Update "Where we are" and add to the log a
 
 ## Where we are (2026-12-11)
 
-**Current step:** Phase 8 (dashboard, reports) built and checked by the builder. Phases 7 and 8 are not yet independently tested. No open bugs recorded.
+**Current step:** Phases 7-8 independently tested. Four minor bugs open: KI-16 to KI-19 (see `KNOWN_ISSUES.md`).
 
 **Waiting on the user (not blocking):**
 - May we delete `%APPDATA%\AI Lead Desk Dev`? Do not delete it without a yes.
 - Told them to deactivate the access key that a test run exposed.
 
 **Next:**
-1. Run `phase-tester` on Phases 7-8 (and the KI-14, KI-15 fixes).
+1. Fix KI-16 to KI-19 (all low).
 2. Then Phases 9-10 (`release-builder`). Note for Phase 9: dashboard figures depend on the names `New`, `Interested`, `Converted` and the default call outcomes (see `KNOWN_ISSUES.md`).
 
 **KI-15 decision (ours, minor):** offer Snooze only for reminders that are already due; use Reschedule to change a future one.
@@ -27,7 +27,7 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - [x] Test Phases 5-6
 - [x] Phase 7: meetings and templates (`activity-builder`)
 - [x] Phase 8: dashboard and reports (`reports-builder`)
-- [ ] Test Phases 7-8
+- [x] Test Phases 7-8
 - [ ] Phases 9-10: settings, backup, installer (`release-builder`)
 - [ ] Test Phases 9-10
 - [ ] Final audit (`qa-auditor`) and guides (`docs-writer`)
@@ -75,3 +75,4 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - `reports-builder` part 1 done: counting rules (`shared/constants/reports.ts`), dashboard/report/EOD services and IPC, card filters on Leads/Calls/Follow-ups; tests on a hand-counted data set pass. Committed. Next: Dashboard and Reports screens.
 - `reports-builder` part 2 done: Dashboard, Reports (charts, copy/CSV/Excel/print), End of day and Activity records screens. check (336 tests) and build pass. Committed. Next: check in the running app, then docs.
 - `reports-builder` finished Phase 8: built app checked with a temp data folder (dialogs, clipboard, notifications, printing faked); all cards match their lists; reports, EOD, copy, exports and print layout pass; 336 tests and smoke pass. Docs updated. Committed, not pushed. Next: independent test of Phases 7-8.
+- `phase-tester` finished Phases 7-8 and KI-14/15: report figures, all dashboard cards, meeting reminders, templates, exports in Excel and the packaged build pass; 350 tests pass, 3 expected fail. Found KI-16 to KI-19 (all low). Committed, not pushed.
