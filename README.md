@@ -8,6 +8,7 @@ A personal, local-first desktop CRM for Windows 11, built for a cold-calling and
 
 - **Installing:** [docs/INSTALLATION.md](docs/INSTALLATION.md) (includes troubleshooting).
 - **Using the app day to day, including backup and restore:** [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
+- **Demo walkthrough, with screenshots and video:** [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md).
 
 ## Principles
 

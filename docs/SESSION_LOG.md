@@ -4,7 +4,7 @@ Read this first in every new session. Update "Where we are" and add to the log a
 
 ## Where we are (2026-12-11)
 
-**Current step:** All phases built, tested and audited; guides written. Installer at `release/AI Lead Desk Setup 1.0.0.exe` is **not run** yet. This is the only part of the plan left.
+**Current step:** All phases built, tested and audited; guides and demo walkthrough (`WALKTHROUGH.md`) done. The user asked on 2026-12-11 to commit this as "First working version 11 December 2026" and push it to GitHub. Installer at `release/AI Lead Desk Setup 1.0.0.exe` is **not run** yet.
 
 **Waiting on the user:**
 - OK to run the installer and uninstaller on this computer (checklist in `TESTING.md`).
