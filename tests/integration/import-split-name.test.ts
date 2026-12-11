@@ -24,6 +24,18 @@ describe('lead lists with separate first and last names', () => {
     });
   });
 
+  it('keeps notes typed in the unheaded cells beside the remarks', () => {
+    const result = sheet(
+      ['First Name', 'Last Name', 'Remarks', '', ''],
+      ['Test', 'Person', 'Called once', 'Follow up', '2026-12-31'],
+      ['Other', 'Person', '', 'Send a mail', ''],
+      ['Third', 'Person', 'Busy', '', ''],
+    );
+    const notes = suggestMapping(result.headers).notes!;
+    expect(result.rows.map((r) => r.cells[notes])).toEqual(['Called once\nFollow up\n2026-12-31', 'Send a mail', 'Busy']);
+    expect(result.warnings).toContain('Column D has no heading. Its text is added to the remarks.');
+  });
+
   it('leaves a sheet that already has a name column alone', () => {
     const result = sheet(['Name', 'First Name', 'Last Name'], ['Test Person', 'Test', 'Person']);
     expect(result.headers).toEqual(['Name', 'First Name', 'Last Name']);
