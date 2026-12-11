@@ -2,18 +2,6 @@
 
 ## Open
 
-### Bugs found by testing Phases 9-10 (2026-12-11)
-
-- **KI-20 (high): choosing a read-only backup file stops restore working, and then stops the app starting.**
-  1. Settings, Back up now. In File Explorer, mark the backup file Read-only (files copied from a CD are often marked so).
-  2. Settings, Restore from a backup, choose it. The message is "Something went wrong"; `restore-staging.db`, also read-only, is left in the data folder.
-  3. Every later restore, of any file, says "Something went wrong".
-  4. Close the app and open it again: it shows "could not start" and exits, every time (`EPERM ... restore-staging.db` in `logs/main.log`). No data is lost; deleting `restore-staging.db` or clearing its Read-only mark lets the app start.
-
-  Cause: `fs.copyFileSync` in `prepareRestore` keeps the read-only mark; Electron's Node cannot `rmSync` such a file; `removeStaged` runs inside the startup `try` in `electron/main/index.ts`. Suggested fix: make the copy writable straight after copying, and never let removing the working copy stop startup.
-- **KI-21 (low): a leftover `ai-lead-desk.db.before-restore` file can replace current data when a later restore fails.** The rollback in `restoreDatabase` treats any such file as the database it has just moved aside. A leftover exists if the app stopped during an earlier restore after the swap. If a later restore then fails after closing the database but before moving it, the old file is put in place and the message says "Your data is unchanged" (the data from before is still in `backups/pre-restore-*.db`). Reproduced only with a simulated failure: `tests/integration/restore-independent.test.ts`. Suggested fix: roll back only if this run did the rename.
-- **KI-22 (low): renaming a status or source to a removed name that leads still have merges the two without saying so.** Remove "Contacted" while a lead has it, then rename "DNP" to "Contacted": both groups of leads are now "Contacted" and cannot be told apart in filters (each renamed lead's timeline still records it).
-
 ### Waiting for the user
 
 - **A stray development database has the old lead statuses.** On 2026-12-11 a faulty test script started the app without `AI_LEAD_DESK_DATA_DIR`, which created `%APPDATA%\AI Lead Desk Dev`. Its database is empty (no leads or other records) but holds the earlier default status list, and the app never overwrites saved settings. Deleting that folder makes `npm run dev` start fresh with the correct list. It has been left in place. The installed app's folder is not affected.
@@ -86,6 +74,12 @@
 - **Low free memory** on the development machine (about 2 GB free of 15.8 GB at inspection). Builds and packaging worked, but closing other apps during Phase 10 E2E runs is advisable.
 
 ## Resolved
+
+Bugs found by testing Phases 9-10, fixed on 2026-12-11:
+
+- **KI-20 (high): a read-only backup file stopped restore working, and then stopped the app starting.** The working copy is now made writable, a read-only leftover from the earlier build is removed at the next start, and a leftover that cannot be removed is only logged. Checked in the built app. No other place copies a file the user supplies (import only reads it).
+- **KI-21: a leftover `ai-lead-desk.db.before-restore` file could replace current data when a later restore failed.** The rollback now puts back only a database that this restore moved aside.
+- **KI-22: renaming a status or source to a removed name that leads still had merged the two silently.** The rename is now refused with a message, when both names are on leads.
 
 Bugs found by testing Phases 7-8, fixed on 2026-12-11:
 

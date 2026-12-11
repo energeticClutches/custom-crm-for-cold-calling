@@ -63,6 +63,16 @@ export function renameListValue(db: Db, { list, from, to }: ListRenameInput): nu
     if (values.some((v) => v !== from && same(v, to))) throw new AppError('CONFLICT', `"${to}" is already in the list.`);
     // A name the reports count must not be handed to records that were something else.
     if (isLocked(list, to)) throw new AppError('CONFLICT', `"${to}" is a built-in name. Choose another.`);
+    // Leads keep a removed value. Taking its name would merge two groups that cannot be separated again.
+    if ((list === 'lead_statuses' || list === 'lead_sources') && !same(from, to)) {
+      const used = (query: string, value: string) => (db.prepare(query).get(value) as { n: number }).n;
+      if (used(USED_IN[list], from) > 0 && used(`${USED_IN[list]} COLLATE NOCASE`, to) > 0) {
+        throw new AppError(
+          'CONFLICT',
+          `Some leads still have "${to}", so renaming "${from}" to it would merge the two groups. Choose another name.`,
+        );
+      }
+    }
     setSetting(
       db,
       list,

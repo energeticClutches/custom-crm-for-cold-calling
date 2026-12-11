@@ -1,5 +1,9 @@
 # Development Progress
 
+## 2026-12-11 — KI-20 to KI-22 fixed, installer rebuilt
+
+Restore accepts read-only backup files and a leftover working file can no longer stop the app starting; a failed restore never brings back old data; a rename that would merge two groups of leads is refused. `npm run check` (397/397), `test:e2e`, `dist` and `pack:smoke` pass. The new installer has **not been run**; that still needs the user's OK.
+
 ## 2026-12-11 — Phases 9 and 10: settings, backup, installer
 
 **Status:** built and checked by the builder. Not yet independently tested. The installer has been built but **not run**: that needs the user's OK. KI-16 to KI-19 were fixed first (commit "Fix KI-16 to KI-19").

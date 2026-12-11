@@ -67,6 +67,31 @@ describe('editing the value lists', () => {
     expect(statusOf(id)).toBe('Contacted');
   });
 
+  it.each([
+    ['lead_statuses', 'lead_status', 'DNP', 'Contacted'],
+    ['lead_sources', 'lead_source', 'Website', 'Referral'],
+  ] as const)('refuses a rename that would merge two groups of leads (%s)', (list, column, from, removed) => {
+    const set = (id: number, value: string) => t.db.prepare(`UPDATE leads SET ${column} = ? WHERE id = ?`).run(value, id);
+    const get = (id: number) => (t.db.prepare(`SELECT ${column} AS v FROM leads WHERE id = ?`).get(id) as { v: string }).v;
+    const first = insertLead(t.db);
+    const second = insertLead(t.db);
+    set(first, removed);
+    set(second, from);
+    removeListValue(t.db, { list, value: removed });
+    const before = getSetting(t.db, list);
+
+    for (const to of [removed, removed.toUpperCase()]) {
+      expect(() => renameListValue(t.db, { list, from, to })).toThrow(/would merge the two groups/);
+    }
+    expect([get(first), get(second)]).toEqual([removed, from]);
+    expect(getSetting(t.db, list)).toEqual(before);
+
+    // With no leads on the value being renamed there is nothing to merge.
+    set(second, 'Something else');
+    renameListValue(t.db, { list, from, to: removed });
+    expect(getSetting(t.db, list)).toContain(removed);
+  });
+
   it('keeps at least one value in a list', () => {
     setSetting(t.db, 'followup_categories', ['Call']);
     expect(() => removeListValue(t.db, { list: 'followup_categories', value: 'Call' })).toThrow(/at least one/);

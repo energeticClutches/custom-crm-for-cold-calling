@@ -97,8 +97,23 @@ function isSqliteFile(filePath: string): boolean {
 
 const count = (db: Db, table: string) => (db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
 
-export function removeStaged(stagingPath: string): void {
-  for (const file of [stagingPath, ...sidecars(stagingPath)]) fs.rmSync(file, { force: true });
+/** A copied file keeps the read-only mark of its source, and Electron cannot delete such a file. */
+const makeWritable = (file: string) => fs.chmodSync(file, 0o666);
+
+/**
+ * Deletes the working copy, even one marked read-only. Never throws: a leftover must not
+ * stop the app starting or hide the result of a restore.
+ */
+export function removeStaged(stagingPath: string, onError: (err: unknown) => void = () => undefined): void {
+  for (const file of [stagingPath, ...sidecars(stagingPath)]) {
+    try {
+      if (!fs.existsSync(file)) continue;
+      makeWritable(file);
+      fs.rmSync(file, { force: true });
+    } catch (err) {
+      onError(err);
+    }
+  }
 }
 
 /**
@@ -119,6 +134,7 @@ export function prepareRestore(sourcePath: string, stagingPath: string, database
       throw new AppError('VALIDATION', 'That database is still in use, so it is incomplete. Choose a backup file.');
     }
     fs.copyFileSync(sourcePath, stagingPath);
+    makeWritable(stagingPath);
     copy = openDatabase(stagingPath);
     checkIntegrity(copy);
     const tables = new Set(
@@ -185,6 +201,8 @@ export function restoreDatabase(options: RestoreOptions): RestoreResult {
 
   const aside = asidePath(databasePath);
   let restored: Db | null = null;
+  // A file left at `aside` by an earlier restore is old data and must never be put back.
+  let movedAside = false;
   try {
     // Everything must be in the main file before it is moved.
     slot.current.pragma('wal_checkpoint(TRUNCATE)');
@@ -194,6 +212,7 @@ export function restoreDatabase(options: RestoreOptions): RestoreResult {
     for (const file of sidecars(databasePath)) fs.rmSync(file, { force: true });
     fs.rmSync(aside, { force: true });
     fs.renameSync(databasePath, aside);
+    movedAside = true;
     fs.renameSync(stagingPath, databasePath);
     restored = open(databasePath);
     checkIntegrity(restored);
@@ -201,7 +220,7 @@ export function restoreDatabase(options: RestoreOptions): RestoreResult {
   } catch (err) {
     try {
       if (restored?.open) restored.close();
-      if (fs.existsSync(aside)) {
+      if (movedAside) {
         for (const file of [databasePath, ...sidecars(databasePath)]) fs.rmSync(file, { force: true });
         fs.renameSync(aside, databasePath);
       }

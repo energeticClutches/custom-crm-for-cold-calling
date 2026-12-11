@@ -6,7 +6,7 @@ import { openDatabase } from '../../database/db';
 import { getSchemaVersion, runMigrations } from '../../database/migrate';
 import { MIGRATIONS } from '../../database/migrations';
 import { createDatabaseSlot, type DatabaseSlot } from '../../database/slot';
-import { createBackup, prepareRestore, restoreDatabase } from '../../electron/services/backup.service';
+import { createBackup, prepareRestore, removeStaged, restoreDatabase } from '../../electron/services/backup.service';
 import { createFollowup } from '../../electron/services/followups.service';
 import { createReminderEngine } from '../../electron/services/reminder-engine';
 import { insertLead, makeTempDir } from '../helpers/test-db';
@@ -162,9 +162,8 @@ describe('a restore that fails part way', () => {
     expect(names(slot.db)).toEqual(['Asha', 'Added later']);
   }, 20_000);
 
-  // KI-21: the rollback takes any "<database>.before-restore" file to be the database it has
-  // just moved aside. One left over from an earlier restore replaces the current data.
-  it.fails('does not bring back a leftover from an earlier restore when it fails before the swap', () => {
+  // KI-21: only a database this restore moved aside may be put back.
+  it('does not bring back a leftover from an earlier restore when it fails before the swap', () => {
     insertLead(slot.db, { contactName: 'Very old data' });
     createBackup(slot.db, folder, NOW);
     fs.copyFileSync(path.join(folder, fs.readdirSync(folder)[0]!), `${databasePath}.before-restore`);
@@ -211,18 +210,34 @@ describe('choosing a file', () => {
     expect(names(slot.db)).toEqual(['Asha', 'Added later']);
   });
 
-  // KI-20: the read-only mark is copied onto the working copy, which then cannot be opened.
-  // In Electron it cannot be deleted either (its Node differs from the one running these
-  // tests), and the app then no longer starts.
-  it.fails('accepts a good backup whose file is marked read-only', () => {
+  // KI-20: the read-only mark must not be carried over to the working copy. Electron's Node,
+  // unlike the one running these tests, cannot delete a read-only file.
+  it('accepts a good backup whose file is marked read-only', () => {
     const backup = backupThenChange();
     fs.chmodSync(backup, 0o444);
     try {
       expect(prepareRestore(backup, stagingPath, databasePath).leads).toBe(1);
+      expect(fs.statSync(stagingPath).mode & 0o200).not.toBe(0);
+      restore();
+      expect(names(slot.db)).toEqual(['Asha']);
     } finally {
       fs.chmodSync(backup, 0o666);
-      if (fs.existsSync(stagingPath)) fs.chmodSync(stagingPath, 0o666);
     }
+  });
+
+  it('replaces a read-only working copy left by an earlier version', () => {
+    const backup = backupThenChange();
+    fs.writeFileSync(stagingPath, 'left over');
+    fs.chmodSync(stagingPath, 0o444);
+    expect(prepareRestore(backup, stagingPath, databasePath).leads).toBe(1);
+  });
+
+  it('does not throw when a leftover working copy cannot be removed', () => {
+    // A folder in its place cannot be deleted as a file.
+    fs.mkdirSync(stagingPath);
+    const errors: unknown[] = [];
+    expect(() => removeStaged(stagingPath, (err) => errors.push(err))).not.toThrow();
+    expect(errors).toHaveLength(1);
   });
 });
 

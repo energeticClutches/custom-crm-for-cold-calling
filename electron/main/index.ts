@@ -129,7 +129,6 @@ function startApp(): void {
   let opened: Db;
   try {
     opened = openDatabaseOrThrow();
-    removeStaged(stagingPath);
   } catch (err) {
     log.error('Database could not be opened at startup', err);
     dialog.showErrorBox(
@@ -139,6 +138,9 @@ function startApp(): void {
     app.exit(1);
     return;
   }
+
+  // Left behind if the app closed while a backup was being checked.
+  removeStaged(stagingPath, (err) => log.error('A leftover restore file could not be removed', err));
 
   const databaseSlot = createDatabaseSlot(opened);
   slot = databaseSlot;
