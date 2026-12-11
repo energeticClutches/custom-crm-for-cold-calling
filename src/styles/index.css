@@ -31,3 +31,19 @@
     background: rgb(15 23 42 / 0.45);
   }
 }
+
+/* Printed reports run over as many pages as they need, on white. */
+@media print {
+  html,
+  body,
+  #root {
+    height: auto;
+  }
+  body {
+    background: #ffffff;
+  }
+  section {
+    break-inside: avoid;
+    box-shadow: none;
+  }
+}

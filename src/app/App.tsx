@@ -13,6 +13,8 @@ import { LeadFormPage } from '../pages/Leads/LeadFormPage';
 import { LeadsPage } from '../pages/Leads/LeadsPage';
 import { MeetingsPage } from '../pages/Meetings/MeetingsPage';
 import { RemindersPage } from '../pages/Reminders/RemindersPage';
+import { ActivityPage } from '../pages/Reports/ActivityPage';
+import { EodPage } from '../pages/Reports/EodPage';
 import { ReportsPage } from '../pages/Reports/ReportsPage';
 import { SettingsPage } from '../pages/Settings/SettingsPage';
 import { TemplatesPage } from '../pages/Templates/TemplatesPage';
@@ -48,6 +50,8 @@ const router = createHashRouter([
       { path: 'meetings', element: <MeetingsPage /> },
       { path: 'templates', element: <TemplatesPage /> },
       { path: 'reports', element: <ReportsPage /> },
+      { path: 'reports/eod', element: <EodPage /> },
+      { path: 'reports/activity', element: <ActivityPage /> },
       { path: 'settings', element: <SettingsPage /> },
       { path: '*', element: <Navigate to="/dashboard" replace /> },
     ],

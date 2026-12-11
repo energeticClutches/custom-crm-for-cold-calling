@@ -73,3 +73,4 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - `activity-builder` finished Phase 7: built app checked with a temp data folder (clipboard and notifications faked); meetings, templates, KI-14 and KI-15 pass; 317 tests and smoke pass. Docs updated. Committed, not pushed. Next: Phase 8.
 - `reports-builder` started Phase 8 from HEAD `af5e3ed`. Plan: counting rules + dashboard/report/EOD services and IPC (commit), then screens (commit), then app check and docs.
 - `reports-builder` part 1 done: counting rules (`shared/constants/reports.ts`), dashboard/report/EOD services and IPC, card filters on Leads/Calls/Follow-ups; tests on a hand-counted data set pass. Committed. Next: Dashboard and Reports screens.
+- `reports-builder` part 2 done: Dashboard, Reports (charts, copy/CSV/Excel/print), End of day and Activity records screens. check (336 tests) and build pass. Committed. Next: check in the running app, then docs.
