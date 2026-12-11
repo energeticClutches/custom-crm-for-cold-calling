@@ -19,7 +19,8 @@ Offline Windows desktop CRM for cold calling.
 - Launch the app only with `AI_LEAD_DESK_DATA_DIR` set to a temporary folder, and make scripts fail if it is not set.
 
 ## Rules from the user
-- Do not push to GitHub unless asked.
+- When you change the app itself, commit and push it to GitHub (asked 2026-12-11). Do not push anything else unless asked.
+- Every lead sheet has these columns, and must import without manual matching: First Name, Last Name, Title, Company Name, Email, Mobile Phone, Person Linkedin Url, Website, Remarks. The user's real sheets hold personal data: never commit them or quote their rows.
 - Build by the plan in `docs/ARCHITECTURE.md` using the agents in `.claude/agents/`, one at a time. Ask only about major decisions that change the project.
 - When their permission is needed, send a phone notification.
 - No paid services and no AI features in version 1.0.

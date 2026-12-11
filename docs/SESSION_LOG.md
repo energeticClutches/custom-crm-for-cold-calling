@@ -4,10 +4,9 @@ Read this first in every new session. Update "Where we are" and add to the log a
 
 ## Where we are (2026-12-11)
 
-**Current step:** All phases built, tested and audited; guides and demo walkthrough (`WALKTHROUGH.md`) done. The user asked on 2026-12-11 to commit this as "First working version 11 December 2026" and push it to GitHub. Installer at `release/AI Lead Desk Setup 1.0.0.exe` is **not run** yet.
+**Current step:** All phases built, tested and audited; guides and demo walkthrough (`WALKTHROUGH.md`) done. Committed as "First working version 11 December 2026" (`fed84ad`) and pushed to GitHub on 2026-12-11 at the user's request, with the installer uploaded as pre-release `v1.0.0`. On 2026-12-11 the user asked to install the app on this computer and test it with their own lead sheet; every sheet will be in that format. Import now matches that format automatically. The user also asked that app changes be committed and pushed. Next: rebuild, install, test.
 
 **Waiting on the user:**
-- OK to run the installer and uninstaller on this computer (checklist in `TESTING.md`).
 - May we delete `%APPDATA%\AI Lead Desk Dev`? Do not delete it without a yes.
 - Told them to deactivate the access key that a test run exposed.
 

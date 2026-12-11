@@ -2,8 +2,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import ExcelJS from 'exceljs';
 import Papa from 'papaparse';
-import { MAX_IMPORT_BYTES, MAX_IMPORT_COLUMNS, MAX_IMPORT_ROWS } from '../../../shared/constants/lead';
+import { IMPORT_FIELDS, MAX_IMPORT_BYTES, MAX_IMPORT_COLUMNS, MAX_IMPORT_ROWS } from '../../../shared/constants/lead';
 import type { ImportRow } from '../../../shared/types/leads';
+import { normalizeName } from '../../../shared/utils/normalize';
 import { AppError } from '../../ipc/errors';
 
 export interface SheetData {
@@ -140,6 +141,21 @@ function columnLetter(index: number): string {
 const isBlank = (cells: string[]) => cells.every((c) => c === '');
 const usedWidth = (cells: string[]) => cells.findLastIndex((c) => c !== '') + 1;
 
+/**
+ * Many lead lists split the name over two columns. Adds a "Full name" column joining
+ * them, unless the sheet already has a name column of its own.
+ */
+function addFullName(headers: string[], rows: ImportRow[]): void {
+  const normalized = headers.map((h) => normalizeName(h));
+  const first = normalized.indexOf(normalizeName('First name'));
+  const last = normalized.indexOf(normalizeName('Last name'));
+  if (first < 0 || last < 0 || headers.length >= MAX_IMPORT_COLUMNS) return;
+  const contact = IMPORT_FIELDS.find((f) => f.key === 'contactName')!;
+  if ([contact.label, ...contact.aliases].some((name) => normalized.includes(normalizeName(name)))) return;
+  headers.push('Full name');
+  for (const row of rows) row.cells.push([row.cells[first], row.cells[last]].filter(Boolean).join(' '));
+}
+
 /** The first non-blank row is the headings; everything after it is data. */
 export function buildSheet(name: string, grid: ImportRow[]): SheetData {
   const empty = (problem: string): SheetData => ({ name, headers: [], rows: [], warnings: [], problem });
@@ -181,5 +197,6 @@ export function buildSheet(name: string, grid: ImportRow[]): SheetData {
     const cells = byNumber.get(rowNumber) ?? [];
     return { rowNumber, cells: Array.from({ length: width }, (_, c) => cells[c] ?? '') };
   });
+  addFullName(headers, rows);
   return { name, headers, rows, warnings, problem: null };
 }

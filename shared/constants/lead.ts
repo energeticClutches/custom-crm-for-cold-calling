@@ -42,7 +42,7 @@ export const IMPORT_FIELDS = [
   {
     key: 'mobileNumber',
     label: 'Mobile number',
-    aliases: ['mobile', 'phone', 'phone number', 'contact number', 'mobile no', 'phone no', 'contact no'],
+    aliases: ['mobile', 'mobile phone', 'phone', 'phone number', 'contact number', 'mobile no', 'phone no', 'contact no'],
   },
   {
     key: 'alternativeMobile',
@@ -50,7 +50,7 @@ export const IMPORT_FIELDS = [
     aliases: ['alternate number', 'alt number', 'alternative mobile', 'alternate mobile', 'phone 2', 'secondary phone', 'other number'],
   },
   { key: 'email', label: 'Email', aliases: ['email address', 'email id', 'e mail', 'mail'] },
-  { key: 'linkedinUrl', label: 'LinkedIn URL', aliases: ['linkedin', 'linkedin profile', 'linkedin link'] },
+  { key: 'linkedinUrl', label: 'LinkedIn URL', aliases: ['linkedin', 'linkedin profile', 'linkedin link', 'person linkedin url'] },
   {
     key: 'companyName',
     label: 'Company name',
