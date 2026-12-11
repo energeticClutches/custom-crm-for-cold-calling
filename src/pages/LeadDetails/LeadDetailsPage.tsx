@@ -27,7 +27,7 @@ import { Details, WebLink } from './Details';
 export function LeadDetailsPage() {
   const id = Number(useParams().id);
   const detail = useAsync(useCallback(() => api.leads.get(id), [id]));
-  const options = useAsync(api.leads.filterOptions);
+  const settings = useAsync(api.settings.getAll);
   const formats = useDateFormats();
   const navigate = useNavigate();
   const toast = useToast();
@@ -80,7 +80,8 @@ export function LeadDetailsPage() {
     }
   }
 
-  const statuses = options.data?.statuses ?? [];
+  // Only statuses in Settings can be chosen; filter lists also show removed ones still in use.
+  const statuses: string[] = settings.data?.lead_statuses ?? [];
 
   return (
     <div className="flex flex-col gap-4">

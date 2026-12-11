@@ -72,6 +72,8 @@ export function LeadsPage() {
 
   const list = useAsync(useCallback(() => api.leads.list(query), [query]));
   const options = useAsync(api.leads.filterOptions);
+  // The filters also list removed values still in use; only current ones can be assigned.
+  const settings = useAsync(api.settings.getAll);
   const formats = useDateFormats();
   const navigate = useNavigate();
   const toast = useToast();
@@ -307,7 +309,7 @@ export function LeadsPage() {
           <SelectField
             label="Change status to"
             placeholder="Choose a status"
-            options={options.data?.statuses ?? []}
+            options={settings.data?.lead_statuses ?? []}
             value={bulkStatus}
             onChange={(e) => setBulkStatus(e.target.value)}
             containerClassName="w-56"
