@@ -1,7 +1,7 @@
 {
   "name": "ai-lead-desk",
   "productName": "AI Lead Desk",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Personal, offline desktop CRM for leads, calls, follow-ups, reminders and EOD reports.",
   "author": "AI Lead Desk",
@@ -22,6 +22,7 @@
     "check": "npm run typecheck && npm run lint && npm run test",
     "pack": "electron-vite build && electron-builder --win dir",
     "pack:smoke": "node scripts/electron-smoke.mjs --packaged",
+    "test:e2e": "electron-vite build && playwright test",
     "dist": "npm run check && electron-vite build && electron-builder --win nsis"
   },
   "dependencies": {
@@ -33,6 +34,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.0",
     "@tailwindcss/vite": "4.3.5",
     "@types/better-sqlite3": "9.6.0",
     "@types/node": "24.19.5",

@@ -200,6 +200,24 @@ function startApp(): void {
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
+  // If the page itself crashes the user would be left with a blank window.
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    if (details.reason === 'clean-exit' || !mainWindow) return;
+    const window = mainWindow;
+    void dialog
+      .showMessageBox(window, {
+        type: 'error',
+        title: APP_NAME,
+        message: 'The window stopped working.',
+        detail: 'Everything you saved is safe. The details were written to the log file.',
+        buttons: ['Reload', 'Close the app'],
+        cancelId: 1,
+      })
+      .then(({ response }) => {
+        if (response === 0) window.webContents.reload();
+        else app.quit();
+      });
+  });
 
   // Reminders are checked only while the app runs (open or minimised). Nothing is left
   // behind when it quits; reminders due meanwhile are shown as missed on the next start.

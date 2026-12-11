@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Button, ErrorState } from '../components/ui';
+import { logPageError } from '../services/error-log';
 
 interface State {
   failed: boolean;
@@ -15,6 +16,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
 
   override componentDidCatch(error: Error, info: ErrorInfo): void {
     console.error('Renderer error', error, info.componentStack);
+    logPageError(error, info.componentStack ?? '');
   }
 
   override render() {
