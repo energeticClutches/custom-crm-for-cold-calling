@@ -80,6 +80,19 @@ function toErrorResult(channel: string, err: unknown, logError: IpcRegistryOptio
   logError(`IPC handler failed on "${channel}"`, err);
   return {
     ok: false,
-    error: { code: 'INTERNAL', message: 'Something went wrong. The details were written to the log file.' },
+    error: { code: 'INTERNAL', message: databaseProblem(err) ?? 'Something went wrong. The details were written to the log file.' },
   };
+}
+
+/** A plain explanation for the database failures a user can do something about. */
+function databaseProblem(err: unknown): string | null {
+  const code = String((err as { code?: unknown } | null)?.code ?? '');
+  const is = (...names: string[]) => names.some((name) => code.startsWith(`SQLITE_${name}`));
+  if (is('FULL')) return 'The disk is full, so nothing was saved. Free some space and try again.';
+  if (is('BUSY', 'LOCKED')) return 'The database is busy, so nothing was saved. Close any other program using it and try again.';
+  if (is('CORRUPT', 'NOTADB')) return 'The database file appears to be damaged. Restore a backup from Settings.';
+  if (is('READONLY', 'IOERR', 'CANTOPEN')) {
+    return 'The database could not be read or written. Check the disk and its permissions, then restart the app.';
+  }
+  return null;
 }

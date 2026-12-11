@@ -12,9 +12,20 @@ const api: AppApi = {
   app: {
     getInfo: () => ipcRenderer.invoke(IPC_CHANNELS.appGetInfo),
     openDataFolder: () => ipcRenderer.invoke(IPC_CHANNELS.appOpenDataFolder),
+    logError: (input) => ipcRenderer.invoke(IPC_CHANNELS.appLogError, input),
   },
   settings: {
     getAll: () => ipcRenderer.invoke(IPC_CHANNELS.settingsGetAll),
+    update: (input) => ipcRenderer.invoke(IPC_CHANNELS.settingsUpdate, input),
+    getLists: () => ipcRenderer.invoke(IPC_CHANNELS.settingsGetLists),
+    listAdd: (input) => ipcRenderer.invoke(IPC_CHANNELS.settingsListAdd, input),
+    listRename: (input) => ipcRenderer.invoke(IPC_CHANNELS.settingsListRename, input),
+    listRemove: (input) => ipcRenderer.invoke(IPC_CHANNELS.settingsListRemove, input),
+  },
+  backup: {
+    create: () => ipcRenderer.invoke(IPC_CHANNELS.backupCreate),
+    choose: () => ipcRenderer.invoke(IPC_CHANNELS.backupChoose),
+    restore: (input) => ipcRenderer.invoke(IPC_CHANNELS.backupRestore, input),
   },
   leads: {
     list: (input) => ipcRenderer.invoke(IPC_CHANNELS.leadsList, input),

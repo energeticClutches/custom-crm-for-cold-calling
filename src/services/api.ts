@@ -35,6 +35,16 @@ export const api = {
   },
   settings: {
     getAll: () => unwrap(window.api.settings.getAll()),
+    update: (input: Input<'settings', 'update'>) => unwrap(window.api.settings.update(input)),
+    getLists: () => unwrap(window.api.settings.getLists()),
+    listAdd: (input: Input<'settings', 'listAdd'>) => unwrap(window.api.settings.listAdd(input)),
+    listRename: (input: Input<'settings', 'listRename'>) => unwrap(window.api.settings.listRename(input)),
+    listRemove: (input: Input<'settings', 'listRemove'>) => unwrap(window.api.settings.listRemove(input)),
+  },
+  backup: {
+    create: () => unwrap(window.api.backup.create()),
+    choose: () => unwrap(window.api.backup.choose()),
+    restore: (token: string) => unwrap(window.api.backup.restore({ token })),
   },
   leads: {
     list: (input: Input<'leads', 'list'>) => unwrap(window.api.leads.list(input)),

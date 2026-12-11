@@ -17,7 +17,9 @@ import type {
   LeadListQuery,
 } from '../schemas/lead';
 import type { CreateMeetingInput, MeetingListQuery, MeetingOutcomeInput, UpdateMeetingInput } from '../schemas/meeting';
-import type { Settings } from '../schemas/settings';
+import type { PageError } from '../schemas/ipc';
+import type { ListRenameInput, ListValueInput, Settings, UpdateSettingInput } from '../schemas/settings';
+import type { BackupPreview, RestoreResult, SettingsLists } from './settings';
 import type { TemplateFields, TemplateListQuery, TemplateRef, UpdateTemplateInput } from '../schemas/template';
 import type { CallFilterOptions, CallListItem } from './calls';
 import type {
@@ -81,9 +83,24 @@ export interface AppApi {
   app: {
     getInfo(): Promise<ApiResult<AppInfo>>;
     openDataFolder(): Promise<ApiResult<null>>;
+    /** Writes an error the page could not handle to the local log file. */
+    logError(input: PageError): Promise<ApiResult<null>>;
   };
   settings: {
     getAll(): Promise<ApiResult<Settings>>;
+    update(input: UpdateSettingInput): Promise<ApiResult<Settings>>;
+    getLists(): Promise<ApiResult<SettingsLists>>;
+    listAdd(input: ListValueInput): Promise<ApiResult<null>>;
+    listRename(input: ListRenameInput): Promise<ApiResult<null>>;
+    listRemove(input: ListValueInput): Promise<ApiResult<null>>;
+  };
+  backup: {
+    /** Asks for a folder. Resolves to null if the user cancels. */
+    create(): Promise<ApiResult<{ filePath: string } | null>>;
+    /** Asks for a file and checks it. Changes nothing. */
+    choose(): Promise<ApiResult<BackupPreview | null>>;
+    /** Replaces the data with the checked backup. */
+    restore(input: { token: string }): Promise<ApiResult<RestoreResult>>;
   };
   leads: {
     list(input: LeadListQuery): Promise<ApiResult<Paged<LeadListItem>>>;

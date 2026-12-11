@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { app, type BrowserWindow, clipboard, dialog, ipcMain, Notification, shell } from 'electron';
 import { initializeDatabase, type Db } from '../../database';
+import { createDatabaseSlot, type DatabaseSlot } from '../../database/slot';
 import { getSqliteVersion } from '../../database/db';
 import { getSchemaVersion } from '../../database/migrate';
 import { getSetting } from '../../database/repositories/settings.repository';
@@ -14,6 +15,7 @@ import {
 } from '../../shared/constants/app';
 import type { AppInfo } from '../../shared/types/api';
 import { registerAppIpc } from '../ipc/app.ipc';
+import { registerBackupIpc } from '../ipc/backup.ipc';
 import { registerCallsIpc } from '../ipc/calls.ipc';
 import { registerCompaniesIpc } from '../ipc/companies.ipc';
 import { registerFollowupsIpc } from '../ipc/followups.ipc';
@@ -24,6 +26,13 @@ import { registerReportsIpc } from '../ipc/reports.ipc';
 import { createIpcRegistry } from '../ipc/registry';
 import { registerSettingsIpc } from '../ipc/settings.ipc';
 import { registerTemplatesIpc } from '../ipc/templates.ipc';
+import {
+  createBackup,
+  prepareRestore,
+  recoverInterruptedRestore,
+  removeStaged,
+  restoreDatabase,
+} from '../services/backup.service';
 import { createReminderEngine, type ReminderEngine } from '../services/reminder-engine';
 import { createFileDialogs } from './file-dialogs';
 import { initLogger, log } from './logger';
@@ -58,7 +67,10 @@ try {
 app.setName(APP_NAME);
 
 const databasePath = path.join(dataDir.dir, DATABASE_FILE_NAME);
-let db: Db | null = null;
+const backupDir = path.join(dataDir.dir, 'backups');
+/** A backup being checked before it is restored. */
+const stagingPath = path.join(dataDir.dir, 'restore-staging.db');
+let slot: DatabaseSlot | null = null;
 let mainWindow: BrowserWindow | null = null;
 let reminderEngine: ReminderEngine | null = null;
 
@@ -82,9 +94,10 @@ function buildAppInfo(database: Db): AppInfo {
 }
 
 function openDatabaseOrThrow(): Db {
-  const { db: database, migration } = initializeDatabase(databasePath, {
-    backupDir: path.join(dataDir.dir, 'backups'),
-  });
+  if (recoverInterruptedRestore(databasePath)) {
+    log.warn('A restore was interrupted; the previous database has been put back.');
+  }
+  const { db: database, migration } = initializeDatabase(databasePath, { backupDir });
   log.info(
     `Database ready at ${databasePath} (schema ${migration.previousVersion} -> ${migration.currentVersion}` +
       `${migration.backupPath ? `, safety copy ${migration.backupPath}` : ''})`,
@@ -113,8 +126,10 @@ function runSmokeTest(): void {
 }
 
 function startApp(): void {
+  let opened: Db;
   try {
-    db = openDatabaseOrThrow();
+    opened = openDatabaseOrThrow();
+    removeStaged(stagingPath);
   } catch (err) {
     log.error('Database could not be opened at startup', err);
     dialog.showErrorBox(
@@ -125,7 +140,10 @@ function startApp(): void {
     return;
   }
 
-  const database = db;
+  const databaseSlot = createDatabaseSlot(opened);
+  slot = databaseSlot;
+  // Stays valid when a restore replaces the connection.
+  const database = databaseSlot.db;
   const rendererUrl = getRendererUrl();
   const registry = createIpcRegistry({
     ipcMain,
@@ -135,9 +153,30 @@ function startApp(): void {
   registerAppIpc(registry, {
     getInfo: () => buildAppInfo(database),
     openFolder: (folder) => shell.openPath(folder),
+    logPageError: (message, detail) => log.error(`Page error: ${message}`, detail),
   });
   registerSettingsIpc(registry, database);
   const fileDialogs = createFileDialogs(() => mainWindow);
+  registerBackupIpc(registry, fileDialogs, {
+    create: (folder) => {
+      const result = createBackup(database, folder, new Date());
+      log.info(`Backup saved to ${result.filePath}`);
+      return result;
+    },
+    prepare: (filePath) => prepareRestore(filePath, stagingPath, databasePath),
+    restore: () => {
+      // Reminders are not checked while the database is being swapped.
+      reminderEngine?.stop();
+      try {
+        const result = restoreDatabase({ slot: databaseSlot, databasePath, stagingPath, backupDir, now: new Date() });
+        log.info(`Database restored. The previous one was copied to ${result.safetyCopyPath}`);
+        return result;
+      } finally {
+        removeStaged(stagingPath);
+        reminderEngine?.start();
+      }
+    },
+  });
   registerLeadsIpc(registry, database, fileDialogs);
   registerCompaniesIpc(registry, database);
   registerImportIpc(registry, database, fileDialogs);
@@ -204,13 +243,13 @@ if (isSmokeTest) {
   app.on('will-quit', () => {
     reminderEngine?.stop();
     reminderEngine = null;
-    if (db) {
+    if (slot) {
       try {
-        db.close();
+        slot.current.close();
       } catch (err) {
         log.error('Database did not close cleanly', err);
       }
-      db = null;
+      slot = null;
     }
   });
 

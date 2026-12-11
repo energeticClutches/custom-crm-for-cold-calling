@@ -9,17 +9,31 @@ const FILTERS: Record<ExportFormat, { name: string; extensions: string[] }> = {
 };
 
 export function createFileDialogs(getWindow: () => BrowserWindow | null): FileDialogs {
+  async function choosePath(options: Electron.OpenDialogOptions): Promise<string | null> {
+    const window = getWindow();
+    const result = window ? await dialog.showOpenDialog(window, options) : await dialog.showOpenDialog(options);
+    return result.canceled ? null : (result.filePaths[0] ?? null);
+  }
+
   return {
-    async chooseImportFile() {
-      const options: Electron.OpenDialogOptions = {
+    chooseImportFile: () =>
+      choosePath({
         title: 'Choose a file to import',
         properties: ['openFile'],
         filters: [{ name: 'Excel or CSV', extensions: ['xlsx', 'csv'] }],
-      };
-      const window = getWindow();
-      const result = window ? await dialog.showOpenDialog(window, options) : await dialog.showOpenDialog(options);
-      return result.canceled ? null : (result.filePaths[0] ?? null);
-    },
+      }),
+    chooseBackupFolder: () =>
+      choosePath({
+        title: 'Choose a folder for the backup',
+        buttonLabel: 'Save backup here',
+        properties: ['openDirectory', 'createDirectory'],
+      }),
+    chooseBackupFile: () =>
+      choosePath({
+        title: 'Choose a backup to restore',
+        properties: ['openFile'],
+        filters: [{ name: 'AI Lead Desk backup', extensions: ['db'] }],
+      }),
 
     async chooseSaveFile({ title, defaultName, format }) {
       const options: Electron.SaveDialogOptions = {

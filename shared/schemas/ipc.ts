@@ -32,6 +32,7 @@ import {
   reportExportSchema,
   reportRangeSchema,
 } from './report';
+import { listRenameSchema, listValueSchema, restoreTokenSchema, updateSettingSchema } from './settings';
 import {
   clipboardTextSchema,
   templateFieldsSchema,
@@ -39,6 +40,10 @@ import {
   templateRefSchema,
   updateTemplateSchema,
 } from './template';
+
+/** An error the page could not handle, for the local log file. */
+export const pageErrorSchema = z.strictObject({ message: z.string().min(1).max(500), detail: z.string().max(4000) });
+export type PageError = z.infer<typeof pageErrorSchema>;
 
 /** Calls that take no input must be sent with no payload at all. */
 export const noPayload = z.undefined();
@@ -48,6 +53,15 @@ export const ipcInputSchemas = {
   [IPC_CHANNELS.appGetInfo]: noPayload,
   [IPC_CHANNELS.appOpenDataFolder]: noPayload,
   [IPC_CHANNELS.settingsGetAll]: noPayload,
+  [IPC_CHANNELS.settingsUpdate]: updateSettingSchema,
+  [IPC_CHANNELS.settingsGetLists]: noPayload,
+  [IPC_CHANNELS.settingsListAdd]: listValueSchema,
+  [IPC_CHANNELS.settingsListRename]: listRenameSchema,
+  [IPC_CHANNELS.settingsListRemove]: listValueSchema,
+  [IPC_CHANNELS.backupCreate]: noPayload,
+  [IPC_CHANNELS.backupChoose]: noPayload,
+  [IPC_CHANNELS.backupRestore]: restoreTokenSchema,
+  [IPC_CHANNELS.appLogError]: pageErrorSchema,
   [IPC_CHANNELS.leadsList]: leadListQuerySchema,
   [IPC_CHANNELS.leadsGet]: idSchema,
   [IPC_CHANNELS.leadsCreate]: createLeadSchema,

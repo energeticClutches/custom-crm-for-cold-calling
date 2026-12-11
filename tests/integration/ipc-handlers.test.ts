@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { registerAppIpc } from '../../electron/ipc/app.ipc';
+import { registerBackupIpc } from '../../electron/ipc/backup.ipc';
 import { registerCallsIpc } from '../../electron/ipc/calls.ipc';
 import { registerCompaniesIpc } from '../../electron/ipc/companies.ipc';
 import { registerFollowupsIpc } from '../../electron/ipc/followups.ipc';
@@ -32,6 +33,8 @@ let missing: () => string[];
 let dialogs: {
   chooseImportFile: ReturnType<typeof vi.fn<FileDialogs['chooseImportFile']>>;
   chooseSaveFile: ReturnType<typeof vi.fn<FileDialogs['chooseSaveFile']>>;
+  chooseBackupFolder: ReturnType<typeof vi.fn<FileDialogs['chooseBackupFolder']>>;
+  chooseBackupFile: ReturnType<typeof vi.fn<FileDialogs['chooseBackupFile']>>;
 };
 
 beforeEach(() => {
@@ -43,12 +46,21 @@ beforeEach(() => {
     isTrustedSender: (url) => url === 'file:///app/index.html',
     logError: () => {},
   });
-  registerAppIpc(registry, { getInfo: () => ({ dataFolder: t.dir }) as AppInfo, openFolder });
+  registerAppIpc(registry, { getInfo: () => ({ dataFolder: t.dir }) as AppInfo, openFolder, logPageError: () => {} });
   registerSettingsIpc(registry, t.db);
   dialogs = {
     chooseImportFile: vi.fn<FileDialogs['chooseImportFile']>().mockResolvedValue(null),
     chooseSaveFile: vi.fn<FileDialogs['chooseSaveFile']>().mockResolvedValue(null),
+    chooseBackupFolder: vi.fn<FileDialogs['chooseBackupFolder']>().mockResolvedValue(null),
+    chooseBackupFile: vi.fn<FileDialogs['chooseBackupFile']>().mockResolvedValue(null),
   };
+  registerBackupIpc(registry, dialogs, {
+    create: () => ({ filePath: '' }),
+    prepare: () => {
+      throw new Error('not used');
+    },
+    restore: () => ({ safetyCopyPath: '' }),
+  });
   registerLeadsIpc(registry, t.db, dialogs);
   registerCompaniesIpc(registry, t.db);
   registerMeetingsIpc(registry, t.db);
@@ -88,6 +100,9 @@ describe('registered IPC handlers', () => {
     expect(none.sort()).toEqual(
       [
         IPC_CHANNELS.appGetInfo,
+        IPC_CHANNELS.backupChoose,
+        IPC_CHANNELS.backupCreate,
+        IPC_CHANNELS.settingsGetLists,
         IPC_CHANNELS.dashboardGet,
         IPC_CHANNELS.appOpenDataFolder,
         IPC_CHANNELS.settingsGetAll,
