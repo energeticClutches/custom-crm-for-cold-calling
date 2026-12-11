@@ -16,6 +16,11 @@ export type PlaceholderValues = Record<string, string>;
 
 const pattern = () => /\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g;
 
+/** The value for a placeholder, ignoring names every object has, such as "constructor". */
+export function placeholderValue(values: PlaceholderValues, key: string): string {
+  return Object.hasOwn(values, key) ? values[key]! : '';
+}
+
 export function placeholderLabel(key: string): string {
   return PLACEHOLDERS.find((p) => p.key === key)?.label ?? `{{${key}}}`;
 }
@@ -53,7 +58,7 @@ export function fillParts(text: string, values: PlaceholderValues): { text: stri
   let end = 0;
   for (const match of text.matchAll(pattern())) {
     add(text.slice(end, match.index), false);
-    const value = values[match[1]!.toLowerCase()]?.trim();
+    const value = placeholderValue(values, match[1]!.toLowerCase()).trim();
     add(value || match[0], !value);
     end = match.index + match[0].length;
   }
@@ -69,5 +74,5 @@ export function fillTemplate(text: string, values: PlaceholderValues): string {
 
 /** Placeholders used in the texts that still have no value. */
 export function missingPlaceholders(values: PlaceholderValues, ...texts: string[]): string[] {
-  return findPlaceholders(...texts).filter((key) => !values[key]?.trim());
+  return findPlaceholders(...texts).filter((key) => !placeholderValue(values, key).trim());
 }

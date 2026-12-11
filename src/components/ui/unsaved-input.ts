@@ -7,6 +7,11 @@
 export interface UnsavedSource {
   /** Closes the dialog holding the input, once the user has agreed to discard it. */
   discard?: () => void;
+  /**
+   * Whether moving to this address keeps the input on screen. Without it, input is kept
+   * only while the page stays the same.
+   */
+  keptAt?: (pathname: string, search: string) => boolean;
 }
 
 const sources = new Set<UnsavedSource>();
@@ -20,8 +25,8 @@ export function holdUnsavedInput(source: UnsavedSource): () => void {
 }
 
 /** Whether moving from one page to another would throw input away. */
-export function wouldLoseInput(fromPath: string, toPath: string): boolean {
-  return sources.size > 0 && fromPath !== toPath;
+export function wouldLoseInput(fromPath: string, toPath: string, toSearch = ''): boolean {
+  return [...sources].some((source) => (source.keptAt ? !source.keptAt(toPath, toSearch) : fromPath !== toPath));
 }
 
 /** The user chose to discard: closes every dialog that was holding input. */

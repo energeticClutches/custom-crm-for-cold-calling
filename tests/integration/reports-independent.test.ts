@@ -137,8 +137,7 @@ describe('end-of-day report on the same data', () => {
     expect(yesterday.upcomingTotal).toBe(4);
   });
 
-  // KI-18: remove ".fails" once the summary of an earlier day no longer says "today".
-  it.fails('does not call an earlier day "today" in its generated summary', () => {
+  it('does not call an earlier day "today" in its generated summary', () => {
     expect(getEodReport(t.db, '2026-12-10', NOW).generatedSummary).not.toContain('today');
   });
 

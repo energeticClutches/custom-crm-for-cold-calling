@@ -11,8 +11,10 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - Told them to deactivate the access key that a test run exposed.
 
 **Next:**
-1. Fix KI-16 to KI-19 (all low).
-2. Then Phases 9-10 (`release-builder`). Note for Phase 9: dashboard figures depend on the names `New`, `Interested`, `Converted` and the default call outcomes (see `KNOWN_ISSUES.md`).
+1. `release-builder` is fixing KI-16 to KI-19, then building Phases 9-10. If the session was cut off before it finished, start it again and tell it to continue from the existing files.
+2. Run `phase-tester` on Phases 9-10.
+
+**Decision (ours, minor):** the names `New`, `Interested`, `Converted` and the default call outcomes are locked in Settings, because the dashboard figures depend on them. Custom ones can be added.
 
 **KI-15 decision (ours, minor):** offer Snooze only for reminders that are already due; use Reschedule to change a future one.
 
@@ -76,3 +78,4 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - `reports-builder` part 2 done: Dashboard, Reports (charts, copy/CSV/Excel/print), End of day and Activity records screens. check (336 tests) and build pass. Committed. Next: check in the running app, then docs.
 - `reports-builder` finished Phase 8: built app checked with a temp data folder (dialogs, clipboard, notifications, printing faked); all cards match their lists; reports, EOD, copy, exports and print layout pass; 336 tests and smoke pass. Docs updated. Committed, not pushed. Next: independent test of Phases 7-8.
 - `phase-tester` finished Phases 7-8 and KI-14/15: report figures, all dashboard cards, meeting reminders, templates, exports in Excel and the packaged build pass; 350 tests pass, 3 expected fail. Found KI-16 to KI-19 (all low). Committed, not pushed.
+- `release-builder` part 1 done: KI-16 to KI-19 fixed, the 3 expected-fail tests now pass normally (355 tests). KI-16/17 still to be checked in the running app. Committed. Next: Phase 9 backend.

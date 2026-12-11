@@ -52,8 +52,8 @@ describe('template placeholders', () => {
 });
 
 describe('placeholder names that are also built-in object names', () => {
-  // KI-19: remove ".fails" once these are treated like any other unknown placeholder.
-  it.fails.each(['{{constructor}}', '{{__proto__}}'])('leaves %s as written', (text) => {
+  it.each(['{{constructor}}', '{{__proto__}}', '{{tostring}}'])('leaves %s as written', (text) => {
     expect(fillTemplate(text, {})).toBe(text);
+    expect(missingPlaceholders({}, text)).toHaveLength(1);
   });
 });

@@ -58,7 +58,7 @@ function upcomingFollowups(db: Db, end: string): { items: EodTask[]; total: numb
 const times = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
 /** Plain sentences made from the figures. No guessing and nothing that is not in the records. */
-export function writeSummary(m: Metrics, pending: number, upcoming: number): string {
+export function writeSummary(m: Metrics, pending: number, upcoming: number, isToday: boolean): string {
   const lines: string[] = [];
   if (Object.values(m).every((value) => value === 0)) {
     lines.push('No activity was recorded on this day.');
@@ -68,7 +68,7 @@ export function writeSummary(m: Metrics, pending: number, upcoming: number): str
         `${times(m.interested, 'interested lead')}.`,
       `Leads: ${m.newLeads} added, ${m.newLeadsContacted} contacted for the first time.`,
       `Outreach: ${times(m.emails, 'email')}, ${times(m.linkedin, 'LinkedIn activity', 'LinkedIn activities')}.`,
-      `Follow-ups: ${m.followupsCompleted} completed, ${m.followupsPending} due today still pending.`,
+      `Follow-ups: ${m.followupsCompleted} completed, ${m.followupsPending} due ${isToday ? 'today' : 'that day'} still pending.`,
       `Meetings: ${m.meetingsScheduled} scheduled, ${m.meetingsCompleted} completed.`,
     );
   }
@@ -97,7 +97,7 @@ export function getEodReport(db: Db, date: string, now: Date): EodReport {
     pending,
     upcoming: upcoming.items,
     upcomingTotal: upcoming.total,
-    generatedSummary: writeSummary(metrics, pending.length, upcoming.total),
+    generatedSummary: writeSummary(metrics, pending.length, upcoming.total, date === dayKey(now)),
     saved: saved
       ? {
           summary: saved.report_content,

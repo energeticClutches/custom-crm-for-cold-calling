@@ -9,7 +9,6 @@ import { useReminderChanges } from '../../components/followups/changes';
 import {
   Button,
   Card,
-  ConfirmDialog,
   DateField,
   ErrorState,
   LoadingState,
@@ -45,11 +44,15 @@ function Tasks({ tasks, formats, empty }: { tasks: EodTask[]; formats: DateForma
   );
 }
 
+/** The day the address asks for; today if it names none, a bad one or a future one. */
+function shownDate(requested: string | null, today: string): string {
+  return requested && isCalendarDate(requested) && requested <= today ? requested : today;
+}
+
 export function EodPage() {
   const [params, setParams] = useSearchParams();
   const today = dayKey(new Date());
-  const requested = params.get('date') ?? '';
-  const date = isCalendarDate(requested) && requested <= today ? requested : today;
+  const date = shownDate(params.get('date'), today);
   const formats = useDateFormats();
   const toast = useToast();
 
@@ -59,23 +62,20 @@ export function EodPage() {
 
   // What the user has typed, if it differs from the saved (or generated) summary.
   const [draft, setDraft] = useState<{ date: string; text: string } | null>(null);
-  const [leavingFor, setLeavingFor] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const base = data ? (data.saved?.summary ?? data.generatedSummary) : '';
   const text = draft?.date === date ? draft.text : base;
   const dirty = data !== null && text !== base;
-  useUnsavedInput(dirty);
+  // The text belongs to one day, so moving to another day loses it as much as leaving does.
+  useUnsavedInput(
+    dirty,
+    () => setDraft(null),
+    (path, search) => path === '/reports/eod' && shownDate(new URLSearchParams(search).get('date'), today) === date,
+  );
 
-  function showDate(next: string) {
-    setDraft(null);
-    setLeavingFor(null);
-    setParams({ date: next }, { replace: true });
-  }
-  /** Changing the day stays on this page, so it has to ask about unsaved text itself. */
   function changeDate(next: string) {
     if (!isCalendarDate(next) || next > today || next === date) return;
-    if (dirty) setLeavingFor(next);
-    else showDate(next);
+    setParams({ date: next }, { replace: true });
   }
 
   async function save() {
@@ -191,17 +191,6 @@ export function EodPage() {
           </Card>
         </>
       )}
-
-      <ConfirmDialog
-        open={leavingFor !== null}
-        title="Discard what you have entered?"
-        message="The summary has not been saved. Changing the date throws it away."
-        confirmLabel="Discard and change date"
-        cancelLabel="Keep editing"
-        tone="danger"
-        onConfirm={() => leavingFor && showDate(leavingFor)}
-        onCancel={() => setLeavingFor(null)}
-      />
     </div>
   );
 }

@@ -11,6 +11,14 @@ describe('unsaved input', () => {
     expect(wouldLoseInput('/leads/1', '/leads/2')).toBe(false);
   });
 
+  it('can lose input on a change of address within the same page', () => {
+    const release = holdUnsavedInput({ keptAt: (path, search) => path === '/reports/eod' && search === '?date=2026-12-10' });
+    expect(wouldLoseInput('/reports/eod', '/reports/eod', '?date=2026-12-10')).toBe(false);
+    expect(wouldLoseInput('/reports/eod', '/reports/eod', '')).toBe(true);
+    expect(wouldLoseInput('/reports/eod', '/reports', '?date=2026-12-10')).toBe(true);
+    release();
+  });
+
   it('closes every dialog holding input once the user agrees to discard it', () => {
     const first = vi.fn();
     const second = vi.fn();

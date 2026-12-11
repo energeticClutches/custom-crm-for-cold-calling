@@ -11,8 +11,13 @@ import { discardUnsavedInput, wouldLoseInput } from './unsaved-input';
 export function LeaveGuard() {
   const blocker = useBlocker(
     useCallback(
-      ({ currentLocation, nextLocation }: { currentLocation: { pathname: string }; nextLocation: { pathname: string } }) =>
-        wouldLoseInput(currentLocation.pathname, nextLocation.pathname),
+      ({
+        currentLocation,
+        nextLocation,
+      }: {
+        currentLocation: { pathname: string };
+        nextLocation: { pathname: string; search: string };
+      }) => wouldLoseInput(currentLocation.pathname, nextLocation.pathname, nextLocation.search),
       [],
     ),
   );

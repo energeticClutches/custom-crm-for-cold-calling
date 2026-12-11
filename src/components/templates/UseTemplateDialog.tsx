@@ -9,6 +9,7 @@ import {
   leadPlaceholderValues,
   missingPlaceholders,
   placeholderLabel,
+  placeholderValue,
   type PlaceholderValues,
 } from '@shared/utils/placeholders';
 import { api, errorMessage } from '../../services/api';
@@ -45,10 +46,12 @@ export function UseTemplateDialog({ template, onClose }: { template: Template; o
   const [failure, setFailure] = useState<string | null>(null);
   /** Said inside the dialog, where notifications cannot reach. */
   const [copied, setCopied] = useState<string | null>(null);
+  const [askingToChangeLead, setAskingToChangeLead] = useState(false);
 
   const texts = [template.subject, template.body];
   const used = findPlaceholders(...texts);
   const values: PlaceholderValues = { ...lead?.values, ...typed };
+  const hasTyped = Object.values(typed).some((value) => value.trim());
   const missing = missingPlaceholders(values, ...texts);
 
   async function choose(id: number) {
@@ -56,12 +59,21 @@ export function UseTemplateDialog({ template, onClose }: { template: Template; o
     try {
       const detail = await api.leads.get(id);
       setLead({ name: detail.lead.contactName, values: leadPlaceholderValues(detail.lead, detail.company) });
-      setTyped({});
-      setUncopied(false);
+      // Anything typed before the lead was picked is kept, over the lead's own value.
+      setTyped((t) => Object.fromEntries(Object.entries(t).filter(([, value]) => value.trim())));
       setCopied(null);
     } catch (err) {
       setFailure(errorMessage(err));
     }
+  }
+
+  /** Typed values belong to the lead they were typed for, so a new lead starts empty. */
+  function changeLead() {
+    setAskingToChangeLead(false);
+    setLead(null);
+    setTyped({});
+    setUncopied(false);
+    setCopied(null);
   }
 
   async function copy(what: 'Subject' | 'Message') {
@@ -96,21 +108,24 @@ export function UseTemplateDialog({ template, onClose }: { template: Template; o
           <p>
             Filled for <span className="font-medium text-slate-900">{lead.name}</span>
           </p>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setLead(null);
-              setTyped({});
-              setUncopied(false);
-              setCopied(null);
-            }}
-          >
+          <Button variant="ghost" size="sm" onClick={() => (uncopied && hasTyped ? setAskingToChangeLead(true) : changeLead())}>
             Change lead
           </Button>
         </div>
       ) : (
         <LeadPicker onChoose={(l) => void choose(l.id)} />
+      )}
+
+      {askingToChangeLead && (
+        <div role="alert" className="flex flex-wrap items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <p className="mr-auto">Changing the lead discards what you typed.</p>
+          <Button variant="secondary" size="sm" autoFocus onClick={() => setAskingToChangeLead(false)}>
+            Keep editing
+          </Button>
+          <Button variant="danger" size="sm" onClick={changeLead}>
+            Discard and change lead
+          </Button>
+        </div>
       )}
 
       {lead && missing.length > 0 && (
@@ -125,11 +140,11 @@ export function UseTemplateDialog({ template, onClose }: { template: Template; o
             <TextField
               key={key}
               label={placeholderLabel(key)}
-              value={values[key] ?? ''}
+              value={placeholderValue(values, key)}
               hint={
                 !isKnownPlaceholder(key)
                   ? 'Not filled from the lead. Type it here.'
-                  : lead && !values[key]?.trim()
+                  : lead && !placeholderValue(values, key).trim()
                     ? 'Missing for this lead'
                     : undefined
               }
