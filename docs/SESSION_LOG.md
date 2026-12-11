@@ -4,15 +4,15 @@ Read this first in every new session. Update "Where we are" and add to the log a
 
 ## Where we are (2026-12-11)
 
-**Current step:** KI-14 and KI-15 fixed and Phase 7 (meetings, templates) built and checked by the builder. Not yet independently tested. No open bugs recorded.
+**Current step:** Phase 8 (dashboard, reports) built and checked by the builder. Phases 7 and 8 are not yet independently tested. No open bugs recorded.
 
 **Waiting on the user (not blocking):**
 - May we delete `%APPDATA%\AI Lead Desk Dev`? Do not delete it without a yes.
 - Told them to deactivate the access key that a test run exposed.
 
 **Next:**
-1. `reports-builder` is building Phase 8 now. If the session was cut off before it finished, start it again and tell it to continue from the existing files.
-2. Run `phase-tester` on Phases 7-8 (and the KI-14, KI-15 fixes).
+1. Run `phase-tester` on Phases 7-8 (and the KI-14, KI-15 fixes).
+2. Then Phases 9-10 (`release-builder`). Note for Phase 9: dashboard figures depend on the names `New`, `Interested`, `Converted` and the default call outcomes (see `KNOWN_ISSUES.md`).
 
 **KI-15 decision (ours, minor):** offer Snooze only for reminders that are already due; use Reschedule to change a future one.
 
@@ -26,7 +26,7 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - [x] Phase 6: follow-ups and reminders (`reminder-builder`)
 - [x] Test Phases 5-6
 - [x] Phase 7: meetings and templates (`activity-builder`)
-- [ ] Phase 8: dashboard and reports (`reports-builder`)
+- [x] Phase 8: dashboard and reports (`reports-builder`)
 - [ ] Test Phases 7-8
 - [ ] Phases 9-10: settings, backup, installer (`release-builder`)
 - [ ] Test Phases 9-10
@@ -74,3 +74,4 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - `reports-builder` started Phase 8 from HEAD `af5e3ed`. Plan: counting rules + dashboard/report/EOD services and IPC (commit), then screens (commit), then app check and docs.
 - `reports-builder` part 1 done: counting rules (`shared/constants/reports.ts`), dashboard/report/EOD services and IPC, card filters on Leads/Calls/Follow-ups; tests on a hand-counted data set pass. Committed. Next: Dashboard and Reports screens.
 - `reports-builder` part 2 done: Dashboard, Reports (charts, copy/CSV/Excel/print), End of day and Activity records screens. check (336 tests) and build pass. Committed. Next: check in the running app, then docs.
+- `reports-builder` finished Phase 8: built app checked with a temp data folder (dialogs, clipboard, notifications, printing faked); all cards match their lists; reports, EOD, copy, exports and print layout pass; 336 tests and smoke pass. Docs updated. Committed, not pushed. Next: independent test of Phases 7-8.

@@ -10,7 +10,6 @@ import { Button, Card, DateField, ErrorState, LoadingState, StatCard } from '../
 import { useAsync } from '../../hooks/useAsync';
 import { useDateFormats } from '../../hooks/useDateFormats';
 import { api } from '../../services/api';
-import { cn } from '../../utils/cn';
 import { ReportActions } from './ReportActions';
 import { ReportsTabs } from './ReportsTabs';
 
@@ -63,9 +62,8 @@ export function ReportsPage() {
             <Button
               key={p}
               size="sm"
-              variant="secondary"
+              variant={p === period ? 'primary' : 'secondary'}
               aria-pressed={p === period}
-              className={cn(p === period && 'border-brand-600 bg-brand-50 text-brand-700')}
               onClick={() => update(p === 'custom' ? { period: p, from, to } : { period: p })}
             >
               {REPORT_PERIOD_LABELS[p]}

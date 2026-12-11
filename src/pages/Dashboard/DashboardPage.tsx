@@ -97,7 +97,7 @@ export function DashboardPage() {
   const day = `from=${data.today}&to=${data.today}`;
   const c = data.cards;
   const cards = [
-    { label: 'Total assigned leads', value: c.totalLeads, to: '/leads', icon: Users },
+    { label: 'Total assigned leads', value: c.totalLeads, hint: 'Not archived', to: '/leads', icon: Users },
     { label: 'New leads', value: c.newLeads, hint: `Status "${NEW_STATUS}"`, to: `/leads?status=${NEW_STATUS}`, icon: Sparkles },
     { label: 'Contacted leads', value: c.contactedLeads, hint: 'Contacted at least once', to: '/leads?contacted=1', icon: UserCheck },
     {
@@ -107,13 +107,13 @@ export function DashboardPage() {
       to: `/leads?status=${INTERESTED_STATUS}`,
       icon: ThumbsUp,
     },
-    { label: 'Calls today', value: c.callsToday, to: `/calls?${day}`, icon: Phone },
+    { label: 'Calls today', value: c.callsToday, hint: 'Today', to: `/calls?${day}`, icon: Phone },
     { label: 'Successful connections', value: c.connectedToday, hint: 'Today', to: `/calls?${day}&connected=1`, icon: PhoneCall },
     { label: 'DNP calls', value: c.dnpToday, hint: 'Today', to: `/calls?${day}&outcome=${DNP_OUTCOME}`, icon: PhoneMissed },
     { label: 'Emails recorded', value: c.emailsToday, hint: 'Today', to: `/reports/activity?type=Email&${day}`, icon: Mail },
     { label: 'LinkedIn activities', value: c.linkedinToday, hint: 'Today', to: `/reports/activity?type=LinkedIn&${day}`, icon: Link2 },
     { label: 'Pending follow-ups', value: c.pendingFollowups, hint: 'Including overdue', to: '/followups?view=pending', icon: CalendarClock },
-    { label: 'Overdue follow-ups', value: c.overdueFollowups, to: '/followups?view=overdue', icon: AlarmClock },
+    { label: 'Overdue follow-ups', value: c.overdueFollowups, hint: 'Time has passed', to: '/followups?view=overdue', icon: AlarmClock },
     { label: 'Meetings scheduled', value: c.scheduledMeetings, hint: 'Still to be held', to: '/meetings?view=upcoming', icon: CalendarDays },
   ];
   const overdueCount = data.overdueFollowups.length + data.overdueReminders.length;

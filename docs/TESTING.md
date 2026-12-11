@@ -229,9 +229,24 @@ Built app driven over the DevTools protocol, temp data folder, synthetic data, w
 | KI-15: no Snooze before a reminder is due; offered and works once due | PASS |
 | Real Windows clipboard and notifications; packaged build | NOT TESTED |
 
-## Planned coverage (later phases)
+## Phase 8
 
-**Unit:** daily metrics, EOD calculations.
+New tests: `reports.test.ts` (figures against a hand-counted data set with day-boundary cases, cards against their lists, EOD, exports) and `periods.test.ts`. `npm test`: 35 files, 336 pass. Type check and lint pass; `npm run test:electron` passes.
+
+Built app driven over the DevTools protocol, temp data folder, synthetic data, window off-screen, file dialogs, clipboard, notifications and printing replaced by fakes:
+
+| Check | Result |
+| --- | --- |
+| All twelve cards show the expected number and open a list with that many rows | PASS |
+| Report periods, charts, backwards custom range explained | PASS |
+| Copy, CSV and Excel for the period report and the EOD report | PASS |
+| EOD: generated text, edit, asks before leaving, changing tab or date, save, text returns, figures unchanged | PASS |
+| Print layout hides navigation and the editor | PASS |
+| Real print dialog, real file dialogs, opening the exports in Excel, packaged build | NOT TESTED |
+
+The only console message was React Router's warning caused by the test script changing the address directly.
+
+## Planned coverage (later phases)
 
 **Integration:** backup and restore.
 

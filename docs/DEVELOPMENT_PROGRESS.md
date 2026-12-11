@@ -1,5 +1,26 @@
 # Development Progress
 
+## 2026-12-11 — Phase 8: dashboard and reports
+
+**Status:** built and checked by the builder. Not yet independently tested (nor is Phase 7).
+
+- **Dashboard:** the twelve cards from the spec, each counted by the same query as the list it opens. Sections: today's activity, today's follow-ups, upcoming meetings, overdue tasks (follow-ups and standalone reminders), recent interactions, lead status distribution, calls over the last 14 days.
+- **Reports:** Today, Yesterday, This week (Monday start), This month, Custom range (up to five years). Twelve figures with "How these are counted", and charts for calls over time, follow-up completion, meeting activity (by day, week or month), lead status distribution and conversion.
+- **End of day:** date, summary written from the figures (no AI), activity counts, pending activities, upcoming follow-ups. Only the summary can be edited; it is saved in `daily_reports` and changes no record. Leaving the page or changing the date with unsaved text asks first.
+- **Output:** Copy, CSV, Excel (through the existing export code, formula and phone protection included) and a print layout without navigation.
+- **Activity records** page (Reports tab): calls, messages, meetings and notes across all leads; the email and LinkedIn cards open it.
+- New list filters used by the cards: Leads "Contacted leads only", Calls "Successful connections only", Follow-ups "All pending" tab.
+- No database migration (schema stays v4). Counting rules: ARCHITECTURE.md section 7.
+
+### Checks run
+- `npm run check` (type check, lint, tests): pass, 336/336, including figures checked against a hand-counted data set.
+- `npm run build`, `npm run test:electron`: pass.
+- Built app driven over the DevTools protocol, temp data folder, synthetic data, dialogs, clipboard, notifications and printing faked: every card matches its list; periods, copy, exports, EOD editing and the print layout pass.
+- Not run: `npm run pack` / `pack:smoke` (no dependency or build configuration change).
+
+### Next step
+Independent test of Phases 7-8, then Phase 9.
+
 ## 2026-12-11 — Phase 7: meetings and templates
 
 **Status:** built and checked by the builder. Not yet independently tested. KI-14 and KI-15 were fixed first (commit "Fix KI-14 and KI-15").

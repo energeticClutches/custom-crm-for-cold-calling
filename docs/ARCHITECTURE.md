@@ -131,7 +131,7 @@ Each phase ends with: type check, lint, relevant tests, running the app, updatin
 2. Visual Studio Build Tools: **not needed.** better-sqlite3 13.2.0 ships N-API prebuilt binaries (section 7).
 3. react-router, exceljs, papaparse and electron-vite: approved.
 
-## 7. As built (Phases 1-7)
+## 7. As built (Phases 1-8)
 
 **Installed versions** (pinned exactly in `package.json`, checked on npm on 2026-12-10): electron 45.7.0, better-sqlite3 13.2.0, electron-vite 6.0.0, vite 8.4.2, @vitejs/plugin-react 6.3.1, react / react-dom 19.3.1, react-router 7.18.7 (latest 7.x; 8.x exists but the plan named 7), typescript 6.0.3, typescript-eslint 8.75.0, eslint 10.16.0, eslint-plugin-react-hooks 7.1.1, tailwindcss / @tailwindcss/vite 4.3.5, vitest 5.1.2, electron-builder 26.18.0, zod 4.6.7, date-fns 4.4.0, recharts 3.11.3, lucide-react 1.89.0, exceljs 4.4.0, papaparse 5.7.1. `@electron/rebuild` was not installed (not needed, see below). `@playwright/test` is left for Phase 10.
 
@@ -175,6 +175,30 @@ Each phase ends with: type check, lint, relevant tests, running the app, updatin
 - `electron/services/meetings.service.ts` keeps one reminder per meeting through `attachReminder`, `moveLinkedReminder` and `finishLinkedReminder`, and writes the timeline. How long before the meeting it reminds is derived from the two stored times.
 - `electron/services/templates.service.ts`; placeholder filling is pure code in `shared/utils/placeholders.ts`.
 - Copying goes through the `clipboard:write-text` channel (the page has no clipboard permission).
+
+**Dashboard and reports (Phase 8).**
+- `database/repositories/reports.repository.ts` (read-only SQL), `electron/services/reports.service.ts` (dashboard, period report, activity list, export) and `eod.service.ts`. The only write is the end-of-day summary into `daily_reports`.
+- Periods are local calendar days (`shared/utils/periods.ts`), weeks start on Monday; stored UTC times are compared with the UTC instants of local midnight.
+- Each dashboard card is counted by the same repository function as the list it opens.
+- Charts use Recharts (`src/components/reports/Charts.tsx`). Printing uses the page itself with `print:` styles.
+
+**Counting rules** (the user sees them under "How these are counted"; defined in `shared/constants/reports.ts`). Each figure comes from one table, so nothing is counted twice.
+
+| Figure | Rule |
+| --- | --- |
+| Total calls | `call_logs` by call date and time (the timeline's "Call" entries are not counted again) |
+| DNP calls | outcome is exactly `DNP` |
+| Successful connections | outcome is Connected, Call Back Requested, Interested, Not Interested or Meeting Scheduled. Not DNP, Busy, Switched Off, Number Not Reachable, Wrong Number or any custom outcome |
+| New leads added | leads created in the period, archived ones included |
+| New leads contacted | leads whose first ever call, email, WhatsApp, LinkedIn record or completed meeting is in the period |
+| Interested leads | distinct leads with an Interested call or a status change to Interested in the period (imports do not count) |
+| Follow-ups completed | by completion time |
+| Follow-ups pending | scheduled in the period and still pending now |
+| Follow-up emails / LinkedIn connections | Email / LinkedIn activity records, by their date (every recorded email counts) |
+| Meetings scheduled | meetings added in the period, whatever their status now |
+| Meetings completed | status Completed, by meeting date |
+
+Dashboard cards: Total, New, Contacted and Interested leads are active (not archived) leads now: all, status `New`, contacted at least once, status `Interested`. Calls, successful connections, DNP, emails and LinkedIn are today's. Pending follow-ups are all pending ones (overdue included); Overdue are pending with a time in the past; Meetings scheduled are open meetings still to be held. Conversion is over active leads now: contacted, reached on a call, has a meeting that was not cancelled, status `Converted`, each as a share of all.
 
 **Leads, companies, import, export (Phases 3-4).**
 - Services (`electron/services/`, no Electron imports, so tests call them directly): `leads.service.ts`, `companies.service.ts`, `duplicates.ts`, `export.service.ts`, `spreadsheet.ts`, and `import/` (`read-file`, `analyse`, `run`, `session`).

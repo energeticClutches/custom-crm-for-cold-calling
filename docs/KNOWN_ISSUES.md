@@ -8,7 +8,7 @@
 
 ### Planned gaps and limitations
 
-- **CRM modules not built yet.** Dashboard and Reports show an "is not available yet" message (Phase 8). Settings is read-only (editing, including the status and source lists and the notification settings, in Phase 9).
+- **Settings is read-only.** Editing, including the status and source lists and the notification settings, comes in Phase 9.
 
 ### Follow-ups and reminders
 
@@ -30,6 +30,15 @@
 - **Meetings cannot be deleted**, only cancelled, so the lead's history stays complete.
 - **Template categories are a fixed list**, the same for email and WhatsApp.
 - **A deleted template cannot be recovered.**
+
+### Dashboard and reports
+
+- **Some figures depend on exact names.** The New, Interested and Converted figures look for the statuses `New`, `Interested` and `Converted`; DNP and successful connections look for the default call outcomes. A renamed or custom value is not counted. Phase 9 must keep these names fixed or let the user choose which ones count.
+- **Lead status distribution and conversion show the present**, whatever period is chosen: past statuses are not stored as snapshots.
+- **A past day's pending and upcoming lists show what is still open now.** The activity counts for a past day come from the records; the saved summary text stays as written.
+- **An import does not add to "Interested leads"** for a period, even if it brings in or changes a lead with that status.
+- **The dashboard's "today" does not roll over at midnight** while it stays on screen; it updates when the page is opened again.
+- **The real Windows print dialog has not been tried.** The print layout was checked on screen.
 
 ### Calls and records
 
