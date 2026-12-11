@@ -294,3 +294,33 @@ Installer: `release/AI Lead Desk Setup 1.0.0.exe` (rebuild with `npm run dist`).
 8. Back up and restore through the real folder and file dialogs; try Print on a report.
 9. Update: run the installer again over the installed app (or a build with a higher version): data is kept.
 10. Uninstall from Windows Settings: the program and shortcuts go, `%APPDATA%\AI Lead Desk` stays. Reinstall: the data is back.
+
+## Independent test of KI-16 to KI-19 and Phases 9-10
+
+Tested at `c0ffc1a` on 2026-12-11. New tests: `restore-independent.test.ts` and `settings-effects-independent.test.ts`. `npm run check`: 391 pass, 2 expected fail (KI-20, KI-21). `npm run test:e2e`, `test:electron`, `pack`, `pack:smoke` pass.
+
+Built app driven with Playwright, temp data folder, file dialogs, clipboard and notifications faked, window off-screen:
+
+| Check | Result |
+| --- | --- |
+| KI-16 and KI-17 (end-to-end test), KI-18 and KI-19 (automated tests) | PASS |
+| Backup: saved and checked, repeated backups get new names, cancel does nothing, unwritable folder explained | PASS |
+| Restore refuses text, empty, damaged, cut-short, other-program, newer-version files and the live database; data unchanged | PASS |
+| Restore of a good backup: counts shown, cancel changes nothing, automatic pre-restore copy holds the replaced data | PASS |
+| Restore of schema 1 and schema 3 backups (made by stripping a current one) | PASS |
+| Restore that really fails (database held open by another program): message, data unchanged, saving still works | PASS |
+| After restore: saving works, a new reminder alerts, data survives restart | PASS |
+| Restore of a read-only backup file | FAIL (KI-20) |
+| Rollback with a leftover file from an earlier restore (automated, simulated failure) | FAIL (KI-21) |
+| Built-in statuses and outcomes cannot be renamed, removed or taken as a new name; blank and duplicate names refused | PASS |
+| Rename status and source: leads, timeline, filters follow; dashboard cards unchanged | PASS |
+| Remove a value in use: asks, leads keep it, filters still offer it, lead stays editable | PASS |
+| Rename a custom call outcome: saved calls keep the old name and stay filterable | PASS |
+| Removing the "Call" follow-up category: follow-up after a call preselects another and saves | PASS |
+| Rename onto a removed name still in use | FAIL (KI-22) |
+| Import with locked names in other capitals; renamed or removed statuses refused | PASS |
+| Date and time formats on My Leads, Calls and Dashboard; kept after restart | PASS |
+| Reminder lead time of 1 hour: new follow-up's reminder is 1 hour early, earlier ones unchanged | PASS |
+| Window crash: message shown, Reload brings the app back, Close the app quits, data kept | PASS |
+| Unpacked packaged app: all pages, add status and lead, change date format, kept after restart | PASS |
+| Installer and uninstaller, real file, folder and print dialogs, real Windows notification, backup and restore in the packaged exe, the "page could not be displayed" screen | NOT TESTED |

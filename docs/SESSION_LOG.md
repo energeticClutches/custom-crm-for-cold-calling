@@ -12,8 +12,8 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - Told them to deactivate the access key that a test run exposed.
 
 **Next:**
-1. Run `phase-tester` on Phases 9-10.
-2. Installer checks, once the user agrees.
+1. Fix KI-20 (high: a read-only backup file can stop the app starting), then KI-21 and KI-22 (low), and rebuild the installer.
+2. Installer checks, once the user agrees. Ask after testing passes, in case fixes need a rebuild.
 3. Final audit (`qa-auditor`) and guides (`docs-writer`).
 
 **Decision (ours, minor):** the names `New`, `Interested`, `Converted` and the default call outcomes are locked in Settings, because the dashboard figures depend on them. Custom ones can be added.
@@ -33,7 +33,7 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - [x] Phase 8: dashboard and reports (`reports-builder`)
 - [x] Test Phases 7-8
 - [x] Phases 9-10: settings, backup, installer (`release-builder`)
-- [ ] Test Phases 9-10
+- [x] Test Phases 9-10
 - [ ] Final audit (`qa-auditor`) and guides (`docs-writer`)
 
 ## Log (newest at the bottom)
@@ -85,3 +85,4 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - `release-builder` Phase 9 screen done: Settings page (formats, notifications, reminder preferences, lists, backup/restore). 376 tests pass. Committed. Not yet checked in the running app. Next: Phase 10 (error logging, icon, Playwright, installer).
 - `release-builder` Phase 10 part 1 done: page error logging, crash message, app icon, Playwright 1.65.0, full end-to-end workflow passes (includes backup/restore and KI-16/17). Version set to 1.0.0. Committed. Next: installer (`npm run dist`), packaged app check, docs. Installer must NOT be run without the user.
 - `release-builder` finished Phases 9-10: 376 tests, end-to-end workflow, smoke, `npm run dist` and the packaged exe pass. Installer built, not run (needs the user's OK). Docs updated. Committed, not pushed. Next: independent test.
+- `phase-tester` finished Phases 9-10 and KI-16 to KI-19: backup, restore, list editing, settings, crash reload and the unpacked app pass; 391 tests pass, 2 expected fail. Found KI-20 (high: choosing a read-only backup breaks restore and the app then will not start), KI-21 and KI-22 (low). Installer not run. Committed, not pushed.
