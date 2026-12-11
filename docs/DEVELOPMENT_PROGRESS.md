@@ -1,5 +1,25 @@
 # Development Progress
 
+## 2026-12-11 — Phases 9 and 10: settings, backup, installer
+
+**Status:** built and checked by the builder. Not yet independently tested. The installer has been built but **not run**: that needs the user's OK. KI-16 to KI-19 were fixed first (commit "Fix KI-16 to KI-19").
+
+- **Settings:** date and time format, Windows notifications and sound, reminder preferences (how early follow-up reminders alert; default snooze, now preselected in the snooze dialog), and the lists of lead statuses, lead sources, call outcomes and follow-up categories (add, rename, remove). `New`, `Interested`, `Converted` and the ten standard call outcomes are locked. No theme choice: there is no dark theme.
+- **Backup:** to a folder the user picks, one checked file, never overwriting an earlier one.
+- **Restore:** checks a copy of the chosen file, shows what it holds, asks, saves the current data to `backups/pre-restore-*.db`, swaps, reopens and checks; puts the previous data back if anything fails. Also recovers if the app stops mid-restore.
+- **Errors:** page errors go to the local log; a crashed window offers Reload; database problems (disk full, busy, damaged) get plain messages.
+- **Release:** original app icon (`scripts/make-icon.mjs`), version 1.0.0, installer `release/AI Lead Desk Setup 1.0.0.exe` (unsigned), Playwright end-to-end test.
+
+### Checks run
+- `npm run check` (type check, lint, tests): pass, 376/376.
+- `npm run test:e2e`: pass. Full workflow from the specification with a real close, wait and reopen, then backup and restore.
+- `npm run test:electron`, `npm run dist`, `npm run pack:smoke`: pass.
+- Packaged exe driven with a temp data folder: version 1.0.0, data survives a restart, quits when closed, no network requests, no errors in the log.
+- **Not run:** the installer and uninstaller (checklist in TESTING.md).
+
+### Next step
+Independent test of Phases 9-10, run the installer checks with the user's OK, then the final audit and guides.
+
 ## 2026-12-11 — Phase 8: dashboard and reports
 
 **Status:** built and checked by the builder. Not yet independently tested (nor is Phase 7).

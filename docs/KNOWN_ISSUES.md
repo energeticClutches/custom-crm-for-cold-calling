@@ -8,7 +8,8 @@
 
 ### Planned gaps and limitations
 
-- **Settings is read-only.** Editing, including the status and source lists and the notification settings, comes in Phase 9.
+- **No dark theme** (optional in the specification), so Settings offers no theme choice.
+- **The installer has not been run.** It is built, but installing, the Start Menu launch, the Windows notification, update and uninstall still need checking with the user's OK (TESTING.md).
 
 ### Follow-ups and reminders
 
@@ -19,7 +20,7 @@
 - **Reminders of archived leads still alert.** Archiving does not cancel anything (nothing is discarded). Completing, snoozing and cancelling still work; adding, editing and rescheduling need the lead restored.
 - **"Due" becomes "Overdue" at local midnight** after the alert time; the follow-up Overdue view includes anything whose time has passed today.
 - **Not checked on the installed build yet:** that the Windows notification appears in the Action Centre with the app's name (it needs the Start Menu shortcut, risk R5). Phase 10.
-- **The reminder lead-time and default-snooze settings** exist with defaults (0 and 10 minutes). The lead time is applied; the default snooze is not used, and neither can be changed until Settings editing (Phase 9).
+- **Changing "Follow-up reminders alert"** in Settings applies to follow-ups saved afterwards; existing reminders keep their time until the follow-up is edited.
 - **Changing the computer's time zone** while follow-ups exist keeps their exact moment (UTC); they are shown at the new local time.
 
 ### Meetings and templates
@@ -33,7 +34,7 @@
 
 ### Dashboard and reports
 
-- **Some figures depend on exact names.** The New, Interested and Converted figures look for the statuses `New`, `Interested` and `Converted`; DNP and successful connections look for the default call outcomes. A renamed or custom value is not counted. Phase 9 must keep these names fixed or let the user choose which ones count.
+- **Custom statuses and call outcomes are not counted** in the New, Interested, Converted, DNP or successful-connection figures. Those names are locked in Settings.
 - **Lead status distribution and conversion show the present**, whatever period is chosen: past statuses are not stored as snapshots.
 - **A past day's pending and upcoming lists show what is still open now.** The activity counts for a past day come from the records; the saved summary text stays as written.
 - **An import does not add to "Interested leads"** for a period, even if it brings in or changes a lead with that status.
@@ -56,8 +57,17 @@
 - **Dates in imported text are read day first** (05/12/2026 is 5 December) unless the date format setting is `MM/dd/yyyy`.
 - **An import does not overwrite saved company details.** Updating a lead only fills a company's blank fields; differences are listed as warnings in the results.
 - **Closing the app window discards a half-filled form without asking.** Moving to another page inside the app does ask.
-- **No application icon.** The packaged app uses Electron's default icon (`assets/` has no `.ico` yet). Needed before the installer in Phase 10.
-- **Installer not verified.** `npm run dist` is configured (NSIS, per-user, keeps data on uninstall) but has not been built or installed yet; only the unpacked package (`npm run pack`) was tested. Phase 10.
+
+### Settings, backup and restore
+
+- **Backups are made only when you press "Back up now".** There is no automatic schedule.
+- **A backup is not encrypted.** Anyone who has the file can read the leads in it.
+- **Restoring replaces everything, settings included.** The data from before is saved in the `backups` folder inside the data folder; these copies are never deleted automatically.
+- **Renaming a call outcome or follow-up category** does not change records already saved (call history is permanent).
+- **The uninstaller always keeps your data.** To remove it, delete `%APPDATA%\AI Lead Desk` yourself.
+
+### Other
+
 - **Unsigned build.** Windows SmartScreen will warn when the installer is run. Code signing costs money and is out of scope.
 - **Dev-mode CSP is looser** than production (inline scripts and a localhost WebSocket are allowed for Vite hot reload). Production builds use the strict policy; covered by `tests/unit/csp.test.ts`.
 - **Renderer error boundary covers the whole app.** If a page crashes, the whole window shows the error message with "Try again" (the sidebar is hidden while it is shown). Per-page boundaries can be added as modules arrive.

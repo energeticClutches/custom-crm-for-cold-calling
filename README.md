@@ -64,6 +64,7 @@ The first `npm run dev` downloads the Electron runtime (about 100 MB) if it is n
 | `npm run test:watch` | Vitest in watch mode |
 | `npm run check` | typecheck + lint + test |
 | `npm run test:electron` | Headless smoke test of the built app inside Electron (run `npm run build` first) |
+| `npm run test:e2e` | Builds the app and runs the Playwright end-to-end test (temp data folder, about 2 minutes) |
 | `npm run pack` | Builds and packages an unpacked app in `release\win-unpacked` (quick packaging test, no installer) |
 | `npm run pack:smoke` | Headless smoke test of the packaged exe (run `npm run pack` first) |
 | `npm run dist` | Runs all checks, then builds the Windows NSIS installer into `release\` |

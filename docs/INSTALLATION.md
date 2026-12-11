@@ -1,12 +1,14 @@
 # Installation
 
-> **End-user installer: not available yet** (Phase 10). The developer setup below works now.
+> The installer is built with `npm run dist` but has **not yet been tried on a computer** (see the checklist in TESTING.md).
 
-## End users (planned)
+## End users
 
-- Install from the Windows `.exe` installer; launch from the Start Menu.
+- Run `AI Lead Desk Setup 1.0.0.exe`. It is not code-signed, so Windows SmartScreen warns first: choose More info, then Run anyway.
+- Launch the app from the Start Menu.
 - Data is stored in `%APPDATA%\AI Lead Desk\`, not in the install folder, and survives updates.
-- Uninstalling keeps your data unless you explicitly choose to remove it.
+- Uninstalling keeps your data. To remove it too, delete that folder yourself after uninstalling.
+- Back up from Settings, under Backup and restore.
 
 ## Developers
 
@@ -34,7 +36,7 @@ npm run dev
 - If Electron behaves like plain Node (no window, "electron is not a function" errors), the environment variable `ELECTRON_RUN_AS_NODE` is set in your shell. Remove it for that terminal: PowerShell `Remove-Item Env:ELECTRON_RUN_AS_NODE`, Git Bash `unset ELECTRON_RUN_AS_NODE`.
 - All npm scripts are listed in the README.
 
-A packaging test is available now (`npm run pack`, then `npm run pack:smoke`). The installer itself (`npm run dist`) is finished and verified in Phase 10.
+To build the installer: `npm run dist` (output in `release/`). To test the unpacked app: `npm run pack`, then `npm run pack:smoke`. End-to-end test: `npm run test:e2e`.
 
 ## Backup instructions
 

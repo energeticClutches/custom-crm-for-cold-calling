@@ -272,10 +272,25 @@ Built app driven over the DevTools protocol, temp data folder, window off-screen
 | Packaged exe starts on a temp data folder and shows Dashboard, Meetings, Templates, Reports, End of day, Activity records with no console errors | PASS |
 | Real print and file dialogs, real clipboard and Windows notification, installer | NOT TESTED |
 
-## Planned coverage (later phases)
+## Phases 9 and 10
 
-**Integration:** backup and restore.
+Automated: `tests/integration/backup.test.ts` (backup, restore round trip, rollback, damaged and foreign files, older and newer schema, interrupted restore) and `settings-lists.test.ts` (locked names, add, rename, remove).
 
-**End-to-end (Phase 10, Playwright `_electron`):** import a lead, open profile, log DNP call, log connected call, schedule follow-up, create reminder, close app, reopen after due time, missed reminder shown, mark completed, generate EOD. Plus minimise-and-notify behaviour.
+**End-to-end:** `npm run test:e2e` builds the app and runs `tests/e2e/workflow.spec.ts` (about 2 minutes, because it waits for a real reminder to fall due while the app is closed). It uses a temp data folder; `tests/e2e/bootstrap.cjs` fakes the file dialogs, notifications, clipboard and folder opening, keeps the window off screen and refuses to start without `AI_LEAD_DESK_DATA_DIR`. Steps: import, DNP call, connected call, follow-up with reminder, close, reopen, missed reminder, complete, end-of-day report, KI-16, KI-17, backup, restore, refusal of a non-backup file, restart.
 
-**Packaged build:** install, launch from Start Menu, data persists across restart and reinstall.
+**Not covered:** the real Windows file, folder and print dialogs; a real Windows notification from the installed app.
+
+## Installer checks (not run yet; need the user's OK)
+
+Installer: `release/AI Lead Desk Setup 1.0.0.exe` (rebuild with `npm run dist`). It is unsigned, so Windows SmartScreen will warn: More info, then Run anyway. Use synthetic data only.
+
+1. Installs for the current user without asking for administrator rights; the folder can be chosen.
+2. Start Menu and desktop shortcuts appear with the app icon; the app launches from the Start Menu.
+3. Settings shows Version 1.0.0, "Installed app", data folder `%APPDATA%\AI Lead Desk`.
+4. With the network off: add a lead, log a call, set a reminder a few minutes ahead.
+5. Minimise: the Windows notification appears with the app's name, and clicking it opens the lead.
+6. Close the app: no `AI Lead Desk` process stays in Task Manager. Nothing new in Startup apps or Task Scheduler.
+7. Reopen: the data is there; a reminder that fell due meanwhile is shown as missed.
+8. Back up and restore through the real folder and file dialogs; try Print on a report.
+9. Update: run the installer again over the installed app (or a build with a higher version): data is kept.
+10. Uninstall from Windows Settings: the program and shortcuts go, `%APPDATA%\AI Lead Desk` stays. Reinstall: the data is back.

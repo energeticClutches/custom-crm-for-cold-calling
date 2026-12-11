@@ -131,7 +131,7 @@ Each phase ends with: type check, lint, relevant tests, running the app, updatin
 2. Visual Studio Build Tools: **not needed.** better-sqlite3 13.2.0 ships N-API prebuilt binaries (section 7).
 3. react-router, exceljs, papaparse and electron-vite: approved.
 
-## 7. As built (Phases 1-8)
+## 7. As built (Phases 1-10)
 
 **Installed versions** (pinned exactly in `package.json`, checked on npm on 2026-12-10): electron 45.7.0, better-sqlite3 13.2.0, electron-vite 6.0.0, vite 8.4.2, @vitejs/plugin-react 6.3.1, react / react-dom 19.3.1, react-router 7.18.7 (latest 7.x; 8.x exists but the plan named 7), typescript 6.0.3, typescript-eslint 8.75.0, eslint 10.16.0, eslint-plugin-react-hooks 7.1.1, tailwindcss / @tailwindcss/vite 4.3.5, vitest 5.1.2, electron-builder 26.18.0, zod 4.6.7, date-fns 4.4.0, recharts 3.11.3, lucide-react 1.89.0, exceljs 4.4.0, papaparse 5.7.1. `@electron/rebuild` was not installed (not needed, see below). `@playwright/test` is left for Phase 10.
 
@@ -175,6 +175,11 @@ Each phase ends with: type check, lint, relevant tests, running the app, updatin
 - `electron/services/meetings.service.ts` keeps one reminder per meeting through `attachReminder`, `moveLinkedReminder` and `finishLinkedReminder`, and writes the timeline. How long before the meeting it reminds is derived from the two stored times.
 - `electron/services/templates.service.ts`; placeholder filling is pure code in `shared/utils/placeholders.ts`.
 - Copying goes through the `clipboard:write-text` channel (the page has no clipboard permission).
+
+**Settings, backup and release (Phases 9-10).**
+- `electron/services/settings.service.ts` edits the value lists; locked names are in `shared/constants/settings.ts`. Renaming a lead status or source updates the leads; calls and follow-ups keep their old text.
+- `electron/services/backup.service.ts`. Services are given one database handle from `database/slot.ts`, which stays valid when a restore replaces the connection. Do not cache prepared statements across calls.
+- `@playwright/test` 1.65.0 drives the built app through `tests/e2e/bootstrap.cjs`. The packaged exe cannot be driven this way (its fuses block Node inspection); use the DevTools protocol (`--remote-debugging-port`).
 
 **Dashboard and reports (Phase 8).**
 - `database/repositories/reports.repository.ts` (read-only SQL), `electron/services/reports.service.ts` (dashboard, period report, activity list, export) and `eod.service.ts`. The only write is the end-of-day summary into `daily_reports`.
