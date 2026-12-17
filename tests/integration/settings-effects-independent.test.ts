@@ -98,26 +98,27 @@ describe('renaming and removing list values', () => {
   });
 });
 
-describe('locked names through import', () => {
-  it('stores them with their exact spelling, so the dashboard counts them', async () => {
+describe('lead status through import', () => {
+  // V1.1: an import no longer reads a Status column, so every imported lead starts as New.
+  it('gives every lead the default status and ignores a Status column', async () => {
     const result = await importCsv(
       'Contact name,Mobile number,Status\r\nA,9000000001,interested\r\nB,9000000002,CONVERTED\r\nC,9000000003,new\r\n',
     );
     expect(result.created).toBe(3);
-    expect(filtered({ status: 'Interested' })).toBe(1);
-    expect(filtered({ status: 'Converted' })).toBe(1);
-    expect(getDashboard(t.db, NOW).cards).toMatchObject({ interestedLeads: 1, newLeads: 1 });
+    expect(filtered({ status: 'New' })).toBe(3);
+    expect(filtered({ status: 'Interested' })).toBe(0);
+    expect(getDashboard(t.db, NOW).cards).toMatchObject({ interestedLeads: 0, newLeads: 3 });
     expect(getSetting(t.db, 'lead_statuses')).not.toContain('interested');
   });
 
-  it('refuses a status that was renamed or removed, without bringing it back', async () => {
+  it('still imports after statuses were renamed or removed, without bringing them back', async () => {
     renameListValue(t.db, { list: 'lead_statuses', from: 'Contacted', to: 'Spoken to' });
     removeListValue(t.db, { list: 'lead_statuses', value: 'DNP' });
     const result = await importCsv(
       'Contact name,Mobile number,Status\r\nA,9000000001,Contacted\r\nB,9000000002,DNP\r\nC,9000000003,spoken to\r\n',
     );
-    expect(result).toMatchObject({ created: 1, failed: 2 });
-    expect(filtered({ status: 'Spoken to' })).toBe(1);
+    expect(result).toMatchObject({ created: 3, failed: 0 });
+    expect(filtered({ status: 'New' })).toBe(3);
     expect(getSetting(t.db, 'lead_statuses')).not.toContain('Contacted');
   });
 });

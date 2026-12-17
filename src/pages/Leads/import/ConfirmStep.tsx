@@ -43,6 +43,7 @@ export function ConfirmStep({
         )}
         {plan.skipDuplicates > 0 && <li>{plural(plan.skipDuplicates, 'duplicate row')} will be skipped.</li>}
         {plan.errors > 0 && <li>{plural(plan.errors, 'row')} with errors will not be imported.</li>}
+        {plan.merged > 0 && <li>{plural(plan.merged, 'row')} repeat a person already in the file and will be merged into that lead.</li>}
         {plan.blank > 0 && <li>{plural(plan.blank, 'empty row')} will be skipped.</li>}
       </ul>
       {changes === 0 && <p className="mt-3 text-sm text-amber-800">With these choices nothing would be imported.</p>}

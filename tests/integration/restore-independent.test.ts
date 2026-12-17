@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { initializeDatabase, type Db } from '../../database';
 import { openDatabase } from '../../database/db';
 import { getSchemaVersion, runMigrations } from '../../database/migrate';
-import { MIGRATIONS } from '../../database/migrations';
+import { LATEST_SCHEMA_VERSION, MIGRATIONS } from '../../database/migrations';
 import { createDatabaseSlot, type DatabaseSlot } from '../../database/slot';
 import { createBackup, prepareRestore, removeStaged, restoreDatabase } from '../../electron/services/backup.service';
 import { createFollowup } from '../../electron/services/followups.service';
@@ -200,7 +200,7 @@ describe('choosing a file', () => {
   it('leaves the data and the chosen file alone when the backup is from a newer version', () => {
     const backup = backupThenChange();
     const newer = openDatabase(backup);
-    newer.prepare("INSERT INTO schema_migrations (version, name, applied_at) VALUES (5, 'next', '')").run();
+    newer.prepare("INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, 'next', '')").run(LATEST_SCHEMA_VERSION + 1);
     newer.pragma('journal_mode = DELETE');
     newer.close();
     const original = fs.readFileSync(backup);

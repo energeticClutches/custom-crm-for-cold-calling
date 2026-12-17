@@ -2,16 +2,18 @@ import type { Db } from '../../../database/db';
 import { companiesByName, companyKey } from '../../../database/repositories/companies.repository';
 import type { LeadWithCompanyRow } from '../../../database/repositories/leads.repository';
 import { getSetting } from '../../../database/repositories/settings.repository';
-import { IMPORT_FIELDS, type ImportFieldKey } from '../../../shared/constants/lead';
+import type { ImportFieldKey } from '../../../shared/constants/lead';
 import type { ColumnMapping } from '../../../shared/schemas/import';
-import { isCalendarDate, leadInputSchema, type LeadInput } from '../../../shared/schemas/lead';
+import { leadInputSchema, type LeadInput } from '../../../shared/schemas/lead';
 import type { ImportAnalysis, ImportRow, ImportRowCheck } from '../../../shared/types/leads';
-import { normalizeName } from '../../../shared/utils/normalize';
+import { normalizePhone } from '../../../shared/utils/normalize';
 import { AppError } from '../../ipc/errors';
 import { DuplicateIndex, type DuplicateHit } from '../duplicates';
 import { keysOfInput, toDuplicateMatch } from '../lead-mapping';
 import { buildLeadIndex } from '../leads.service';
 import { unguardCsvCell } from '../spreadsheet';
+import { groupSamePerson, type MergeGroup, type Person } from './merge';
+import { splitNumbers } from './phones';
 import type { SheetData } from './read-file';
 import { FIELD_LABELS, planLeadUpdate } from './update';
 
@@ -27,76 +29,60 @@ export interface PreparedRow {
   provided: ReadonlySet<ImportFieldKey>;
   /** Existing leads this row appears to duplicate. */
   hits: DuplicateHit<LeadWithCompanyRow>[];
-}
-
-/** Guesses the mapping from the headings. The user can change it. */
-export function suggestMapping(headers: string[]): ColumnMapping {
-  const normalized = headers.map((h) => normalizeName(h));
-  const mapping: ColumnMapping = {};
-  const used = new Set<number>();
-  const claim = (key: ImportFieldKey, names: readonly string[]) => {
-    if (mapping[key] !== undefined) return;
-    for (const name of names) {
-      const wanted = normalizeName(name);
-      const index = normalized.findIndex((h, i) => h === wanted && !used.has(i));
-      if (index >= 0) {
-        mapping[key] = index;
-        used.add(index);
-        return;
-      }
-    }
-  };
-  // Exact field names first, so an alias never takes a column another field names exactly.
-  for (const field of IMPORT_FIELDS) claim(field.key, [field.label]);
-  for (const field of IMPORT_FIELDS) claim(field.key, field.aliases);
-  return mapping;
-}
-
-const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-
-/** Returns yyyy-MM-dd, or null if the text is not a real date. */
-export function parseImportDate(value: string, monthFirst: boolean): string | null {
-  const build = (y: string, m: number, d: string) => {
-    const result = `${y}-${String(m).padStart(2, '0')}-${d.padStart(2, '0')}`;
-    return isCalendarDate(result) ? result : null;
-  };
-  let match = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[ T].*)?$/.exec(value);
-  if (match) return build(match[1]!, Number(match[2]), match[3]!);
-  match = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(value);
-  if (match) {
-    const [first, second] = [match[1]!, match[2]!];
-    return monthFirst ? build(match[3]!, Number(first), second) : build(match[3]!, Number(second), first);
-  }
-  match = /^(\d{1,2})[ -]([A-Za-z]{3,9})[ ,-]+(\d{4})$/.exec(value);
-  if (match) {
-    const month = MONTHS.indexOf(match[2]!.slice(0, 3).toLowerCase()) + 1;
-    return month > 0 ? build(match[3]!, month, match[1]!) : null;
-  }
-  return null;
+  /** Why a blank row has nothing to import. */
+  note: string;
 }
 
 /** Text people type to mean "nothing" in a phone or email cell. */
 const PLACEHOLDER = /^(n\.?\/?a\.?|nil|none|null|-+|\.+)$/i;
-const PHONE_AND_EMAIL: readonly ImportFieldKey[] = ['mobileNumber', 'alternativeMobile', 'email'];
-const COMPANY_DETAILS = ['companyWebsite', 'industry', 'location', 'address', 'companyDescription'] as const;
 
-const SCHEMA_FIELDS: Record<string, ImportFieldKey> = {
-  'company.name': 'companyName',
-  'company.website': 'companyWebsite',
-  'company.industry': 'industry',
-  'company.location': 'location',
-  'company.address': 'address',
-  'company.description': 'companyDescription',
-};
+const SCHEMA_FIELDS: Record<string, ImportFieldKey> = { 'company.name': 'companyName' };
 
 interface Context {
   mapping: ColumnMapping;
-  statuses: string[];
-  sources: string[];
-  monthFirst: boolean;
+  defaultStatus: string;
 }
 
-function readRow(row: ImportRow, context: Context) {
+/** The lead form values for a person. The lead status is the app's default, never sheet data. */
+function toCandidate(person: Person, status: string) {
+  return {
+    contactName: person.contactName,
+    designation: person.designation,
+    mobileNumber: person.mobileNumber,
+    alternativeMobile: person.alternativeMobile,
+    email: person.email,
+    linkedinUrl: person.linkedinUrl,
+    leadStatus: status,
+    leadSource: '',
+    assignedDate: '',
+    notes: person.notes,
+    company: { id: null, name: person.companyName, website: '', industry: '', location: '', address: '', description: '' },
+  };
+}
+
+/** Fields that have a value; only these may change a saved lead when it is updated. */
+function providedOf(person: Person): Set<ImportFieldKey> {
+  const fields: [ImportFieldKey, string][] = [
+    ['contactName', person.contactName],
+    ['designation', person.designation],
+    ['mobileNumber', person.mobileNumber],
+    ['alternativeMobile', person.alternativeMobile],
+    ['email', person.email],
+    ['linkedinUrl', person.linkedinUrl],
+    ['companyName', person.companyName],
+    ['notes', person.notes],
+  ];
+  return new Set(fields.filter(([, value]) => value !== '').map(([key]) => key));
+}
+
+type RowRead =
+  | { kind: 'blank'; message: string }
+  | { kind: 'invalid'; person: Person; provided: Set<ImportFieldKey>; errors: string[]; warnings: string[] }
+  | { kind: 'ok'; person: Person; provided: Set<ImportFieldKey>; warnings: string[]; input: LeadInput };
+
+const samePhone = (a: string, b: string) => (normalizePhone(a) ?? a) === (normalizePhone(b) ?? b);
+
+function readRow(row: ImportRow, context: Context): RowRead {
   const errors: string[] = [];
   const warnings: string[] = [];
   const failed = new Set<ImportFieldKey>();
@@ -105,105 +91,93 @@ function readRow(row: ImportRow, context: Context) {
     errors.push(message);
   };
 
-  const values = {} as Record<ImportFieldKey, string>;
-  for (const { key, label } of IMPORT_FIELDS) {
+  const cell = (key: ImportFieldKey) => {
     const column = context.mapping[key];
-    let value = column === undefined ? '' : unguardCsvCell(row.cells[column] ?? '').trim();
-    if (PHONE_AND_EMAIL.includes(key) && PLACEHOLDER.test(value)) {
-      warnings.push(`${label} "${value}" was treated as empty.`);
-      value = '';
+    return column === undefined ? '' : unguardCsvCell(row.cells[column] ?? '').trim();
+  };
+  const text = (key: ImportFieldKey) => cell(key).replace(/\s*\r?\n\s*/g, ' ').replace(/\s+/g, ' ');
+  const withoutPlaceholder = (key: ImportFieldKey) => {
+    const value = cell(key);
+    if (PLACEHOLDER.test(value)) {
+      warnings.push(`${FIELD_LABELS[key]} "${value}" was treated as empty.`);
+      return '';
     }
-    values[key] = value;
-  }
-  const provided = new Set(IMPORT_FIELDS.map((f) => f.key).filter((key) => values[key] !== ''));
-
-  for (const key of ['mobileNumber', 'alternativeMobile'] as const) {
-    if (/^\d+(\.\d+)?e\+?\d+$/i.test(values[key])) {
-      fail(
-        key,
-        `${FIELD_LABELS[key]} is in scientific notation (${values[key]}), so digits are lost. Format the column as Text in Excel.`,
-      );
-    }
-  }
-
-  const match = (list: string[], value: string) => list.find((v) => v.toLowerCase() === value.toLowerCase());
-
-  if (values.leadStatus) {
-    const known = match(context.statuses, values.leadStatus);
-    if (known) values.leadStatus = known;
-    else fail('leadStatus', `Status "${values.leadStatus}" is not one of: ${context.statuses.join(', ')}.`);
-  }
-  const defaultStatus = match(context.statuses, 'New') ?? context.statuses[0]!;
-
-  if (values.leadSource) {
-    const known = match(context.sources, values.leadSource);
-    if (known) values.leadSource = known;
-    else warnings.push(`Source "${values.leadSource}" is not in your list of sources; it is kept as written.`);
-  }
-
-  if (values.assignedDate) {
-    const date = parseImportDate(values.assignedDate, context.monthFirst);
-    if (date) values.assignedDate = date;
-    else {
-      const example = context.monthFirst ? '12/31/2026' : '31/12/2026';
-      fail('assignedDate', `Assigned date "${values.assignedDate}" is not a date. Use ${example} or 2026-12-31.`);
-    }
-  }
-
-  // Company details cannot be saved without a company, so keep them in the notes.
-  let notes = values.notes;
-  const orphaned = values.companyName ? [] : COMPANY_DETAILS.filter((key) => values[key]);
-  if (orphaned.length > 0) {
-    notes = [notes, ...orphaned.map((key) => `${FIELD_LABELS[key]}: ${values[key]}`)].filter(Boolean).join('\n');
-    warnings.push(`No company name, so ${orphaned.map((k) => FIELD_LABELS[k]).join(', ')} was added to the notes.`);
-    provided.add('notes');
-    for (const key of orphaned) {
-      provided.delete(key);
-      values[key] = '';
-    }
-  }
-
-  const candidate = {
-    contactName: values.contactName,
-    designation: values.designation,
-    mobileNumber: values.mobileNumber,
-    alternativeMobile: values.alternativeMobile,
-    email: values.email,
-    linkedinUrl: values.linkedinUrl,
-    leadStatus: values.leadStatus && !failed.has('leadStatus') ? values.leadStatus : defaultStatus,
-    leadSource: values.leadSource,
-    assignedDate: failed.has('assignedDate') ? '' : values.assignedDate,
-    notes,
-    company: {
-      id: null,
-      name: values.companyName,
-      website: values.companyWebsite,
-      industry: values.industry,
-      location: values.location,
-      address: values.address,
-      description: values.companyDescription,
-    },
+    return value;
   };
 
-  const parsed = leadInputSchema.safeParse(candidate);
+  const contactName = text('contactName') || [text('firstName'), text('lastName')].filter(Boolean).join(' ');
+
+  /** The numbers in one phone cell, repaired and split; digits lost to scientific notation are an error. */
+  const numbersIn = (key: 'mobileNumber' | 'alternativeMobile'): string[] => {
+    const numbers = splitNumbers(withoutPlaceholder(key));
+    const lost = numbers.find((n) => n.lost);
+    if (lost) {
+      fail(key, `${FIELD_LABELS[key]} is in scientific notation (${lost.text}), so digits are lost. Format the column as Text in Excel.`);
+      return [];
+    }
+    return numbers.map((n) => n.text);
+  };
+  const first = numbersIn('mobileNumber');
+  const second = numbersIn('alternativeMobile');
+  // Two numbers in the mobile cell become mobile and alternative, unless the alternative column has its own.
+  const mobileNumber = first[0] ?? '';
+  let alternativeMobile = second[0] ?? first[1] ?? '';
+  if (alternativeMobile !== '' && mobileNumber !== '' && samePhone(alternativeMobile, mobileNumber)) alternativeMobile = '';
+  const dropped = [...(second[0] === undefined ? first.slice(2) : first.slice(1)), ...second.slice(1)].filter(
+    (n) => !samePhone(n, mobileNumber) && !samePhone(n, alternativeMobile),
+  );
+  if (dropped.length > 0) warnings.push(`Only two phone numbers are stored. Not kept: ${dropped.join(', ')}.`);
+
+  const person: Person = {
+    contactName,
+    companyName: text('companyName'),
+    designation: text('designation'),
+    mobileNumber: failed.has('mobileNumber') ? cell('mobileNumber') : mobileNumber,
+    alternativeMobile: failed.has('alternativeMobile') ? cell('alternativeMobile') : alternativeMobile,
+    email: withoutPlaceholder('email'),
+    linkedinUrl: text('linkedinUrl'),
+    notes: cell('notes'),
+  };
+  const provided = providedOf(person);
+
+  // A row with no name, phone, email or LinkedIn address has nothing to build a lead from.
+  if (!person.contactName && !person.mobileNumber && !person.alternativeMobile && !person.email && !person.linkedinUrl) {
+    return { kind: 'blank', message: row.cells.every((c) => c === '') ? 'Empty row.' : 'No name, phone number, email or LinkedIn URL, so there is nothing to import.' };
+  }
+
+  const parsed = leadInputSchema.safeParse(toCandidate(person, context.defaultStatus));
   if (!parsed.success) {
     for (const issue of parsed.error.issues) {
       const path = issue.path.join('.');
       const key = SCHEMA_FIELDS[path] ?? (path as ImportFieldKey);
       if (failed.has(key)) continue;
       const label = FIELD_LABELS[key] ?? path;
-      const value = values[key];
+      const value = shownValue(person, key);
       const shown = value && value.length <= 60 ? ` "${value}"` : '';
       fail(key, value ? `${label}${shown}: ${issue.message}.` : `${label} is missing.`);
     }
   }
+  if (errors.length > 0 || !parsed.success) return { kind: 'invalid', person, provided, errors, warnings };
+  return { kind: 'ok', person, provided, warnings, input: parsed.data };
+}
 
-  return { values, provided, errors, warnings, input: errors.length === 0 && parsed.success ? parsed.data : null };
+function shownValue(person: Person, key: ImportFieldKey): string {
+  const values: Partial<Record<ImportFieldKey, string>> = {
+    contactName: person.contactName,
+    companyName: person.companyName,
+    designation: person.designation,
+    mobileNumber: person.mobileNumber,
+    alternativeMobile: person.alternativeMobile,
+    email: person.email,
+    linkedinUrl: person.linkedinUrl,
+    notes: person.notes,
+  };
+  return values[key] ?? '';
 }
 
 export function assertMapping(sheet: SheetData, mapping: ColumnMapping): void {
   if (sheet.problem) throw new AppError('VALIDATION', sheet.problem);
-  if (mapping.contactName === undefined) {
+  if (mapping.contactName === undefined && mapping.firstName === undefined && mapping.lastName === undefined) {
     throw new AppError('VALIDATION', 'Choose the column that holds the contact name.');
   }
   if (Object.values(mapping).some((column) => column !== undefined && column >= sheet.headers.length)) {
@@ -214,38 +188,68 @@ export function assertMapping(sheet: SheetData, mapping: ColumnMapping): void {
 /** Validates every row and finds duplicates, both of saved leads and within the file. Read-only. */
 export function analyseSheet(db: Db, sheet: SheetData, mapping: ColumnMapping): PreparedRow[] {
   assertMapping(sheet, mapping);
-  const context: Context = {
-    mapping,
-    statuses: getSetting(db, 'lead_statuses'),
-    sources: getSetting(db, 'lead_sources'),
-    monthFirst: getSetting(db, 'date_format') === 'MM/dd/yyyy',
-  };
+  const statuses = getSetting(db, 'lead_statuses');
+  const context: Context = { mapping, defaultStatus: statuses.find((s) => s.toLowerCase() === 'new') ?? statuses[0]! };
   const saved = buildLeadIndex(db);
   const inFile = new DuplicateIndex<number>();
   const companies = companiesByName(db);
 
-  return sheet.rows.map((row): PreparedRow => {
-    const base = { rowNumber: row.rowNumber, errors: [], warnings: [], matches: [], sameAsRows: [], unchangedLeadIds: [] };
-    if (row.cells.every((c) => c === '')) {
-      return {
-        check: { ...base, state: 'blank', contactName: '', companyName: '', mobileNumber: '', email: '' },
-        cells: row.cells,
-        input: null,
-        provided: new Set(),
-        hits: [],
-      };
+  const reads = sheet.rows.map((row) => readRow(row, context));
+
+  // The same person on several rows of this file becomes one lead; the first row leads.
+  const entries = sheet.rows.flatMap((row, i) => {
+    const read = reads[i]!;
+    return read.kind === 'ok' ? [{ rowNumber: row.rowNumber, person: read.person }] : [];
+  });
+  const groups = groupSamePerson(entries, (p) => leadInputSchema.safeParse(toCandidate(p, context.defaultStatus)).success);
+  const leaderOf = new Map<number, MergeGroup>();
+  const followerOf = new Map<number, number>();
+  for (const group of groups) {
+    leaderOf.set(group.leader, group);
+    for (const rowNumber of group.followers) followerOf.set(rowNumber, group.leader);
+  }
+
+  return sheet.rows.map((row, i): PreparedRow => {
+    const read = reads[i]!;
+    const base = {
+      rowNumber: row.rowNumber,
+      errors: [],
+      warnings: [],
+      matches: [],
+      sameAsRows: [],
+      unchangedLeadIds: [],
+      mergedInto: null,
+      mergedRows: [],
+    };
+    const shown = (person: Person) => ({
+      contactName: person.contactName,
+      companyName: person.companyName,
+      mobileNumber: person.mobileNumber,
+      email: person.email,
+    });
+
+    if (read.kind === 'blank') {
+      const check = { ...base, state: 'blank' as const, contactName: '', companyName: '', mobileNumber: '', email: '' };
+      return { check, cells: row.cells, input: null, provided: new Set(), hits: [], note: read.message };
+    }
+    if (read.kind === 'invalid') {
+      const check = { ...base, ...shown(read.person), state: 'invalid' as const, errors: read.errors, warnings: read.warnings };
+      return { check, cells: row.cells, input: null, provided: read.provided, hits: [], note: '' };
     }
 
-    const { values, provided, errors, warnings, input } = readRow(row, context);
-    const shown = {
-      contactName: values.contactName,
-      companyName: values.companyName,
-      mobileNumber: values.mobileNumber,
-      email: values.email,
-    };
-    if (!input) {
-      return { check: { ...base, ...shown, state: 'invalid', errors, warnings }, cells: row.cells, input, provided, hits: [] };
+    const leader = followerOf.get(row.rowNumber);
+    if (leader !== undefined) {
+      const check = { ...base, ...shown(read.person), state: 'merged' as const, warnings: read.warnings, mergedInto: leader };
+      return { check, cells: row.cells, input: null, provided: new Set(), hits: [], note: '' };
     }
+
+    // Merged values (if any rows were folded in) replace this row's own.
+    const group = leaderOf.get(row.rowNumber);
+    const person = group?.person ?? read.person;
+    const input = group ? leadInputSchema.parse(toCandidate(person, context.defaultStatus)) : read.input;
+    const provided = group ? providedOf(person) : read.provided;
+    const warnings = [...read.warnings, ...(group?.warnings ?? [])];
+    const mergedRows = group?.followers ?? [];
 
     const keys = keysOfInput(input);
     const hits = saved.find(keys);
@@ -260,9 +264,10 @@ export function analyseSheet(db: Db, sheet: SheetData, mapping: ColumnMapping): 
     return {
       check: {
         ...base,
-        ...shown,
+        ...shown(person),
         state: hits.length > 0 || sameAsRows.length > 0 ? 'duplicate' : 'new',
         warnings,
+        mergedRows,
         matches: hits.map(toDuplicateMatch),
         sameAsRows,
         unchangedLeadIds: hits
@@ -273,12 +278,13 @@ export function analyseSheet(db: Db, sheet: SheetData, mapping: ColumnMapping): 
       input,
       provided,
       hits,
+      note: '',
     };
   });
 }
 
 export function toAnalysis(prepared: PreparedRow[]): ImportAnalysis {
-  const counts = { total: prepared.length, new: 0, duplicate: 0, invalid: 0, blank: 0 };
+  const counts = { total: prepared.length, new: 0, duplicate: 0, invalid: 0, blank: 0, merged: 0 };
   for (const row of prepared) counts[row.check.state]++;
   return { rows: prepared.map((r) => r.check), counts };
 }

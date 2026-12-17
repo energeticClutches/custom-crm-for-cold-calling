@@ -2,6 +2,8 @@ import { IMPORT_FIELDS, type ImportFieldKey } from '@shared/constants/lead';
 import type { ColumnMapping } from '@shared/schemas/import';
 import type { ImportFileInfo, ImportSheetPreview } from '@shared/types/leads';
 import { Button, Card, SelectField } from '../../../components/ui';
+import { controlClass } from '../../../components/ui/FormField';
+import { cn } from '../../../utils/cn';
 import { plural } from '../../../utils/format';
 
 export function MapStep({
@@ -24,8 +26,9 @@ export function MapStep({
   onNext: () => void;
 }) {
   const used = new Set(Object.values(mapping).filter((v) => v !== undefined));
-  const unused = preview.headers.filter((_, i) => !used.has(i));
-  const needsName = mapping.contactName === undefined;
+  // Blank columns with no heading are simply ignored; they are not worth mentioning.
+  const unused = preview.headers.filter((h, i) => !used.has(i) && !(preview.columnFilled[i] === 0 && /^Column [A-Z]+$/.test(h)));
+  const needsName = mapping.contactName === undefined && mapping.firstName === undefined && mapping.lastName === undefined;
   const columnOptions = preview.headers.map((header, i) => ({ value: String(i), label: header }));
 
   function map(key: ImportFieldKey, value: string) {
@@ -102,23 +105,78 @@ export function MapStep({
             </div>
           </Card>
 
-          <Card title="Map columns" description="Choose which column of your file fills each field.">
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-              {IMPORT_FIELDS.map((field) => (
-                <SelectField
-                  key={field.key}
-                  label={field.label}
-                  required={field.key === 'contactName'}
-                  placeholder="Not imported"
-                  options={columnOptions}
-                  value={mapping[field.key] === undefined ? '' : String(mapping[field.key])}
-                  error={field.key === 'contactName' && needsName ? 'Choose the column with the contact name' : undefined}
-                  onChange={(e) => map(field.key, e.target.value)}
-                />
-              ))}
+          <Card
+            title="Columns found"
+            description={
+              preview.headingRow === null
+                ? 'No row of headings was found, so every row is treated as data. Check each choice below.'
+                : `Headings are in row ${preview.headingRow}. Check what was chosen and why; change a column if it is wrong.`
+            }
+            flush
+          >
+            {needsName && (
+              <p role="alert" className="border-b border-slate-100 px-5 py-2 text-xs text-red-700">
+                Choose the column with the contact name, or the columns with the first and last name.
+              </p>
+            )}
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-sm">
+                <caption className="sr-only">Which column fills each field</caption>
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50">
+                    {['Field', 'Column', 'Why', 'Rows with a value'].map((h) => (
+                      <th key={h} scope="col" className="px-4 py-2 text-left text-xs font-semibold text-slate-500 uppercase">
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="[&_td]:px-4 [&_td]:py-2 [&_td]:align-top [&_tr]:border-b [&_tr]:border-slate-100">
+                  {IMPORT_FIELDS.map((field) => {
+                    const column = mapping[field.key];
+                    const choice = preview.fieldChoices.find((c) => c.key === field.key);
+                    const unchanged = choice !== undefined && choice.column === column;
+                    const filled = column === undefined ? null : (preview.columnFilled[column] ?? 0);
+                    return (
+                      <tr key={field.key}>
+                        <td className="font-medium whitespace-nowrap text-slate-900">
+                          {field.label}
+                          {field.key === 'notes' && <span className="block text-xs font-normal text-slate-500">Saved as the lead's notes</span>}
+                          {field.key === 'contactName' && <span className="block text-xs font-normal text-slate-500">Whole name in one column</span>}
+                        </td>
+                        <td>
+                          <select
+                            aria-label={`Column for ${field.label}`}
+                            value={column === undefined ? '' : String(column)}
+                            onChange={(e) => map(field.key, e.target.value)}
+                            className={cn(controlClass, 'w-52 border-slate-300 py-1 text-xs')}
+                          >
+                            <option value="">Not imported</option>
+                            {columnOptions.map((o) => (
+                              <option key={o.value} value={o.value}>
+                                {o.label}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="max-w-md text-xs text-slate-600">
+                          {column === undefined
+                            ? 'No matching column.'
+                            : unchanged
+                              ? choice.reason
+                              : 'Chosen by you.'}
+                        </td>
+                        <td className="text-xs whitespace-nowrap text-slate-600">
+                          {filled === null ? '' : `${filled.toLocaleString('en-US')} of ${plural(preview.rowCount, 'row')}`}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
             {unused.length > 0 && (
-              <p className="mt-4 text-xs text-slate-600">
+              <p className="border-t border-slate-100 px-5 py-3 text-xs text-slate-600">
                 {plural(unused.length, 'column')} will not be imported: {unused.join(', ')}.
               </p>
             )}

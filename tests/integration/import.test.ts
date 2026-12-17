@@ -3,7 +3,7 @@ import path from 'node:path';
 import ExcelJS from 'exceljs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createImportSessions, type ImportSessions } from '../../electron/services/import/session';
-import { parseImportDate, suggestMapping } from '../../electron/services/import/analyse';
+import { buildSheet } from '../../electron/services/import/read-file';
 import { createLead, getLeadDetail, setLeadArchived } from '../../electron/services/leads.service';
 import type { ImportRunInput } from '../../shared/schemas/import';
 import type { ImportFileInfo } from '../../shared/types/leads';
@@ -121,7 +121,8 @@ describe('reading files', () => {
     ]);
     expect(getLeadDetail(t.db, result.rows[0]!.leadId!).lead).toMatchObject({
       mobileNumber: '919000000001',
-      assignedDate: '2026-12-01',
+      // The assigned date column is read but no longer imported.
+      assignedDate: '',
     });
   });
 
@@ -153,10 +154,12 @@ describe('reading files', () => {
     expect(() => run(file)).toThrow(/10,001 rows/);
   });
 
-  it('recognises common headings', () => {
-    expect(
-      suggestMapping(['Full Name', 'Job Title', 'Phone', 'Alt Number', 'E-mail', 'LinkedIn', 'Organisation', 'Website', 'City', 'Lead Status', 'Remarks', 'Unrelated']),
-    ).toEqual({
+  it('recognises common headings and ignores the columns that are not kept', () => {
+    const sheet = buildSheet('Sheet', [
+      { rowNumber: 1, cells: ['Full Name', 'Job Title', 'Phone', 'Alt Number', 'E-mail', 'LinkedIn', 'Organisation', 'Website', 'City', 'Lead Status', 'Remarks', 'Unrelated'] },
+      { rowNumber: 2, cells: ['Asha Verma', 'Buyer', '9000000001', '9000000002', 'a@example.com', 'https://www.linkedin.com/in/asha', 'Example', 'example.com', 'Pune', 'Interested', 'Call back', 'x'] },
+    ]);
+    expect(sheet.layout.mapping).toEqual({
       contactName: 0,
       designation: 1,
       mobileNumber: 2,
@@ -164,21 +167,8 @@ describe('reading files', () => {
       email: 4,
       linkedinUrl: 5,
       companyName: 6,
-      companyWebsite: 7,
-      location: 8,
-      leadStatus: 9,
       notes: 10,
     });
-  });
-
-  it('reads dates day first unless the settings say month first', () => {
-    expect(parseImportDate('03/04/2026', false)).toBe('2026-04-03');
-    expect(parseImportDate('03/04/2026', true)).toBe('2026-03-04');
-    expect(parseImportDate('2026-04-03', false)).toBe('2026-04-03');
-    expect(parseImportDate('3 Apr 2026', false)).toBe('2026-04-03');
-    expect(parseImportDate('03-April-2026', false)).toBe('2026-04-03');
-    expect(parseImportDate('31/02/2026', false)).toBeNull();
-    expect(parseImportDate('soon', false)).toBeNull();
   });
 });
 
@@ -190,43 +180,44 @@ describe('validating rows', () => {
 
   it('explains what is wrong with each bad row', async () => {
     const file = await openCsv(
-      'Contact name,Mobile number,Email,Status,Assigned date\n' +
-        ',9000000001,,,\n' +
-        'Bad Phone,12,,,\n' +
-        'Sci Phone,9.19E+11,,,\n' +
-        'Bad Email,,asha at example,,\n' +
-        'Bad Status,,,Maybe,\n' +
-        'Bad Date,,,,yesterday\n' +
-        'Fine,N/A,-,interested,01/12/2026\n',
+      'Contact name,Mobile number,Email\n' +
+        ',9000000001,\n' +
+        'Bad Phone,12,\n' +
+        'Sci Phone,9.19E+11,\n' +
+        'Bad Email,,asha at example\n' +
+        'Fine,N/A,-\n',
     );
     const { rows, counts } = analyse(file);
-    expect(counts).toEqual({ total: 7, new: 1, duplicate: 0, invalid: 6, blank: 0 });
+    expect(counts).toEqual({ total: 5, new: 1, duplicate: 0, invalid: 4, blank: 0, merged: 0 });
     expect(rows.map((r) => r.errors.join(' '))).toEqual([
       expect.stringContaining('Contact name is missing'),
       expect.stringContaining('Mobile number "12"'),
       expect.stringContaining('scientific notation'),
       expect.stringContaining('Email'),
-      expect.stringContaining('Status "Maybe" is not one of'),
-      expect.stringContaining('is not a date'),
       '',
     ]);
-    expect(rows[6]?.warnings).toHaveLength(2);
+    expect(rows[4]?.warnings).toHaveLength(2);
 
     const result = run(file);
-    expect(result).toMatchObject({ total: 7, created: 1, failed: 6 });
-    expect(getLeadDetail(t.db, result.rows[6]!.leadId!).lead).toMatchObject({
-      leadStatus: 'Interested',
-      assignedDate: '2026-12-01',
+    expect(result).toMatchObject({ total: 5, created: 1, failed: 4 });
+    expect(getLeadDetail(t.db, result.rows[4]!.leadId!).lead).toMatchObject({
+      leadStatus: 'New',
       mobileNumber: '',
       email: '',
     });
   });
 
-  it('keeps company details in the notes when a row has no company name', async () => {
-    const file = await openCsv('Contact name,Industry,Location,Notes\nAsha,Steel,Pune,Call later\n');
+  it('ignores the columns that are not kept and never writes a placeholder', async () => {
+    const file = await openCsv(
+      'Contact name,Website,Industry,Location,Address,Company description,Status,Source,Assigned date,Notes\n' +
+        'Asha,example.com,Steel,Pune,1 Road,Makes steel,Interested,Referral,01/12/2026,Call later\n',
+    );
+    expect(file.preview.suggestedMapping).toEqual({ contactName: 0, notes: 9 });
     const result = run(file);
-    expect(getLeadDetail(t.db, result.rows[0]!.leadId!).lead.notes).toBe('Call later\nIndustry: Steel\nLocation: Pune');
-    expect(result.rows[0]?.warnings[0]).toMatch(/added to the notes/);
+    const { lead, company } = getLeadDetail(t.db, result.rows[0]!.leadId!);
+    expect(lead).toMatchObject({ leadStatus: 'New', leadSource: '', assignedDate: '', notes: 'Call later', designation: '', email: '' });
+    expect(company).toBeNull();
+    expect(all('companies')).toHaveLength(0);
   });
 });
 
@@ -274,7 +265,6 @@ describe('importing never changes existing records unless chosen', () => {
     const result = run(await openCsv(incoming), { duplicateAction: 'skip' });
     expect(result).toMatchObject({ total: 3, created: 1, skipped: 2, updated: 0 });
     expect(result.rows[0]?.message).toMatch(/Duplicate of Asha Verma/);
-    expect(result.rows[1]?.warnings[0]).toMatch(/details were not changed/);
     expectUntouched(before);
     expect(all('leads')).toHaveLength(3);
     expect(all('companies')).toHaveLength(1);
@@ -300,7 +290,8 @@ describe('importing never changes existing records unless chosen', () => {
     const detail = getLeadDetail(t.db, asha);
     expect(detail.lead).toMatchObject({
       designation: 'Director',
-      leadStatus: 'Interested',
+      // The Status column is not imported.
+      leadStatus: 'New',
       notes: 'Original note\nNew note',
       // The same number written differently is left as the user saved it.
       mobileNumber: '+91 90000 00001',
@@ -398,8 +389,9 @@ describe('results and report', () => {
     const file = await openCsv(`${HEADER}\nGood One,New Co,9111111111,,,,,\n,,,,,,,\n,,9222222222,,,,,\nGood One,New Co,9111111111,,,,,\n=HYPERLINK("x"),,bad,,,,,\nLast,,,,,,,\n`);
     const result = run(file);
     expect(result.total).toBe(6);
-    expect(result.created + result.updated + result.skipped + result.failed).toBe(6);
-    expect(result.rows.map((r) => r.outcome)).toEqual(['created', 'skipped', 'failed', 'skipped', 'failed', 'created']);
+    expect(result.created + result.updated + result.skipped + result.failed + result.merged).toBe(6);
+    // Row 5 is the same person as row 2 (same name at the same company), so it is merged.
+    expect(result.rows.map((r) => r.outcome)).toEqual(['created', 'skipped', 'failed', 'merged', 'failed', 'created']);
 
     const report = path.join(t.dir, 'report.csv');
     expect(await sessions.writeReport(file.token, report)).toBe(4);
@@ -424,25 +416,8 @@ describe('results and report', () => {
     expect(() => run(first)).toThrow(/Choose the file again/);
   });
 
-  it('creates one company for several rows and combines their details', async () => {
-    run(await openCsv(`Contact name,Company name,Industry,Location\nA,New Co,Steel,\nB,new co,,Pune\n`));
-    expect(all('companies')).toMatchObject([{ company_name: 'New Co', industry: 'Steel', location: 'Pune' }]);
-  });
-
-  it('says so when a later row gives a new company different details', async () => {
-    const result = run(await openCsv(`Contact name,Company name,Industry\nA,New Co,Steel\nB,New Co,Food\nC,New Co,Steel\n`));
-    expect(result.rows.map((r) => r.warnings.length)).toEqual([0, 1, 0]);
-    expect(result.rows[1]?.warnings[0]).toMatch(/earlier row/);
-    expect(all('companies')).toMatchObject([{ industry: 'Steel' }]);
-  });
-
-  it('says so when an update leaves different company details unused', async () => {
-    save({ mobileNumber: '9000000001', company: { name: 'Example Industries', industry: 'Steel' } });
-    const result = run(await openCsv(`${HEADER}\nAsha Verma,Example Industries,9000000001,,Director,Food,,\n`), {
-      duplicateAction: 'update',
-    });
-    expect(result.rows[0]?.outcome).toBe('updated');
-    expect(result.rows[0]?.warnings.join()).toMatch(/details were not changed/);
-    expect(all('companies')).toMatchObject([{ industry: 'Steel' }]);
+  it('creates one company for several rows', async () => {
+    run(await openCsv(`Contact name,Company name\nA,New Co\nB,new co\nC,Other Co\n`));
+    expect(all('companies').map((c) => c['company_name'])).toEqual(['New Co', 'Other Co']);
   });
 });

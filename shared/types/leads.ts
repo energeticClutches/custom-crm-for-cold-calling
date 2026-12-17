@@ -1,4 +1,4 @@
-import type { DuplicateReason } from '../constants/lead';
+import type { DuplicateReason, ImportFieldKey } from '../constants/lead';
 import type { ColumnMapping } from '../schemas/import';
 
 /** Records as the renderer sees them. Missing text is '', missing dates are null or ''. */
@@ -158,12 +158,28 @@ export interface ImportRow {
   cells: string[];
 }
 
+/** Which column the layout checker chose for a field, and why. */
+export interface ImportFieldChoice {
+  key: ImportFieldKey;
+  /** 0-based column of the sheet. */
+  column: number;
+  /** What decided it: the heading, the cells below it, or both. */
+  source: 'heading' | 'values' | 'both';
+  reason: string;
+}
+
 export interface ImportSheetPreview {
   sheet: number;
   headers: string[];
   sampleRows: ImportRow[];
   rowCount: number;
   suggestedMapping: ColumnMapping;
+  /** Why each field of `suggestedMapping` got its column. */
+  fieldChoices: ImportFieldChoice[];
+  /** For every column, how many data rows have something in it. */
+  columnFilled: number[];
+  /** Row number of the headings; null when the sheet has none and every row is data. */
+  headingRow: number | null;
   warnings: string[];
   /** Set when this sheet cannot be imported at all. */
   problem: string | null;
@@ -176,7 +192,7 @@ export interface ImportFileInfo {
   preview: ImportSheetPreview;
 }
 
-export type ImportRowState = 'new' | 'duplicate' | 'invalid' | 'blank';
+export type ImportRowState = 'new' | 'duplicate' | 'invalid' | 'blank' | 'merged';
 
 export interface ImportRowCheck {
   rowNumber: number;
@@ -193,6 +209,10 @@ export interface ImportRowCheck {
   sameAsRows: number[];
   /** Matched leads that updating from this row would not change. */
   unchangedLeadIds: number[];
+  /** For a merged row: the first row of the same person, which it was folded into. */
+  mergedInto: number | null;
+  /** For the first row of a person: later rows folded into it. */
+  mergedRows: number[];
 }
 
 export interface ImportAnalysis {
@@ -200,7 +220,7 @@ export interface ImportAnalysis {
   counts: Record<ImportRowState, number> & { total: number };
 }
 
-export type ImportOutcome = 'created' | 'updated' | 'skipped' | 'failed';
+export type ImportOutcome = 'created' | 'updated' | 'skipped' | 'failed' | 'merged';
 
 export interface ImportRowResult {
   rowNumber: number;
@@ -218,5 +238,22 @@ export interface ImportResult {
   updated: number;
   skipped: number;
   failed: number;
+  /** Rows folded into another row of the same file (the same person on several rows). */
+  merged: number;
+  /** The upload record these leads belong to. */
+  batchId: number;
   rows: ImportRowResult[];
+}
+
+/** One recorded upload, with how many of its leads still exist. */
+export interface ImportBatch {
+  id: number;
+  fileName: string;
+  importedAt: string;
+  rowsRead: number;
+  leadsCreated: number;
+  rowsMerged: number;
+  rowsSkipped: number;
+  /** Leads that currently carry this upload's id. */
+  leadCount: number;
 }

@@ -10,6 +10,8 @@ export interface ImportPlan {
   skipDuplicates: number;
   errors: number;
   blank: number;
+  /** Rows folded into an earlier row of the same file. */
+  merged: number;
 }
 
 /**
@@ -22,10 +24,11 @@ export function planImport(
   duplicateAction: DuplicateAction,
   decisions: ReadonlyMap<number, RowDecision>,
 ): ImportPlan {
-  const plan: ImportPlan = { add: 0, update: 0, unchanged: 0, skipDuplicates: 0, errors: 0, blank: 0 };
+  const plan: ImportPlan = { add: 0, update: 0, unchanged: 0, skipDuplicates: 0, errors: 0, blank: 0, merged: 0 };
   const updated = new Set<number>();
   for (const row of analysis.rows) {
     if (row.state === 'blank') plan.blank++;
+    else if (row.state === 'merged') plan.merged++;
     else if (row.state === 'invalid') plan.errors++;
     else if (row.state === 'new') plan.add++;
     else {

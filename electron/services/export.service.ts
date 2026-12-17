@@ -1,11 +1,11 @@
 import { format } from 'date-fns';
 import type { Db } from '../../database/db';
 import { queryLeadRows, type LeadWithCompanyRow } from '../../database/repositories/leads.repository';
-import { IMPORT_FIELDS, type ImportFieldKey } from '../../shared/constants/lead';
+import { EXPORT_FIELDS, type ExportFieldKey } from '../../shared/constants/lead';
 import type { ExportLeadsInput } from '../../shared/schemas/lead';
 import { writeTable } from './spreadsheet';
 
-const FIELD_VALUES: Record<ImportFieldKey, (row: LeadWithCompanyRow) => string | null> = {
+const FIELD_VALUES: Record<ExportFieldKey, (row: LeadWithCompanyRow) => string | null> = {
   contactName: (r) => r.contact_name,
   designation: (r) => r.designation,
   mobileNumber: (r) => r.mobile_number,
@@ -36,9 +36,9 @@ export function leadsToExport(db: Db, input: ExportLeadsInput): LeadWithCompanyR
 
 export function exportTable(rows: LeadWithCompanyRow[]): { headers: string[]; rows: string[][] } {
   return {
-    headers: [...IMPORT_FIELDS.map((f) => f.label), 'Last contacted', 'Next follow-up', 'Archived'],
+    headers: [...EXPORT_FIELDS.map((f) => f.label), 'Last contacted', 'Next follow-up', 'Archived'],
     rows: rows.map((row) => [
-      ...IMPORT_FIELDS.map((f) => FIELD_VALUES[f.key](row) ?? ''),
+      ...EXPORT_FIELDS.map((f) => FIELD_VALUES[f.key](row) ?? ''),
       localDateTime(row.last_contacted_at),
       localDateTime(row.next_followup_at),
       row.archived_at ? 'Yes' : 'No',

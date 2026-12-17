@@ -11,6 +11,7 @@ const OUTCOMES: Record<ImportOutcome, { label: string; tone: BadgeTone }> = {
   updated: { label: 'Updated', tone: 'info' },
   skipped: { label: 'Skipped', tone: 'warning' },
   failed: { label: 'Failed', tone: 'danger' },
+  merged: { label: 'Merged', tone: 'info' },
 };
 
 export function ResultStep({
@@ -24,7 +25,7 @@ export function ResultStep({
   onAnother: () => void;
   onDone: () => void;
 }) {
-  const problems = result.rows.filter((r) => r.outcome === 'skipped' || r.outcome === 'failed' || r.warnings.length > 0);
+  const problems = result.rows.filter((r) => r.outcome === 'skipped' || r.outcome === 'failed' || r.outcome === 'merged' || r.warnings.length > 0);
   const [view, setView] = useState(problems.length > 0 ? 'problems' : 'all');
   const toast = useToast();
 
@@ -39,10 +40,11 @@ export function ResultStep({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
         <StatCard label="Rows in file" value={result.total} />
         <StatCard label="Added" value={result.created} />
         <StatCard label="Updated" value={result.updated} />
+        <StatCard label="Merged" value={result.merged} hint="Same person on several rows" />
         <StatCard label="Skipped" value={result.skipped} />
         <StatCard label="Failed" value={result.failed} />
       </div>
@@ -64,7 +66,7 @@ export function ResultStep({
             containerClassName="max-w-xs"
             options={[
               { value: 'all', label: `All rows (${result.rows.length})` },
-              { value: 'problems', label: `Skipped, failed or with warnings (${problems.length})` },
+              { value: 'problems', label: `Skipped, failed, merged or with warnings (${problems.length})` },
             ]}
             value={view}
             onChange={(e) => setView(e.target.value)}

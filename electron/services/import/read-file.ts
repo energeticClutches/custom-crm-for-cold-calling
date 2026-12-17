@@ -2,10 +2,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import ExcelJS from 'exceljs';
 import Papa from 'papaparse';
-import { IMPORT_FIELDS, MAX_IMPORT_BYTES, MAX_IMPORT_COLUMNS, MAX_IMPORT_ROWS } from '../../../shared/constants/lead';
+import { MAX_IMPORT_BYTES, MAX_IMPORT_COLUMNS, MAX_IMPORT_ROWS } from '../../../shared/constants/lead';
 import type { ImportRow } from '../../../shared/types/leads';
-import { normalizeName } from '../../../shared/utils/normalize';
 import { AppError } from '../../ipc/errors';
+import { countFilled, detectLayout, findHeadingRow, type SheetLayout } from './layout';
 
 export interface SheetData {
   name: string;
@@ -15,6 +15,12 @@ export interface SheetData {
   warnings: string[];
   /** Set when this sheet cannot be imported. */
   problem: string | null;
+  /** Which column the layout checker chose for each field, and why. */
+  layout: SheetLayout;
+  /** Row number of the headings; null when the sheet has none. */
+  headingRow: number | null;
+  /** For each column, how many data rows have something in it. */
+  columnFilled: number[];
 }
 
 /** Reads a .csv or .xlsx file into sheets of text. Never changes the file. */
@@ -143,63 +149,82 @@ const isBlank = (cells: string[]) => cells.every((c) => c === '');
 const usedWidth = (cells: string[]) => cells.findLastIndex((c) => c !== '') + 1;
 
 /**
- * Many lead lists split the name over two columns. Adds a "Full name" column joining
- * them, unless the sheet already has a name column of its own.
- */
-function addFullName(headers: string[], rows: ImportRow[]): void {
-  const normalized = headers.map((h) => normalizeName(h));
-  const first = normalized.indexOf(normalizeName('First name'));
-  const last = normalized.indexOf(normalizeName('Last name'));
-  if (first < 0 || last < 0 || headers.length >= MAX_IMPORT_COLUMNS) return;
-  const contact = IMPORT_FIELDS.find((f) => f.key === 'contactName')!;
-  if ([contact.label, ...contact.aliases].some((name) => normalized.includes(normalizeName(name)))) return;
-  headers.push('Full name');
-  for (const row of rows) row.cells.push([row.cells[first], row.cells[last]].filter(Boolean).join(' '));
-}
-
-/**
  * People jot extra notes in the unheaded cells beside the remarks. Adds them to the
  * remarks, so they are not left behind. Returns the columns that were added.
  */
-function keepStrayNotes(headers: string[], rows: ImportRow[], unheaded: number[]): number[] {
-  const field = IMPORT_FIELDS.find((f) => f.key === 'notes')!;
-  const names = [field.label, ...field.aliases].map((name) => normalizeName(name));
-  const notes = headers.findIndex((h) => names.includes(normalizeName(h)));
-  const stray = notes < 0 ? [] : unheaded.filter((i) => i > notes);
+function keepStrayNotes(notes: number | undefined, rows: ImportRow[], unheaded: number[]): number[] {
+  const stray = notes === undefined ? [] : unheaded.filter((i) => i > notes);
   for (const row of rows) {
     const extra = stray.map((i) => row.cells[i]).filter(Boolean);
-    if (extra.length > 0) row.cells[notes] = [row.cells[notes], ...extra].filter(Boolean).join('\n');
+    if (notes !== undefined && extra.length > 0) {
+      row.cells[notes] = [row.cells[notes], ...extra].filter(Boolean).join('\n');
+    }
   }
   return stray;
 }
 
-/** The first non-blank row is the headings; everything after it is data. */
+const rowRange = (rows: number[]) => (rows.length === 1 ? `Row ${rows[0]}` : `Rows ${rows[0]} to ${rows[rows.length - 1]}`);
+
+/**
+ * Turns the cells of a sheet into headings and data rows. The heading row is found, not
+ * assumed: blank rows and title rows above it are skipped. A sheet without headings
+ * (its first row is already data) keeps every row. The layout checker then decides which
+ * column holds which field.
+ */
 export function buildSheet(name: string, grid: ImportRow[]): SheetData {
-  const empty = (problem: string): SheetData => ({ name, headers: [], rows: [], warnings: [], problem });
+  const empty = (problem: string): SheetData => ({
+    name,
+    headers: [],
+    rows: [],
+    warnings: [],
+    problem,
+    layout: { mapping: {}, choices: [], warnings: [] },
+    headingRow: null,
+    columnFilled: [],
+  });
   const filled = grid.filter((r) => !isBlank(r.cells));
-  const header = filled[0];
-  if (!header) return empty('This sheet is empty.');
+  if (filled.length === 0) return empty('This sheet is empty.');
+
+  const headingIndex = findHeadingRow(filled);
+  const header = headingIndex === null ? null : filled[headingIndex]!;
+  const skippedAbove = headingIndex === null ? [] : filled.slice(0, headingIndex).map((r) => r.rowNumber);
+  const firstData = header ? header.rowNumber + 1 : filled[0]!.rowNumber;
   const last = filled[filled.length - 1]!;
-  const dataCount = last.rowNumber - header.rowNumber;
-  if (dataCount === 0) return empty('This sheet has column headings but no rows to import.');
+  const dataCount = last.rowNumber - firstData + 1;
+  if (dataCount <= 0) return empty('This sheet has column headings but no rows to import.');
   if (dataCount > MAX_IMPORT_ROWS) {
     return empty(
       `This sheet has ${dataCount.toLocaleString('en-US')} rows. Import at most ${MAX_IMPORT_ROWS.toLocaleString('en-US')} at a time.`,
     );
   }
 
-  const width = filled.reduce((max, r) => Math.max(max, usedWidth(r.cells)), 0);
+  const body = filled.filter((r) => r.rowNumber >= firstData - (header ? 1 : 0));
+  const width = body.reduce((max, r) => Math.max(max, usedWidth(r.cells)), 0);
   if (width > MAX_IMPORT_COLUMNS) return empty(`This sheet has more than ${MAX_IMPORT_COLUMNS} columns.`);
 
+  const byNumber = new Map(grid.map((r) => [r.rowNumber, r.cells]));
+  const rows = Array.from({ length: dataCount }, (_, i) => {
+    const rowNumber = firstData + i;
+    const cells = byNumber.get(rowNumber) ?? [];
+    return { rowNumber, cells: Array.from({ length: width }, (_, c) => cells[c] ?? '') };
+  });
+
   const warnings: string[] = [];
+  if (skippedAbove.length > 0) warnings.push(`${rowRange(skippedAbove)} above the headings (row ${header!.rowNumber}) was not imported.`);
+  if (!header) warnings.push('No row of headings was found, so every row is treated as data and columns are recognised by their values.');
+
   const seen = new Map<string, number>();
   const unheaded: number[] = [];
+  const hasData = (column: number) => rows.some((r) => r.cells[column] !== '');
   const headers = Array.from({ length: width }, (_, i) => {
-    let heading = header.cells[i] ?? '';
+    let heading = header?.cells[i] ?? '';
     if (!heading) {
       heading = `Column ${columnLetter(i)}`;
-      unheaded.push(i);
-      warnings.push(noHeading(i));
+      // A blank column is simply ignored; only a column with something in it is worth a warning.
+      if (header && hasData(i)) {
+        unheaded.push(i);
+        warnings.push(noHeading(i));
+      }
     }
     const count = (seen.get(heading.toLowerCase()) ?? 0) + 1;
     seen.set(heading.toLowerCase(), count);
@@ -210,16 +235,23 @@ export function buildSheet(name: string, grid: ImportRow[]): SheetData {
     return heading;
   });
 
-  const byNumber = new Map(grid.map((r) => [r.rowNumber, r.cells]));
-  const rows = Array.from({ length: dataCount }, (_, i) => {
-    const rowNumber = header.rowNumber + 1 + i;
-    const cells = byNumber.get(rowNumber) ?? [];
-    return { rowNumber, cells: Array.from({ length: width }, (_, c) => cells[c] ?? '') };
-  });
-  for (const i of keepStrayNotes(headers, rows, unheaded)) {
+  const layout = detectLayout(headers, rows);
+  const claimed = new Set(Object.values(layout.mapping));
+  const strayCandidates = unheaded.filter((i) => !claimed.has(i));
+  for (const i of keepStrayNotes(layout.mapping.notes, rows, strayCandidates)) {
     const at = warnings.indexOf(noHeading(i));
     warnings[at] += ' Its text is added to the remarks.';
   }
-  addFullName(headers, rows);
-  return { name, headers, rows, warnings, problem: null };
+  warnings.push(...layout.warnings);
+
+  return {
+    name,
+    headers,
+    rows,
+    warnings,
+    problem: null,
+    layout,
+    headingRow: header?.rowNumber ?? null,
+    columnFilled: countFilled(width, rows),
+  };
 }

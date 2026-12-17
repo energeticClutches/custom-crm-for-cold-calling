@@ -2,16 +2,18 @@
 
 Read this first in every new session. Update "Where we are" and add to the log as work happens.
 
-## Where we are (2026-12-11)
+## Where we are (2026-12-17)
 
-**Current step:** All phases built, tested and audited; guides and demo walkthrough (`WALKTHROUGH.md`) done. Committed as "First working version 11 December 2026" (`fed84ad`) and pushed to GitHub on 2026-12-11 at the user's request, with the installer uploaded as pre-release `v1.0.0`. On 2026-12-11 the user asked to install the app on this computer and test it with their own lead sheet; every sheet will be in that format. Import now matches that format automatically. The user also asked that app changes be committed and pushed. Next: rebuild, install, test.
+**Version 1.1 in progress (asked by the user 2026-12-17):** smarter import (any sheet layout, two phone columns, Remarks into notes, other columns ignored), delete leads and reset the app, 100-1000 leads per page in sheet order. The full spec is `docs/CHANGES_V1_1.md`; the order of work is in its section 6 and the checklist below. The repository is public and the history shows only `energeticClutches` (2026-12-11/12).
+
+**Earlier state:** All phases built, tested and audited; guides and demo walkthrough (`WALKTHROUGH.md`) done. Committed as "First working version 11 December 2026" (`fed84ad`) and pushed to GitHub on 2026-12-11 at the user's request, with the installer uploaded as pre-release `v1.0.0`. On 2026-12-11 the user asked to install the app on this computer and test it with their own lead sheet; every sheet will be in that format. Import now matches that format automatically. The user also asked that app changes be committed and pushed. Rebuilt, installed and tested.
 
 **Waiting on the user:**
 - May we delete `%APPDATA%\AI Lead Desk Dev`? Do not delete it without a yes.
 - Told them to deactivate the access key that a test run exposed.
 
 **Next:**
-1. Asked the user whether to install and test the app on this computer. Do not run the installer without a yes.
+1. Nothing pending. The app is installed and tested (2026-12-11); the user imports their sheet into it themselves. Not tested: uninstall, real backup/restore and print dialogs in the installed app. The installer on GitHub release `v1.0.0` was replaced with the fixed build (`7c460b0`) on 2026-12-11 at the user's request, checksum verified; its description was updated too.
 
 **Decision (ours, minor):** the names `New`, `Interested`, `Converted` and the default call outcomes are locked in Settings, because the dashboard figures depend on them. Custom ones can be added.
 
@@ -33,7 +35,13 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - [x] Test Phases 9-10
 - [x] Final audit (`qa-auditor`)
 - [x] Guides (`docs-writer`)
-- [ ] Install and check on this computer (needs the user's OK)
+- [x] Install and check on this computer (done 2026-12-11)
+- [x] V1.1 requirements written down (`docs/CHANGES_V1_1.md`, `CLAUDE.md`, memory) (2026-12-17)
+- [x] V1.1 step 1: import checker, field changes, upload tracking (`leads-builder`)
+- [ ] V1.1 step 2: delete leads and reset the app (`release-builder`)
+- [ ] V1.1 step 3: 100-1000 per page, sheet order (`leads-builder`)
+- [ ] V1.1 step 4: test everything (`phase-tester`), guides (`docs-writer`)
+- [ ] V1.1 step 5: `npm run check`, `npm run dist`, `npm run pack:smoke`, commit and push
 
 ## Log (newest at the bottom)
 
@@ -90,3 +98,10 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - `qa-auditor` finished the final audit: security, offline, dashboard, EOD, meetings, LinkedIn, bulk status, print, KI-20 to KI-22 pass in the built app (`tests/e2e/audit.spec.ts`). Fixed KI-23 (My Leads lacked DNP, follow-up pending/overdue and meeting filters) and KI-24 (two quick filter changes lost one). 398 tests, both e2e specs, `npm run dist` and packaged smoke pass. Open: user guide, installer not run. Committed, not pushed.
 - Guides written from the code at `cce6efe`: `README.md`, `docs/INSTALLATION.md` and `docs/USER_GUIDE.md` (no longer a stub). Installer still not run.
 - Installed on this computer (`%LOCALAPPDATA%\Programs\AI Lead Desk`) and tested the import with the user's sheet in temporary data: every lead matched. Two import fixes made and pushed: join First/Last Name; add unheaded cells beside Remarks to the notes.
+- 2026-12-11: at the user's request, made the GitHub repository public after scanning files and history (no keys or lead data found). Checked without signing in: repo and release pages load.
+- 2026-12-11: at the user's request, rewrote all 38 commits to author `energeticClutches` (GitHub noreply address), force-pushed `main` (now `957eede`) and tag `v1.0.0`, and set that identity in this repo's git config. Commit IDs written earlier in this log are the old ones. Old commits are still reachable on GitHub by full ID.
+- 2026-12-12: user chose not to delete and recreate the GitHub repository ("let it be"). It stays public with the rewritten history; old commits stay reachable by full ID. Nothing deleted.
+- 2026-12-17: user answers: Remarks go into the lead notes (a local AI such as Ollama will read them later, not now); the delete option is also a reset of the whole app; two phone numbers per person from separate columns; sheets have different headings so the app finds columns itself with no external AI. Wrote `docs/CHANGES_V1_1.md`, updated `CLAUDE.md` and memory. Starting step 1 with `leads-builder`.
+- 2026-12-17: `leads-builder` (V1.1 step 1) started. Part 1 done (not committed): layout checker (`electron/services/import/layout.ts`, `phones.ts`, `merge.ts`), kept-field list in `shared/constants/lead.ts` (export keeps its own `EXPORT_FIELDS`), migration 005 `import_batches` + `leads.import_batch_id`, analysis/run/session rewired (merged rows, batch row per import). Next: tests, then the wizard.
+- 2026-12-17: `leads-builder` (V1.1 step 1) finished, not committed: wizard shows per field the column chosen, why, rows with a value and warnings (hand changes still possible); merged rows are shown in Check and Results; `listImportBatches` in `electron/services/import/batches.ts` for the later Uploads list. 522 tests pass (`npm run check`), `npm run build`, `npm run test:electron` (schema v5) and the e2e workflow (import through the wizard) pass. Old tests updated for the new field list (status/source/date/company details and the website mapping are no longer imported, the export round trip compares kept fields, fake "newer" backup version is now latest+1). Next: step 2 (delete and reset).
+- 2026-12-17: `leads-builder` finished V1.1 step 1 (import checker, ten kept fields, two phone columns, same-person merge, upload tracking, migration 005). I re-ran `npm run check`: 44 files, 522 tests pass. Differences from the spec: a shared email with different names is not merged; a single Name column is not split (the app stores one contact name); export is unchanged. Committed and pushed. Next: step 2 with `release-builder`.

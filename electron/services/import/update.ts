@@ -20,9 +20,6 @@ const UPDATABLE: readonly [ImportFieldKey & keyof LeadInput, keyof LeadValues][]
   ['alternativeMobile', 'alternative_mobile'],
   ['email', 'email'],
   ['linkedinUrl', 'linkedin_url'],
-  ['leadStatus', 'lead_status'],
-  ['leadSource', 'lead_source'],
-  ['assignedDate', 'assigned_date'],
   ['notes', 'notes'],
 ];
 

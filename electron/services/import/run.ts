@@ -9,6 +9,7 @@ import {
   type CompanyRow,
 } from '../../../database/repositories/companies.repository';
 import { insertActivity } from '../../../database/repositories/history.repository';
+import { insertImportBatch, setImportBatchCounts } from '../../../database/repositories/import-batches.repository';
 import {
   findLeadRow,
   insertLeadRow,
@@ -29,7 +30,11 @@ type Choices = Pick<ImportRunInput, 'mapping' | 'duplicateAction' | 'decisions'>
 interface Run {
   db: Db;
   fileName: string;
+  /** The upload record that leads created here belong to. */
+  batchId: number;
   companies: Map<string, CompanyRow>;
+  /** Leads each row of this sheet ended up in, so merged rows can point at theirs. */
+  leadOfRow: Map<number, number>;
   /** Companies this import created; later rows may fill in their blank details. */
   newCompanies: Set<number>;
   updatedLeads: Set<number>;
@@ -44,23 +49,36 @@ export function runImport(db: Db, sheet: SheetData, choices: Choices, fileName: 
   return db.transaction(() => {
     const prepared = analyseSheet(db, sheet, choices.mapping);
     const decisions = checkDecisions(prepared, choices.decisions);
+    const batchId = insertImportBatch(db, fileName);
     const run: Run = {
       db,
       fileName,
+      batchId,
       companies: companiesByName(db),
+      leadOfRow: new Map(),
       newCompanies: new Set(),
       updatedLeads: new Set(),
     };
+    // Rows are handled in the order of the sheet, so lead ids follow it.
     const rows = prepared.map((row) => importRow(run, row, choices, decisions.get(row.check.rowNumber)));
     const count = (outcome: ImportOutcome) => rows.filter((r) => r.outcome === outcome).length;
-    return {
+    const result = {
       total: rows.length,
       created: count('created'),
       updated: count('updated'),
       skipped: count('skipped'),
       failed: count('failed'),
+      merged: count('merged'),
+      batchId,
       rows,
     };
+    setImportBatchCounts(db, batchId, {
+      rowsRead: result.total,
+      leadsCreated: result.created,
+      rowsMerged: result.merged,
+      rowsSkipped: result.skipped + result.failed,
+    });
+    return result;
   })();
 }
 
@@ -85,21 +103,33 @@ function checkDecisions(prepared: PreparedRow[], decisions: RowDecision[]): Map<
 
 function importRow(run: Run, row: PreparedRow, choices: Choices, decision: RowDecision | undefined): ImportRowResult {
   const { check, input } = row;
+  const merged = check.mergedRows.length > 0 ? ` Rows ${check.mergedRows.join(', ')} were merged into this one.` : '';
   const result = (outcome: ImportOutcome, message: string, leadId: number | null = null, warnings = check.warnings) => ({
     rowNumber: check.rowNumber,
     outcome,
     contactName: check.contactName,
     companyName: check.companyName,
-    message,
+    message: `${message}${merged}`,
     warnings,
     leadId,
   });
 
-  if (check.state === 'blank') return result('skipped', 'Empty row.');
+  if (check.state === 'blank') return result('skipped', row.note || 'Empty row.');
+  if (check.state === 'merged') {
+    const leadId = run.leadOfRow.get(check.mergedInto!) ?? null;
+    return result(
+      'merged',
+      leadId === null
+        ? `Same person as row ${check.mergedInto}. That row was not imported, so this one was not either.`
+        : `Same person as row ${check.mergedInto}. Its details were merged into that lead.`,
+      leadId,
+    );
+  }
   if (!input) return result('failed', check.errors.join(' '));
 
   const create = (message: string) => {
     const { id, warnings } = createFromRow(run, input, check.rowNumber);
+    run.leadOfRow.set(check.rowNumber, id);
     return result('created', message, id, [...check.warnings, ...warnings]);
   };
   if (check.state === 'new') return create('New lead added.');
@@ -136,12 +166,14 @@ function importRow(run: Run, row: PreparedRow, choices: Choices, decision: RowDe
   const update = updateFromRow(run, row, input, targetId!);
   const warnings = [...check.warnings, ...update.warnings];
   if (update.changes.length === 0) {
+    run.leadOfRow.set(check.rowNumber, targetId!);
     const message = update.warnings.length
       ? 'Nothing was updated.'
       : 'Nothing to update: the saved lead already has these details.';
     return result('skipped', message, targetId, warnings);
   }
   run.updatedLeads.add(targetId!);
+  run.leadOfRow.set(check.rowNumber, targetId!);
   return result('updated', `Updated ${update.changes.join('; ')}.`, targetId, warnings);
 }
 
@@ -186,7 +218,7 @@ function companyFor(run: Run, input: LeadInput, activeLead: boolean): { id: numb
 
 function createFromRow(run: Run, input: LeadInput, rowNumber: number): { id: number; warnings: string[] } {
   const company = companyFor(run, input, true);
-  const id = insertLeadRow(run.db, toLeadValues(input, company.id));
+  const id = insertLeadRow(run.db, toLeadValues(input, company.id), run.batchId);
   insertActivity(run.db, {
     leadId: id,
     type: 'Status Change',

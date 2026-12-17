@@ -129,7 +129,7 @@ export function ImportPage() {
           <EmptyState
             icon={<FileSpreadsheet size={20} aria-hidden="true" />}
             title="Choose an Excel or CSV file"
-            description="The first row must hold the column headings, and one column must hold the contact name. You can check everything before anything is saved."
+            description="Columns can be in any order and the headings need not be in the first row: the app finds the columns itself. You can check and change everything before anything is saved."
             action={
               <Button loading={busy} onClick={() => void chooseFile()}>
                 Choose file

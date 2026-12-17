@@ -64,9 +64,21 @@ describe('exporting leads', () => {
       expect(result).toMatchObject({ total: 2, created: 2 });
       const copy = getLeadDetail(other.db, result.rows[0]!.leadId!);
       const original = getLeadDetail(t.db, ids[0]!);
-      const ignore = { id: 0, createdAt: '', updatedAt: '' };
-      expect({ ...copy.lead, ...ignore }).toEqual({ ...original.lead, ...ignore });
-      expect({ ...copy.company, id: 0 }).toEqual({ ...original.company, id: 0 });
+      // An import keeps only name, company, designation, numbers, LinkedIn, email and
+      // remarks. Status, source, assigned date and company details are exported but not imported.
+      const kept = (lead: typeof copy.lead) => ({
+        contactName: lead.contactName,
+        designation: lead.designation,
+        mobileNumber: lead.mobileNumber,
+        alternativeMobile: lead.alternativeMobile,
+        email: lead.email,
+        linkedinUrl: lead.linkedinUrl,
+        notes: lead.notes,
+      });
+      expect(kept(copy.lead)).toEqual(kept(original.lead));
+      expect(copy.company?.name).toBe(original.company?.name);
+      expect(copy.lead).toMatchObject({ leadStatus: 'New', leadSource: '', assignedDate: '' });
+      expect(copy.company).toMatchObject({ industry: '', location: '' });
     } finally {
       other.cleanup();
     }

@@ -44,6 +44,7 @@ export interface LeadRow extends LeadValues {
   last_contacted_at: string | null;
   next_followup_at: string | null;
   archived_at: string | null;
+  import_batch_id: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -79,11 +80,12 @@ const SELECT_WITH_COMPANY = `
          c.location AS company_location, c.address AS company_address, c.description AS company_description
   FROM leads l LEFT JOIN companies c ON c.id = l.company_id`;
 
-export function insertLeadRow(db: Db, values: LeadValues): number {
+/** `importBatchId` records which upload created the lead; null for leads added by hand. */
+export function insertLeadRow(db: Db, values: LeadValues, importBatchId: number | null = null): number {
   const now = nowIso();
-  const sql = `INSERT INTO leads (${COLUMNS.join(', ')}, created_at, updated_at)
-               VALUES (${COLUMNS.map((c) => `@${c}`).join(', ')}, @now, @now)`;
-  return Number(db.prepare(sql).run({ ...values, now }).lastInsertRowid);
+  const sql = `INSERT INTO leads (${COLUMNS.join(', ')}, import_batch_id, created_at, updated_at)
+               VALUES (${COLUMNS.map((c) => `@${c}`).join(', ')}, @importBatchId, @now, @now)`;
+  return Number(db.prepare(sql).run({ ...values, importBatchId, now }).lastInsertRowid);
 }
 
 export function updateLeadRow(db: Db, id: number, values: LeadValues): void {

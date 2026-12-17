@@ -18,7 +18,7 @@ const CHOICES: { value: DuplicateAction; label: string; description: string }[] 
     value: 'update',
     label: 'Update the saved lead',
     description:
-      'Non-empty values from the file replace the saved ones and notes are added. Names and companies are not changed. Rows whose name differs from the saved lead are skipped.',
+      'Non-empty values from the file replace the saved ones (a blank alternative number is filled) and remarks are added to the notes. Names and companies are not changed. Rows whose name differs from the saved lead are skipped.',
   },
 ];
 
@@ -42,7 +42,8 @@ export function CheckStep({
   const { counts, rows } = analysis;
   const invalid = rows.filter((r) => r.state === 'invalid');
   const duplicates = rows.filter((r) => r.state === 'duplicate');
-  const warned = rows.filter((r) => r.state !== 'invalid' && r.warnings.length > 0);
+  const merged = rows.filter((r) => r.state === 'merged');
+  const warned = rows.filter((r) => r.state !== 'invalid' && r.state !== 'merged' && r.warnings.length > 0);
 
   /** "" means follow the choice made for all duplicates. */
   function decide(rowNumber: number, value: string) {
@@ -60,10 +61,11 @@ export function CheckStep({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <StatCard label="New leads" value={counts.new} />
         <StatCard label="Possible duplicates" value={counts.duplicate} />
         <StatCard label="Rows with errors" value={counts.invalid} hint="Will not be imported" />
+        <StatCard label="Same person again" value={counts.merged} hint="Merged into the first row" />
         <StatCard label="Empty rows" value={counts.blank} hint="Will be skipped" />
       </div>
 
@@ -139,6 +141,27 @@ export function CheckStep({
                     ))}
                   </select>
                 </td>
+              </tr>
+            )}
+          />
+        </Card>
+      )}
+
+      {merged.length > 0 && (
+        <Card
+          title="Same person on several rows"
+          description="These rows are folded into the first row of the same person. Later rows only fill blanks; an extra number goes in the alternative number and remarks are joined."
+          flush
+        >
+          <PagedRows
+            caption="Merged rows"
+            headers={['Row', 'Name', 'Merged into']}
+            rows={merged}
+            renderRow={(r) => (
+              <tr key={r.rowNumber}>
+                <td className="text-slate-500">{r.rowNumber}</td>
+                <td>{r.contactName}</td>
+                <td className="text-slate-600">Row {r.mergedInto}</td>
               </tr>
             )}
           />

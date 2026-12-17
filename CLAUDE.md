@@ -20,7 +20,9 @@ Offline Windows desktop CRM for cold calling.
 
 ## Rules from the user
 - When you change the app itself, commit and push it to GitHub (asked 2026-12-11). Do not push anything else unless asked.
-- Every lead sheet has these columns, and must import without manual matching: First Name, Last Name, Title, Company Name, Email, Mobile Phone, Person Linkedin Url, Website, Remarks. The user's real sheets hold personal data: never commit them or quote their rows.
+- Lead sheets come in many layouts with different column headings. The import keeps only: first and last name, company, designation, up to two phone numbers, LinkedIn URL, email, and Remarks (saved as the lead's notes). Everything else is ignored, and blank cells stay blank. The app must find the columns itself, with no manual matching and no external AI. Details: `docs/CHANGES_V1_1.md` (asked 2026-12-17). The user's real sheets hold personal data: never commit them or quote their rows.
+- The user wants to delete leads (selected, one upload, all) and to reset the app. Lists show 100 leads per page by default, up to 1000, in the order of the uploaded file.
+- Later (not now): a local AI (Ollama) will read the Remarks to judge what happened on each call.
 - Build by the plan in `docs/ARCHITECTURE.md` using the agents in `.claude/agents/`, one at a time. Ask only about major decisions that change the project.
 - When their permission is needed, send a phone notification.
 - No paid services and no AI features in version 1.0.

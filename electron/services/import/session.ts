@@ -5,7 +5,7 @@ import type { ColumnMapping, ImportRunInput } from '../../../shared/schemas/impo
 import type { ImportAnalysis, ImportFileInfo, ImportResult, ImportSheetPreview } from '../../../shared/types/leads';
 import { AppError } from '../../ipc/errors';
 import { writeTable } from '../spreadsheet';
-import { analyseSheet, suggestMapping, toAnalysis } from './analyse';
+import { analyseSheet, toAnalysis } from './analyse';
 import { readImportFile, type SheetData } from './read-file';
 import { runImport } from './run';
 
@@ -24,7 +24,10 @@ function preview(sheet: SheetData, index: number): ImportSheetPreview {
     headers: sheet.headers,
     sampleRows: sheet.rows.slice(0, PREVIEW_ROWS),
     rowCount: sheet.rows.length,
-    suggestedMapping: suggestMapping(sheet.headers),
+    suggestedMapping: sheet.layout.mapping,
+    fieldChoices: sheet.layout.choices,
+    columnFilled: sheet.columnFilled,
+    headingRow: sheet.headingRow,
     warnings: sheet.warnings,
     problem: sheet.problem,
   };
@@ -101,5 +104,5 @@ export function createImportSessions() {
 export type ImportSessions = ReturnType<typeof createImportSessions>;
 
 function needsAttention(row: ImportResult['rows'][number]): boolean {
-  return row.outcome === 'skipped' || row.outcome === 'failed' || row.warnings.length > 0;
+  return row.outcome === 'skipped' || row.outcome === 'failed' || row.outcome === 'merged' || row.warnings.length > 0;
 }

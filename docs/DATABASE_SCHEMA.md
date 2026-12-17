@@ -1,6 +1,6 @@
 # Database Schema
 
-> **Schema version 4.** Migrations: `001_initial_schema` (Phase 2), `002_company_archive` (Phase 3), `003_call_logs_permanent` (Phase 5) and `004_reminder_delivery` (Phase 6). The source of truth is [database/migrations](../database/migrations); this file summarises it.
+> **Schema version 5.** Migrations: `001_initial_schema` (Phase 2), `002_company_archive` (Phase 3), `003_call_logs_permanent` (Phase 5), `004_reminder_delivery` (Phase 6) and `005_import_batches` (V1.1). The source of truth is [database/migrations](../database/migrations); this file summarises it.
 
 ## Conventions
 
@@ -40,6 +40,9 @@
 ### leads
 `id`, `contact_name` (required, not blank), `designation`, `mobile_number`, `mobile_normalized`, `alternative_mobile`, `email`, `email_normalized`, `linkedin_url`, `company_id` -> companies (nullable), `lead_status` (default `New`), `lead_source`, `assigned_date`, `notes`, `last_contacted_at`, `next_followup_at`, `archived_at` (null = active), `created_at`, `updated_at`.
 `mobile_normalized` (digits only, leading zeros removed, last 10 kept, at least 7) and `email_normalized` (lower case) are for duplicate detection (`shared/utils/normalize.ts`).
+
+### import_batches
+`id`, `file_name`, `imported_at`, `rows_read`, `leads_created`, `rows_merged`, `rows_skipped` (skipped plus failed rows); one row per import, added by migration 005. `leads.import_batch_id` -> import_batches (nullable, `ON DELETE SET NULL`, indexed) names the upload that created a lead; it is null for leads added by hand and for leads that existed before V1.1.
 
 ### call_logs
 `id`, `lead_id` -> leads (required), `call_datetime`, `call_outcome` (required), `call_notes`, `prospect_response`, `interest_level`, `next_action`, `followup_required` (0/1), `created_at`, `updated_at`. Rows are never updated or deleted, so `updated_at` equals `created_at`. `interest_level` is `High`, `Medium`, `Low`, `None` or null.
