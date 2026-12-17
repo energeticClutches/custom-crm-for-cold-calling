@@ -8,6 +8,7 @@ import type {
   SnoozeInput,
   UpdateFollowupInput,
 } from '../schemas/followup';
+import type { LeadIdsInput, UploadRefInput } from '../schemas/deletion';
 import type { ColumnMapping, ImportRunInput } from '../schemas/import';
 import type {
   CompanyInput,
@@ -19,6 +20,7 @@ import type {
 import type { CreateMeetingInput, MeetingListQuery, MeetingOutcomeInput, UpdateMeetingInput } from '../schemas/meeting';
 import type { PageError } from '../schemas/ipc';
 import type { ListRenameInput, ListValueInput, Settings, UpdateSettingInput } from '../schemas/settings';
+import type { DeletionCounts, DeletionResult, ResetCounts } from './deletion';
 import type { BackupPreview, RestoreResult, SettingsLists } from './settings';
 import type { TemplateFields, TemplateListQuery, TemplateRef, UpdateTemplateInput } from '../schemas/template';
 import type { CallFilterOptions, CallListItem } from './calls';
@@ -36,6 +38,7 @@ import type {
   CompanyListItem,
   ExportResult,
   ImportAnalysis,
+  ImportBatch,
   ImportFileInfo,
   ImportResult,
   ImportSheetPreview,
@@ -112,6 +115,10 @@ export interface AppApi {
     filterOptions(): Promise<ApiResult<LeadFilterOptions>>;
     /** Asks where to save. Resolves to null if the user cancels. */
     export(input: ExportLeadsInput): Promise<ApiResult<ExportResult | null>>;
+    /** What deleting these leads would remove. Changes nothing. */
+    deletePreview(input: LeadIdsInput): Promise<ApiResult<DeletionCounts>>;
+    /** Backs up first, then permanently removes the leads and everything linked to them. */
+    delete(input: LeadIdsInput): Promise<ApiResult<DeletionResult>>;
   };
   companies: {
     list(input: CompanyListQuery): Promise<ApiResult<Paged<CompanyListItem>>>;
@@ -128,6 +135,11 @@ export interface AppApi {
     analyse(input: { token: string; sheet: number; mapping: ColumnMapping }): Promise<ApiResult<ImportAnalysis>>;
     run(input: ImportRunInput): Promise<ApiResult<ImportResult>>;
     saveReport(input: { token: string }): Promise<ApiResult<ExportResult | null>>;
+    /** Every upload, newest first. */
+    batches(): Promise<ApiResult<ImportBatch[]>>;
+    deleteBatchPreview(input: UploadRefInput): Promise<ApiResult<DeletionCounts>>;
+    /** Backs up first, then removes the leads that came from this upload. */
+    deleteBatch(input: UploadRefInput): Promise<ApiResult<DeletionResult>>;
   };
   calls: {
     list(input: CallListQuery): Promise<ApiResult<Paged<CallListItem>>>;
@@ -196,6 +208,14 @@ export interface AppApi {
   clipboard: {
     /** Copies text for the user to paste wherever they like. */
     writeText(input: { text: string }): Promise<ApiResult<null>>;
+  };
+  data: {
+    deleteAllPreview(): Promise<ApiResult<DeletionCounts>>;
+    /** Backs up first, then removes every lead and everything linked to it. */
+    deleteAll(input: { confirm: 'DELETE' }): Promise<ApiResult<DeletionResult>>;
+    resetPreview(): Promise<ApiResult<ResetCounts>>;
+    /** Backs up first, then returns the app to a fresh start. Keeps settings and templates. */
+    reset(input: { confirm: 'RESET' }): Promise<ApiResult<DeletionResult<ResetCounts>>>;
   };
   events: {
     /** Alerts and requests from the main process. Returns a function that stops listening. */

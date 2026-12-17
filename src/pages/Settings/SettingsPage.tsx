@@ -4,6 +4,7 @@ import { useAsync } from '../../hooks/useAsync';
 import { api, errorMessage } from '../../services/api';
 import { AppInfoList } from './AppInfoList';
 import { BackupCard } from './BackupCard';
+import { DataCard } from './DataCard';
 import { ListsCards } from './ListsCards';
 import { PreferencesCards } from './PreferencesCards';
 
@@ -44,6 +45,8 @@ export function SettingsPage() {
       )}
 
       <BackupCard />
+
+      <DataCard />
 
       <Card
         title="Application"

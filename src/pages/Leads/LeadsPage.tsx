@@ -1,10 +1,11 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Phone, Plus, Upload } from 'lucide-react';
+import { Phone, Plus, Trash2, Upload } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ARCHIVE_FILTERS, LEAD_SORT_KEYS, PAGE_SIZES, type ExportFormat } from '@shared/constants/lead';
 import { isCalendarDate, type LeadFilter, type LeadListQuery } from '@shared/schemas/lead';
 import type { LeadListItem } from '@shared/types/leads';
 import { LogCallDialog } from '../../components/activities/LogCallDialog';
+import { DeletionDialog, removedSummary } from '../../components/data/DeletionDialog';
 import { LeadsTabs } from '../../components/leads/LeadsTabs';
 import {
   Button,
@@ -105,6 +106,7 @@ export function LeadsPage() {
 
   const [bulkStatus, setBulkStatus] = useState('');
   const [confirmBulk, setConfirmBulk] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
   const [callFor, setCallFor] = useState<LeadListItem | null>(null);
 
@@ -340,6 +342,14 @@ export function LeadsPage() {
           <Button variant="ghost" onClick={() => setSelected(new Set())}>
             Clear selection
           </Button>
+          <Button
+            variant="danger"
+            className="ml-auto"
+            icon={<Trash2 size={15} aria-hidden="true" />}
+            onClick={() => setConfirmDelete(true)}
+          >
+            Delete selected
+          </Button>
         </div>
       )}
 
@@ -394,6 +404,27 @@ export function LeadsPage() {
       </Card>
 
       {callFor && <LogCallDialog lead={callFor} onClose={() => setCallFor(null)} onSaved={list.reload} />}
+
+      <DeletionDialog
+        open={confirmDelete}
+        title="Delete the selected leads?"
+        question={`${plural(selected.size, 'selected lead')} will be deleted, with their calls, follow-ups, reminders and meetings. To keep a lead but hide it, archive it instead.`}
+        confirmLabel="Delete selected"
+        loadPreview={() => api.leads.deletePreview([...selected])}
+        run={() => api.leads.delete([...selected])}
+        onCancel={() => setConfirmDelete(false)}
+        onDone={(result) => {
+          setConfirmDelete(false);
+          toast.show({
+            tone: 'success',
+            title: `${plural(result.removed.leads, 'lead')} deleted`,
+            message: `${removedSummary(result.removed)} A backup was saved first.`,
+          });
+          setSelected(new Set());
+          list.reload();
+          options.reload();
+        }}
+      />
 
       <ConfirmDialog
         open={confirmBulk}

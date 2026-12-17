@@ -18,6 +18,7 @@ import { registerAppIpc } from '../ipc/app.ipc';
 import { registerBackupIpc } from '../ipc/backup.ipc';
 import { registerCallsIpc } from '../ipc/calls.ipc';
 import { registerCompaniesIpc } from '../ipc/companies.ipc';
+import { registerDeletionIpc } from '../ipc/deletion.ipc';
 import { registerFollowupsIpc } from '../ipc/followups.ipc';
 import { registerImportIpc } from '../ipc/import.ipc';
 import { registerLeadsIpc } from '../ipc/leads.ipc';
@@ -182,6 +183,13 @@ function startApp(): void {
   registerLeadsIpc(registry, database, fileDialogs);
   registerCompaniesIpc(registry, database);
   registerImportIpc(registry, database, fileDialogs);
+  registerDeletionIpc(registry, database, {
+    backupDir,
+    logError: (message, err) => log.error(message, err),
+    logInfo: (message) => log.info(message),
+    // Alerts already shown for deleted reminders are withdrawn and the timer is re-planned.
+    onRemindersRemoved: (ids) => reminderEngine?.removed(ids),
+  });
   registerReportsIpc(registry, database, fileDialogs);
   registerCallsIpc(registry, database);
   const reminderHooks = {

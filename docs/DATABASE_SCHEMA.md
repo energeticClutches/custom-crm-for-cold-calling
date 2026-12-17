@@ -1,6 +1,6 @@
 # Database Schema
 
-> **Schema version 5.** Migrations: `001_initial_schema` (Phase 2), `002_company_archive` (Phase 3), `003_call_logs_permanent` (Phase 5), `004_reminder_delivery` (Phase 6) and `005_import_batches` (V1.1). The source of truth is [database/migrations](../database/migrations); this file summarises it.
+> **Schema version 6.** Migrations: `001_initial_schema` (Phase 2), `002_company_archive` (Phase 3), `003_call_logs_permanent` (Phase 5), `004_reminder_delivery` (Phase 6) `005_import_batches` (V1.1) and `006_maintenance_deletes` (V1.1). The source of truth is [database/migrations](../database/migrations); this file summarises it.
 
 ## Conventions
 
@@ -26,11 +26,20 @@
 
 | Rule | How |
 |---|---|
-| Leads are never hard-deleted | Trigger `trg_leads_no_delete` aborts any `DELETE FROM leads`. Archive with `archived_at` (`database/repositories/leads.repository.ts`: `archiveLead`, `unarchiveLead`). |
-| Every call attempt is a permanent record | Triggers `trg_call_logs_no_delete` and `trg_call_logs_no_update` (migration 003). Each attempt is a new row; a saved one cannot be changed. |
-| Activity history is append-only | Triggers `trg_activities_no_update` and `trg_activities_no_delete`. |
-| Nothing with history disappears | All child foreign keys use `ON DELETE RESTRICT` (a company with leads cannot be deleted, and so on). |
+| Leads are never hard-deleted by normal use | Trigger `trg_leads_no_delete` aborts any `DELETE FROM leads` unless the maintenance flag is set (see below). Normally: archive with `archived_at` (`database/repositories/leads.repository.ts`: `archiveLead`, `unarchiveLead`). |
+| Every call attempt is a permanent record | Trigger `trg_call_logs_no_delete` (flag-guarded since migration 006) and `trg_call_logs_no_update` (migration 003, never lifted). Each attempt is a new row; a saved one cannot be changed, and cannot be deleted except by the delete and reset services. |
+| Activity history is append-only | Trigger `trg_activities_no_update` (never lifted) and `trg_activities_no_delete` (flag-guarded since migration 006). |
+| Nothing with history disappears | All child foreign keys use `ON DELETE RESTRICT` (a company with leads cannot be deleted, and so on). The delete and reset services remove children first, so no foreign key is ever bypassed. |
 | One reminder per follow-up / meeting | Partial unique indexes `ux_reminders_followup`, `ux_reminders_meeting`, so editing or rescheduling updates the same reminder. |
+
+### The maintenance flag (migration 006)
+
+`maintenance_flag (id INTEGER PRIMARY KEY CHECK (id = 1), deleting INTEGER NOT NULL DEFAULT 0 CHECK (deleting IN (0, 1)))` holds exactly one row, `deleting = 0`. The three delete triggers (`trg_leads_no_delete`, `trg_call_logs_no_delete`, `trg_activities_no_delete`) carry `WHEN (SELECT deleting FROM maintenance_flag WHERE id = 1) IS NOT 1`, so they refuse the delete unless the flag is 1.
+
+- Only `electron/services/deletion.service.ts` (delete selected leads, delete an upload's leads, delete all leads, reset the app) sets it. It sets it to 1 as the first statement of a transaction and back to 0 as the last, so the commit leaves it 0. A failure rolls the transaction back, which undoes the flag with everything else; a `finally` clears it again as a guard.
+- Order of deletes inside the transaction: reminders, follow-ups, meetings, call_logs, activities, leads (then, for a reset only: companies, import_batches, daily_reports and the `import_batches` row in `sqlite_sequence`). Every deletion makes an automatic backup first (`<data folder>\backups\before-delete-*.db`, `before-delete-all-*.db`, `before-reset-*.db`) and does nothing if that fails.
+- There is still no IPC channel that edits or deletes one call, activity, follow-up or reminder, and updating a saved call is refused even while the flag is set.
+- A reset keeps `settings`, `email_templates`, `whatsapp_templates` and `schema_migrations`. Delete all leads additionally keeps `companies`, `import_batches` (their rows stay, with 0 leads left) and `daily_reports`.
 
 ## Tables
 

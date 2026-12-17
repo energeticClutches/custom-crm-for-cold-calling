@@ -10,6 +10,7 @@ import {
   snoozeSchema,
   updateFollowupSchema,
 } from './followup';
+import { deleteAllLeadsSchema, leadIdsSchema, resetAppSchema, uploadRefSchema } from './deletion';
 import { importAnalyseSchema, importPreviewSchema, importRunSchema, importTokenSchema } from './import';
 import {
   companyInputSchema,
@@ -70,6 +71,8 @@ export const ipcInputSchemas = {
   [IPC_CHANNELS.leadsSetArchived]: setArchivedSchema,
   [IPC_CHANNELS.leadsFilterOptions]: noPayload,
   [IPC_CHANNELS.leadsExport]: exportLeadsSchema,
+  [IPC_CHANNELS.leadsDeletePreview]: leadIdsSchema,
+  [IPC_CHANNELS.leadsDelete]: leadIdsSchema,
   [IPC_CHANNELS.companiesList]: companyListQuerySchema,
   [IPC_CHANNELS.companiesOptions]: noPayload,
   [IPC_CHANNELS.companiesGet]: idSchema,
@@ -81,6 +84,9 @@ export const ipcInputSchemas = {
   [IPC_CHANNELS.importAnalyse]: importAnalyseSchema,
   [IPC_CHANNELS.importRun]: importRunSchema,
   [IPC_CHANNELS.importSaveReport]: importTokenSchema,
+  [IPC_CHANNELS.importBatchesList]: noPayload,
+  [IPC_CHANNELS.importBatchDeletePreview]: uploadRefSchema,
+  [IPC_CHANNELS.importBatchDelete]: uploadRefSchema,
   [IPC_CHANNELS.callsList]: callListQuerySchema,
   [IPC_CHANNELS.callsCreate]: logCallSchema,
   [IPC_CHANNELS.callsFilterOptions]: noPayload,
@@ -119,4 +125,8 @@ export const ipcInputSchemas = {
   [IPC_CHANNELS.reportsEodSave]: eodSaveSchema,
   [IPC_CHANNELS.reportsEodExport]: eodExportSchema,
   [IPC_CHANNELS.activitiesList]: activityListQuerySchema,
+  [IPC_CHANNELS.dataDeleteAllPreview]: noPayload,
+  [IPC_CHANNELS.dataDeleteAll]: deleteAllLeadsSchema,
+  [IPC_CHANNELS.dataResetPreview]: noPayload,
+  [IPC_CHANNELS.dataReset]: resetAppSchema,
 } satisfies Record<IpcChannel, z.ZodType>;

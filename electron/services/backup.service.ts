@@ -70,10 +70,16 @@ function writeCopy(db: Db, target: string): void {
   }
 }
 
-export function createBackup(db: Db, folder: string, now: Date): { filePath: string } {
+/** `prefix` names the file; deletions use their own so their safety copies are easy to tell apart. */
+export function createBackup(
+  db: Db,
+  folder: string,
+  now: Date,
+  prefix = 'ai-lead-desk-backup',
+): { filePath: string } {
   let target = '';
   try {
-    target = unusedPath(folder, `ai-lead-desk-backup-${stamp(now)}`);
+    target = unusedPath(folder, `${prefix}-${stamp(now)}`);
     writeCopy(db, target);
   } catch (err) {
     if (target) fs.rmSync(target, { force: true });

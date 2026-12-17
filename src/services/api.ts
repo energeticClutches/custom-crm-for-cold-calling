@@ -55,6 +55,8 @@ export const api = {
     setArchived: (id: number, archived: boolean) => unwrap(window.api.leads.setArchived({ id, archived })),
     filterOptions: () => unwrap(window.api.leads.filterOptions()),
     export: (input: Input<'leads', 'export'>) => unwrap(window.api.leads.export(input)),
+    deletePreview: (ids: number[]) => unwrap(window.api.leads.deletePreview({ ids })),
+    delete: (ids: number[]) => unwrap(window.api.leads.delete({ ids })),
   },
   companies: {
     list: (input: Input<'companies', 'list'>) => unwrap(window.api.companies.list(input)),
@@ -70,6 +72,15 @@ export const api = {
     analyse: (input: Input<'import', 'analyse'>) => unwrap(window.api.import.analyse(input)),
     run: (input: Input<'import', 'run'>) => unwrap(window.api.import.run(input)),
     saveReport: (token: string) => unwrap(window.api.import.saveReport({ token })),
+    batches: () => unwrap(window.api.import.batches()),
+    deleteBatchPreview: (batchId: number) => unwrap(window.api.import.deleteBatchPreview({ batchId })),
+    deleteBatch: (batchId: number) => unwrap(window.api.import.deleteBatch({ batchId })),
+  },
+  data: {
+    deleteAllPreview: () => unwrap(window.api.data.deleteAllPreview()),
+    deleteAll: () => unwrap(window.api.data.deleteAll({ confirm: 'DELETE' })),
+    resetPreview: () => unwrap(window.api.data.resetPreview()),
+    reset: () => unwrap(window.api.data.reset({ confirm: 'RESET' })),
   },
   calls: {
     list: (input: Input<'calls', 'list'>) => unwrap(window.api.calls.list(input)),

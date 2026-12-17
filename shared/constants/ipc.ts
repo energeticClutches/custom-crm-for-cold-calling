@@ -23,6 +23,8 @@ export const IPC_CHANNELS = {
   leadsSetArchived: 'leads:set-archived',
   leadsFilterOptions: 'leads:filter-options',
   leadsExport: 'leads:export',
+  leadsDeletePreview: 'leads:delete-preview',
+  leadsDelete: 'leads:delete',
   companiesList: 'companies:list',
   companiesOptions: 'companies:options',
   companiesGet: 'companies:get',
@@ -34,6 +36,9 @@ export const IPC_CHANNELS = {
   importAnalyse: 'import:analyse',
   importRun: 'import:run',
   importSaveReport: 'import:save-report',
+  importBatchesList: 'import:batches-list',
+  importBatchDeletePreview: 'import:batch-delete-preview',
+  importBatchDelete: 'import:batch-delete',
   callsList: 'calls:list',
   callsCreate: 'calls:create',
   callsFilterOptions: 'calls:filter-options',
@@ -72,6 +77,10 @@ export const IPC_CHANNELS = {
   reportsEodSave: 'reports:eod-save',
   reportsEodExport: 'reports:eod-export',
   activitiesList: 'activities:list',
+  dataDeleteAllPreview: 'data:delete-all-preview',
+  dataDeleteAll: 'data:delete-all',
+  dataResetPreview: 'data:reset-preview',
+  dataReset: 'data:reset',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];

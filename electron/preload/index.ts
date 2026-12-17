@@ -36,6 +36,8 @@ const api: AppApi = {
     setArchived: (input) => ipcRenderer.invoke(IPC_CHANNELS.leadsSetArchived, input),
     filterOptions: () => ipcRenderer.invoke(IPC_CHANNELS.leadsFilterOptions),
     export: (input) => ipcRenderer.invoke(IPC_CHANNELS.leadsExport, input),
+    deletePreview: (input) => ipcRenderer.invoke(IPC_CHANNELS.leadsDeletePreview, input),
+    delete: (input) => ipcRenderer.invoke(IPC_CHANNELS.leadsDelete, input),
   },
   companies: {
     list: (input) => ipcRenderer.invoke(IPC_CHANNELS.companiesList, input),
@@ -51,6 +53,9 @@ const api: AppApi = {
     analyse: (input) => ipcRenderer.invoke(IPC_CHANNELS.importAnalyse, input),
     run: (input) => ipcRenderer.invoke(IPC_CHANNELS.importRun, input),
     saveReport: (input) => ipcRenderer.invoke(IPC_CHANNELS.importSaveReport, input),
+    batches: () => ipcRenderer.invoke(IPC_CHANNELS.importBatchesList),
+    deleteBatchPreview: (input) => ipcRenderer.invoke(IPC_CHANNELS.importBatchDeletePreview, input),
+    deleteBatch: (input) => ipcRenderer.invoke(IPC_CHANNELS.importBatchDelete, input),
   },
   calls: {
     list: (input) => ipcRenderer.invoke(IPC_CHANNELS.callsList, input),
@@ -107,6 +112,12 @@ const api: AppApi = {
   },
   clipboard: {
     writeText: (input) => ipcRenderer.invoke(IPC_CHANNELS.clipboardWriteText, input),
+  },
+  data: {
+    deleteAllPreview: () => ipcRenderer.invoke(IPC_CHANNELS.dataDeleteAllPreview),
+    deleteAll: (input) => ipcRenderer.invoke(IPC_CHANNELS.dataDeleteAll, input),
+    resetPreview: () => ipcRenderer.invoke(IPC_CHANNELS.dataResetPreview),
+    reset: (input) => ipcRenderer.invoke(IPC_CHANNELS.dataReset, input),
   },
   events: {
     onReminderEvent: (listener) => {

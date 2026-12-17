@@ -5,6 +5,7 @@ import { registerAppIpc } from '../../electron/ipc/app.ipc';
 import { registerBackupIpc } from '../../electron/ipc/backup.ipc';
 import { registerCallsIpc } from '../../electron/ipc/calls.ipc';
 import { registerCompaniesIpc } from '../../electron/ipc/companies.ipc';
+import { registerDeletionIpc } from '../../electron/ipc/deletion.ipc';
 import { registerFollowupsIpc } from '../../electron/ipc/followups.ipc';
 import type { FileDialogs } from '../../electron/ipc/dialogs';
 import { registerImportIpc } from '../../electron/ipc/import.ipc';
@@ -69,6 +70,7 @@ beforeEach(() => {
   registerReportsIpc(registry, t.db, dialogs);
   registerCallsIpc(registry, t.db);
   registerFollowupsIpc(registry, t.db);
+  registerDeletionIpc(registry, t.db, { backupDir: path.join(t.dir, 'backups') });
   missing = registry.missingChannels;
 });
 afterEach(() => t.cleanup());
@@ -112,6 +114,9 @@ describe('registered IPC handlers', () => {
         IPC_CHANNELS.callsFilterOptions,
         IPC_CHANNELS.followupsTypeOptions,
         IPC_CHANNELS.remindersSummary,
+        IPC_CHANNELS.importBatchesList,
+        IPC_CHANNELS.dataDeleteAllPreview,
+        IPC_CHANNELS.dataResetPreview,
       ].sort(),
     );
   });
@@ -246,5 +251,45 @@ describe('follow-up and reminder IPC', () => {
       ok: false,
       error: { code: 'VALIDATION' },
     });
+  });
+
+  it('delete leads through IPC: preview, then back up and remove; a wrong word changes nothing', async () => {
+    await call(IPC_CHANNELS.leadsCreate, { lead: leadInput(), allowDuplicate: false });
+    await call(IPC_CHANNELS.leadsCreate, { lead: leadInput({ contactName: 'Bela Rao' }), allowDuplicate: true });
+    const count = () => (t.db.prepare('SELECT COUNT(*) AS n FROM leads').get() as { n: number }).n;
+
+    await expect(call(IPC_CHANNELS.leadsDeletePreview, { ids: [1] })).resolves.toMatchObject({
+      ok: true,
+      data: { leads: 1, calls: 0 },
+    });
+    await expect(call(IPC_CHANNELS.dataDeleteAll, { confirm: 'delete' })).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'VALIDATION' },
+    });
+    await expect(call(IPC_CHANNELS.dataReset, { confirm: 'DELETE' })).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'VALIDATION' },
+    });
+    expect(count()).toBe(2);
+
+    const deleted = (await call(IPC_CHANNELS.leadsDelete, { ids: [1] })) as {
+      ok: true;
+      data: { removed: { leads: number }; backupPath: string };
+    };
+    expect(deleted.ok).toBe(true);
+    expect(deleted.data.removed.leads).toBe(1);
+    expect(fs.existsSync(deleted.data.backupPath)).toBe(true);
+    expect(count()).toBe(1);
+
+    await expect(call(IPC_CHANNELS.importBatchesList)).resolves.toEqual({ ok: true, data: [] });
+    await expect(call(IPC_CHANNELS.importBatchDelete, { batchId: 5 })).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'NOT_FOUND' },
+    });
+    await expect(call(IPC_CHANNELS.dataReset, { confirm: 'RESET' })).resolves.toMatchObject({
+      ok: true,
+      data: { removed: { leads: 1, companies: 0 } },
+    });
+    expect(count()).toBe(0);
   });
 });

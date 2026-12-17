@@ -4,12 +4,13 @@ import { cn } from '../../utils/cn';
 const TABS = [
   { to: '/leads', label: 'Leads' },
   { to: '/leads/companies', label: 'Companies' },
+  { to: '/leads/uploads', label: 'Uploads' },
 ];
 
-/** Switches between the two lists in the My Leads section. */
+/** Switches between the lists in the My Leads section. */
 export function LeadsTabs() {
   return (
-    <nav aria-label="Leads and companies" className="flex gap-1">
+    <nav aria-label="Leads, companies and uploads" className="flex gap-1">
       {TABS.map((tab) => (
         <NavLink
           key={tab.to}

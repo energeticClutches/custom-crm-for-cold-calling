@@ -19,6 +19,7 @@ export interface NotifiableWindow {
 export interface DesktopNotification {
   on(event: 'click' | 'close' | 'failed', listener: (...args: unknown[]) => void): unknown;
   show(): void;
+  close(): void;
 }
 
 export interface DesktopNotifierDeps {
@@ -42,6 +43,8 @@ export const MAX_DESKTOP_NOTIFICATIONS = 3;
 export function createDesktopNotifier(deps: DesktopNotifierDeps): ReminderNotifier {
   // Electron drops click handlers of notifications that are garbage-collected; keep them.
   const live = new Set<DesktopNotification>();
+  /** Which reminder each notification on screen belongs to (none for the "more reminders" summary). */
+  const shownFor = new Map<DesktopNotification, number>();
 
   function send(event: ReminderEvent): void {
     const win = deps.getWindow();
@@ -57,17 +60,22 @@ export function createDesktopNotifier(deps: DesktopNotifierDeps): ReminderNotifi
     win.flashFrame(false);
   }
 
-  function showDesktop(title: string, body: string, sound: boolean, onClick: () => void): void {
+  function showDesktop(title: string, body: string, sound: boolean, onClick: () => void, reminderId?: number): void {
     const notification = deps.createNotification({ title, body, silent: !sound });
     live.add(notification);
-    notification.on('click', () => {
+    if (reminderId !== undefined) shownFor.set(notification, reminderId);
+    const forget = () => {
       live.delete(notification);
+      shownFor.delete(notification);
+    };
+    notification.on('click', () => {
+      forget();
       bringForward();
       onClick();
     });
-    notification.on('close', () => live.delete(notification));
+    notification.on('close', forget);
     notification.on('failed', (_event, error) => {
-      live.delete(notification);
+      forget();
       deps.log.warn('A Windows notification could not be shown', error);
     });
     notification.show();
@@ -88,8 +96,12 @@ export function createDesktopNotifier(deps: DesktopNotifierDeps): ReminderNotifi
       for (const r of reminders.slice(0, MAX_DESKTOP_NOTIFICATIONS)) {
         const who = [r.contactName, r.companyName].filter(Boolean).join(', ');
         const body = [who, `${r.type}, due ${when(r.dueAt)}`].filter(Boolean).join('\n');
-        showDesktop(`Reminder: ${r.title}`, body, prefs.sound, () =>
-          send(r.leadId !== null ? { kind: 'open-lead', leadId: r.leadId } : { kind: 'open-reminders' }),
+        showDesktop(
+          `Reminder: ${r.title}`,
+          body,
+          prefs.sound,
+          () => send(r.leadId !== null ? { kind: 'open-lead', leadId: r.leadId } : { kind: 'open-reminders' }),
+          r.id,
         );
       }
       const rest = reminders.length - MAX_DESKTOP_NOTIFICATIONS;
@@ -98,6 +110,20 @@ export function createDesktopNotifier(deps: DesktopNotifierDeps): ReminderNotifi
           send({ kind: 'open-reminders' }),
         );
       }
+    },
+    removed(reminderIds: number[]): void {
+      const gone = new Set(reminderIds);
+      for (const [notification, id] of [...shownFor]) {
+        if (!gone.has(id)) continue;
+        try {
+          notification.close();
+        } catch (err) {
+          deps.log.warn('A Windows notification for a deleted reminder could not be closed', err);
+        }
+        live.delete(notification);
+        shownFor.delete(notification);
+      }
+      send({ kind: 'removed' });
     },
     missed(reminders: ReminderItem[]): void {
       // Shown inside the app when the page loads (it asks for the summary). No Windows notification.

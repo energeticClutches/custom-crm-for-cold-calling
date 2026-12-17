@@ -11,6 +11,7 @@ import { CompanyFormPage } from '../pages/Leads/CompanyFormPage';
 import { ImportPage } from '../pages/Leads/import/ImportPage';
 import { LeadFormPage } from '../pages/Leads/LeadFormPage';
 import { LeadsPage } from '../pages/Leads/LeadsPage';
+import { UploadsPage } from '../pages/Leads/UploadsPage';
 import { MeetingsPage } from '../pages/Meetings/MeetingsPage';
 import { RemindersPage } from '../pages/Reminders/RemindersPage';
 import { ActivityPage } from '../pages/Reports/ActivityPage';
@@ -38,6 +39,7 @@ const router = createHashRouter([
       { path: 'leads', element: <LeadsPage /> },
       { path: 'leads/new', element: fresh(<LeadFormPage />) },
       { path: 'leads/import', element: <ImportPage /> },
+      { path: 'leads/uploads', element: <UploadsPage /> },
       { path: 'leads/companies', element: <CompaniesPage /> },
       { path: 'leads/companies/new', element: fresh(<CompanyFormPage />) },
       { path: 'leads/companies/:id', element: fresh(<CompanyDetailsPage />) },

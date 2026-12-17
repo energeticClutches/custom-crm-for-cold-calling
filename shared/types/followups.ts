@@ -63,4 +63,6 @@ export type ReminderEvent =
   | { kind: 'due'; reminders: ReminderItem[] }
   | { kind: 'missed'; reminders: ReminderItem[] }
   | { kind: 'open-lead'; leadId: number }
-  | { kind: 'open-reminders' };
+  | { kind: 'open-reminders' }
+  /** Reminders were deleted along with their leads: alerts and counts must be refreshed. */
+  | { kind: 'removed' };

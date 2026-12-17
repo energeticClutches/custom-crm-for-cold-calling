@@ -36,6 +36,13 @@ export function ReminderAlerts() {
         } else if (event.kind === 'missed') {
           setMissed(event.reminders.length);
           announceReminderChange();
+        } else if (event.kind === 'removed') {
+          // Leads were deleted: drop alerts for their reminders and recount the missed ones.
+          api.reminders.summary().then(
+            (s) => setMissed(s.counts.missed),
+            () => undefined,
+          );
+          announceReminderChange();
         } else if (event.kind === 'open-lead') {
           navigate(`/leads/${event.leadId}`);
         } else {

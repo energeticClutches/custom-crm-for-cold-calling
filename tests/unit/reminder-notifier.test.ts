@@ -36,7 +36,7 @@ function reminder(id: number, overrides: Partial<ReminderItem> = {}): ReminderIt
 function setup(state: { minimised: boolean; focused: boolean; enabled?: boolean; supported?: boolean }) {
   const sent: { channel: string; payload: unknown }[] = [];
   const calls: string[] = [];
-  const shown: { options: { title: string; body: string; silent: boolean }; handlers: Record<string, () => void> }[] = [];
+  const shown: { options: { title: string; body: string; silent: boolean }; handlers: Record<string, () => void>; closed: boolean }[] = [];
   const win: NotifiableWindow = {
     isDestroyed: () => false,
     isMinimized: () => state.minimised,
@@ -54,13 +54,16 @@ function setup(state: { minimised: boolean; focused: boolean; enabled?: boolean;
     getWindow: () => win,
     isSupported: () => state.supported ?? true,
     createNotification: (options) => {
-      const entry = { options, handlers: {} as Record<string, () => void> };
+      const entry = { options, handlers: {} as Record<string, () => void>, closed: false };
       const n: DesktopNotification = {
         on: (event, listener) => {
           entry.handlers[event] = listener as () => void;
           return n;
         },
         show: () => shown.push(entry),
+        close: () => {
+          entry.closed = true;
+        },
       };
       return n;
     },
@@ -119,6 +122,17 @@ describe('desktop notifier', () => {
     s.notifier.missed([reminder(1, { missed: true })]);
     expect(s.shown).toHaveLength(0);
     expect(s.sent[0]!.payload).toMatchObject({ kind: 'missed' });
+  });
+});
+
+describe('deleted reminders', () => {
+  it('closes the Windows notifications of deleted reminders only, and tells the page', () => {
+    const s = setup({ minimised: true, focused: false });
+    s.notifier.due([reminder(1), reminder(2)]);
+    s.sent.length = 0;
+    s.notifier.removed?.([2, 99]);
+    expect(s.shown.map((n) => n.closed)).toEqual([false, true]);
+    expect(s.sent).toEqual([{ channel: IPC_EVENTS.reminders, payload: { kind: 'removed' } }]);
   });
 });
 

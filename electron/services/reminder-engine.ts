@@ -9,6 +9,8 @@ export interface ReminderNotifier {
   due(reminders: ReminderItem[]): void;
   /** Reminders that became due while the app was closed, found at startup. */
   missed(reminders: ReminderItem[]): void;
+  /** Reminders that were deleted (their lead was removed): withdraw any alert already shown for them. */
+  removed?(reminderIds: number[]): void;
 }
 
 export interface ReminderEngineOptions {
@@ -91,6 +93,19 @@ export function createReminderEngine(options: ReminderEngineOptions) {
     },
     /** One check, e.g. straight after a reminder changed. */
     tick,
+    /**
+     * Reminders were deleted. Nothing is held in memory apart from the wake-up timer, which
+     * is re-planned from the database, so a deleted reminder cannot fire; alerts already
+     * shown for it are withdrawn.
+     */
+    removed(reminderIds: number[]): void {
+      try {
+        options.notifier.removed?.(reminderIds);
+      } catch (err) {
+        logError('Alerts for deleted reminders could not be withdrawn', err);
+      }
+      scheduleWake();
+    },
     stop(): void {
       if (handle !== null) timers.clearInterval(handle);
       if (wake !== null) timers.clearTimeout?.(wake);
