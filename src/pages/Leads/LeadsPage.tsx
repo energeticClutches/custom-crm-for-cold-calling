@@ -1,7 +1,14 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Phone, Plus, Trash2, Upload } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { ARCHIVE_FILTERS, LEAD_SORT_KEYS, PAGE_SIZES, type ExportFormat } from '@shared/constants/lead';
+import {
+  ARCHIVE_FILTERS,
+  DEFAULT_LEAD_SORT,
+  LEAD_SORT_KEYS,
+  PAGE_SIZES,
+  toPageSize,
+  type ExportFormat,
+} from '@shared/constants/lead';
 import { isCalendarDate, type LeadFilter, type LeadListQuery } from '@shared/schemas/lead';
 import type { LeadListItem } from '@shared/types/leads';
 import { LogCallDialog } from '../../components/activities/LogCallDialog';
@@ -69,12 +76,13 @@ function readQuery(params: URLSearchParams): LeadListQuery {
       show: ARCHIVE_FILTERS.find((s) => s === get('show')) ?? 'active',
       ...Object.fromEntries(FLAG_FILTERS.filter((f) => get(PARAMS[f.key]) === '1').map((f) => [f.key, true])),
     },
+    // No sort in the address means the order of the sheet, first row first.
     sort: {
-      key: LEAD_SORT_KEYS.find((k) => k === get('sort')) ?? 'createdAt',
-      direction: get('dir') === 'asc' || (get('dir') === '' && get('sort') !== '') ? 'asc' : 'desc',
+      key: LEAD_SORT_KEYS.find((k) => k === get('sort')) ?? DEFAULT_LEAD_SORT.key,
+      direction: get('dir') === 'desc' ? 'desc' : 'asc',
     },
     page: Math.max(1, Math.floor(Number(get('page'))) || 1),
-    pageSize: PAGE_SIZES.find((s) => s === size) ?? PAGE_SIZES[0],
+    pageSize: toPageSize(size),
   };
 }
 
@@ -167,72 +175,85 @@ export function LeadsPage() {
     }
   }
 
-  const columns: Column<LeadListItem>[] = [
-    {
-      key: 'contactName',
-      header: 'Name',
-      sortValue: (l) => l.contactName,
-      render: (l) => (
-        <span className="flex items-center gap-2">
-          <Link
-            to={`/leads/${l.id}`}
-            // The row is clickable too; without this one click would add two history entries.
-            onClick={(e) => e.stopPropagation()}
-            className="font-medium text-slate-900 hover:text-brand-700 hover:underline"
-          >
-            {l.contactName}
-          </Link>
-          {l.archived && <StatusBadge status="Archived" />}
-        </span>
-      ),
-    },
-    { key: 'companyName', header: 'Company', sortValue: (l) => l.companyName },
-    { key: 'designation', header: 'Designation', sortValue: (l) => l.designation },
-    {
-      key: 'mobileNumber',
-      header: 'Phone',
-      sortValue: (l) => l.mobileNumber,
-      className: 'whitespace-nowrap',
-      render: (l) => (
-        <span className="flex items-center justify-between gap-2">
-          {l.mobileNumber}
-          {!l.archived && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="ml-auto px-2"
-              icon={<Phone size={14} aria-hidden="true" />}
-              aria-label={`Log call for ${l.contactName}`}
-              title="Log call"
-              onClick={(e) => {
-                e.stopPropagation();
-                setCallFor(l);
-              }}
-            />
-          )}
-        </span>
-      ),
-    },
-    { key: 'industry', header: 'Industry', sortValue: (l) => l.industry },
-    {
-      key: 'leadStatus',
-      header: 'Status',
-      sortValue: (l) => l.leadStatus,
-      render: (l) => <StatusBadge status={l.leadStatus} />,
-    },
-    {
-      key: 'lastContactedAt',
-      header: 'Last contacted',
-      sortValue: (l) => l.lastContactedAt,
-      render: (l) => formatDate(l.lastContactedAt, formats) || <span className="text-slate-400">Never</span>,
-    },
-    {
-      key: 'nextFollowupAt',
-      header: 'Next follow-up',
-      sortValue: (l) => l.nextFollowupAt,
-      render: (l) => formatDateTime(l.nextFollowupAt, formats) || <span className="text-slate-400">None</span>,
-    },
-  ];
+  // Kept between renders so that ticking a checkbox does not redraw all 1000 rows of a big page.
+  const columns = useMemo<Column<LeadListItem>[]>(
+    () => [
+      {
+        key: 'contactName',
+        header: 'Name',
+        sortValue: (l) => l.contactName,
+        render: (l) => (
+          <span className="flex items-center gap-2">
+            <Link
+              to={`/leads/${l.id}`}
+              // The row is clickable too; without this one click would add two history entries.
+              onClick={(e) => e.stopPropagation()}
+              className="font-medium text-slate-900 hover:text-brand-700 hover:underline"
+            >
+              {l.contactName}
+            </Link>
+            {l.archived && <StatusBadge status="Archived" />}
+          </span>
+        ),
+      },
+      { key: 'companyName', header: 'Company', sortValue: (l) => l.companyName },
+      { key: 'designation', header: 'Designation', sortValue: (l) => l.designation },
+      {
+        key: 'mobileNumber',
+        header: 'Phone',
+        sortValue: (l) => l.mobileNumber,
+        className: 'whitespace-nowrap',
+        render: (l) => (
+          <span className="flex items-center justify-between gap-2">
+            {l.mobileNumber}
+            {!l.archived && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="ml-auto px-2"
+                icon={<Phone size={14} aria-hidden="true" />}
+                aria-label={`Log call for ${l.contactName}`}
+                title="Log call"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setCallFor(l);
+                }}
+              />
+            )}
+          </span>
+        ),
+      },
+      { key: 'industry', header: 'Industry', sortValue: (l) => l.industry },
+      {
+        key: 'leadStatus',
+        header: 'Status',
+        sortValue: (l) => l.leadStatus,
+        render: (l) => <StatusBadge status={l.leadStatus} />,
+      },
+      {
+        key: 'lastContactedAt',
+        header: 'Last contacted',
+        sortValue: (l) => l.lastContactedAt,
+        render: (l) => formatDate(l.lastContactedAt, formats) || <span className="text-slate-400">Never</span>,
+      },
+      {
+        key: 'nextFollowupAt',
+        header: 'Next follow-up',
+        sortValue: (l) => l.nextFollowupAt,
+        render: (l) => formatDateTime(l.nextFollowupAt, formats) || <span className="text-slate-400">None</span>,
+      },
+    ],
+    [formats],
+  );
+
+  const openLead = useCallback((l: LeadListItem) => navigate(`/leads/${l.id}`), [navigate]);
+
+  const sheetOrder = sort.key === 'sheetOrder';
+  const orderLabel = sheetOrder
+    ? sort.direction === 'asc'
+      ? 'sheet order (first row of the file first)'
+      : 'sheet order (last row first)'
+    : `${columns.find((c) => c.key === sort.key)?.header ?? sort.key}, ${sort.direction === 'asc' ? 'ascending' : 'descending'}`;
 
   const data = list.data;
   const noLeadsAtAll = data?.total === 0 && !filtered;
@@ -373,6 +394,24 @@ export function LeadsPage() {
           />
         ) : (
           <>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-100 px-4 py-2 text-xs text-slate-600">
+              <span>
+                Order: <strong className="font-medium text-slate-900">{orderLabel}</strong>
+              </span>
+              {sheetOrder ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => update(sort.direction === 'asc' ? { sort: 'sheetOrder', dir: 'desc' } : { sort: '', dir: '' })}
+                >
+                  {sort.direction === 'asc' ? 'Show last row first' : 'Show first row first'}
+                </Button>
+              ) : (
+                <Button variant="ghost" size="sm" onClick={() => update({ sort: '', dir: '' })}>
+                  Back to sheet order
+                </Button>
+              )}
+            </div>
             <DataTable
               caption="Leads"
               columns={columns}
@@ -382,7 +421,7 @@ export function LeadsPage() {
               emptyDescription="Try a different search or clear the filters."
               sort={sort}
               onSortChange={(next) => update({ sort: next.key, dir: next.direction })}
-              onRowClick={(l) => navigate(`/leads/${l.id}`)}
+              onRowClick={openLead}
               selection={{
                 selected,
                 onChange: (keys) => setSelected(new Set([...keys].map(Number))),

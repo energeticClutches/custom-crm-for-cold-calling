@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { MEETING_STATUSES, MEETING_VIEWS, type MeetingView } from '@shared/constants/domain';
-import { PAGE_SIZES } from '@shared/constants/lead';
+import { PAGE_SIZES, toPageSize } from '@shared/constants/lead';
 import type { MeetingListQuery } from '@shared/schemas/meeting';
 import { useReminderChanges } from '../../components/followups/changes';
 import { MeetingFormDialog } from '../../components/meetings/MeetingFormDialog';
@@ -36,7 +36,7 @@ function readQuery(params: URLSearchParams): MeetingListQuery {
     search: get('q').slice(0, 200),
     status: MEETING_STATUSES.find((s) => s === get('status')) ?? '',
     page: Math.max(1, Math.floor(Number(get('page'))) || 1),
-    pageSize: PAGE_SIZES.find((s) => s === size) ?? PAGE_SIZES[0],
+    pageSize: toPageSize(size),
   };
 }
 

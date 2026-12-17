@@ -114,6 +114,8 @@ export function allLeadRows(db: Db): LeadWithCompanyRow[] {
 
 /** Sort keys offered to the UI, mapped to SQL. Only these strings ever reach ORDER BY. */
 const SORT_COLUMNS: Record<LeadSortKey, string> = {
+  // The order of the sheet: an import inserts its rows in order, so ids follow the file.
+  sheetOrder: 'l.id',
   contactName: 'l.contact_name',
   companyName: 'c.company_name',
   designation: 'l.designation',
@@ -196,6 +198,8 @@ function buildWhere(filter: LeadFilter): { sql: string; params: Record<string, u
 function orderBy(sort: LeadSort): string {
   const column = SORT_COLUMNS[sort.key];
   const direction = sort.direction === 'asc' ? 'ASC' : 'DESC';
+  // The id is unique and never blank, so it alone gives a stable order.
+  if (sort.key === 'sheetOrder') return ` ORDER BY ${column} ${direction}`;
   // Blank values go last in both directions; id keeps pages stable.
   return ` ORDER BY (${column} IS NULL), ${column} COLLATE NOCASE ${direction}, l.id ${direction}`;
 }

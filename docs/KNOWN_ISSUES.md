@@ -13,6 +13,9 @@
 
 ### Planned gaps and limitations
 
+- **Lists with 1000 rows:** the Leads page shows 1000 rows in about 0.45 s; ticking "select all" or "unselect all" on 1000 rows takes about 0.35 s because every row changes. Ticking one row is instant. The other paged lists redraw all their rows when they change (they have no selection), which is quick enough but not tuned.
+- **The lead details page has no "next / previous lead" buttons** (nothing to keep in the same order), and the user guide still says 25, 50 or 100 rows per page until the guides step.
+
 - **No dark theme** (optional in the specification), so Settings offers no theme choice.
 - **The installer has not been run.** It is built, but installing, the Start Menu launch, the Windows notification, update and uninstall still need checking with the user's OK (TESTING.md).
 

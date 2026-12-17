@@ -1,8 +1,24 @@
 /** Fixed values for the leads module. Statuses and sources are configurable and live in settings. */
 
-export const PAGE_SIZES = [25, 50, 100] as const;
+/** Rows per page a user can choose in every paged list. The first is the default. */
+export const PAGE_SIZES = [100, 250, 500, 1000] as const;
+export const DEFAULT_PAGE_SIZE: number = PAGE_SIZES[0];
+export const MAX_PAGE_SIZE: number = PAGE_SIZES[PAGE_SIZES.length - 1]!;
+
+/** A saved page size (address, settings) that is no longer on offer, such as 25 or 50, becomes the default. */
+export function toPageSize(value: unknown): number {
+  const size = Number(value);
+  return PAGE_SIZES.find((s) => s === size) ?? DEFAULT_PAGE_SIZE;
+}
+
+/**
+ * `sheetOrder` is the order of the imported sheet: leads.id, which follows the row order because an
+ * import inserts rows in order. Uploads follow each other and hand-added leads come last.
+ */
+export const DEFAULT_LEAD_SORT = { key: 'sheetOrder', direction: 'asc' } as const;
 
 export const LEAD_SORT_KEYS = [
+  'sheetOrder',
   'contactName',
   'companyName',
   'designation',

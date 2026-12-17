@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { api } from '../services/api';
 import { DEFAULT_FORMATS, type DateFormats } from '../utils/format';
 import { useSettingsChanges } from './settings-changes';
@@ -7,5 +8,6 @@ import { useAsync } from './useAsync';
 export function useDateFormats(): DateFormats {
   const { data, reload } = useAsync(api.settings.getAll);
   useSettingsChanges(reload);
-  return data ? { date: data.date_format, time: data.time_format } : DEFAULT_FORMATS;
+  // The same object until the settings change, so pages can keep what they build from it.
+  return useMemo(() => (data ? { date: data.date_format, time: data.time_format } : DEFAULT_FORMATS), [data]);
 }

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { REMINDER_TYPES, type ReminderTab } from '@shared/constants/domain';
-import { PAGE_SIZES } from '@shared/constants/lead';
+import { DEFAULT_PAGE_SIZE, PAGE_SIZES } from '@shared/constants/lead';
 import { useAsync } from '../../hooks/useAsync';
 import { api } from '../../services/api';
 import { cn } from '../../utils/cn';
@@ -46,7 +46,7 @@ export function ReminderBrowser({
   const [search, setSearch] = useState('');
   const [type, setType] = useState('');
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState<number>(compact ? 25 : PAGE_SIZES[0]);
+  const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
   const list = useAsync(
     useCallback(
       () => api.reminders.list({ tab, leadId, search, type, page, pageSize }),

@@ -132,6 +132,28 @@ describe('registered IPC handlers', () => {
     });
   });
 
+  it('lists with a page of up to 1000 leads in sheet order and refuses a larger page', async () => {
+    await call(IPC_CHANNELS.leadsCreate, { lead: leadInput(), allowDuplicate: false });
+    const sheetOrder = { key: 'sheetOrder', direction: 'asc' };
+    for (const pageSize of [100, 250, 500, 1000]) {
+      await expect(call(IPC_CHANNELS.leadsList, { filter, sort: sheetOrder, page: 1, pageSize })).resolves.toMatchObject({
+        ok: true,
+        data: { total: 1, pageSize },
+      });
+    }
+    await expect(call(IPC_CHANNELS.leadsList, { filter, sort: sheetOrder, page: 1, pageSize: 1001 })).resolves.toMatchObject({
+      ok: false,
+    });
+    await expect(
+      call(IPC_CHANNELS.callsList, {
+        filter: { from: '', to: '', outcome: '', companyId: null, contact: '', leadStatus: '' },
+        sort: { key: 'at', direction: 'desc' },
+        page: 1,
+        pageSize: 1001,
+      }),
+    ).resolves.toMatchObject({ ok: false });
+  });
+
   it('log a call through IPC and list it, with no channel that could change it', async () => {
     await call(IPC_CHANNELS.leadsCreate, { lead: leadInput(), allowDuplicate: false });
     const input = {

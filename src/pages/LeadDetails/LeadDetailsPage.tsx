@@ -22,7 +22,7 @@ import { useDateFormats } from '../../hooks/useDateFormats';
 import { api, errorMessage } from '../../services/api';
 import { cn } from '../../utils/cn';
 import { formatDate, formatDateTime, type DateFormats } from '../../utils/format';
-import { Details, WebLink } from './Details';
+import { Details, NOT_SET, WebLink } from './Details';
 
 export function LeadDetailsPage() {
   const id = Number(useParams().id);
@@ -161,9 +161,9 @@ export function LeadDetailsPage() {
               ['Email', lead.email],
               ['LinkedIn', lead.linkedinUrl && <WebLink value={lead.linkedinUrl} />],
               ['Source', lead.leadSource],
-              ['Assigned date', formatDate(lead.assignedDate, formats)],
-              ['Last contacted', formatDateTime(lead.lastContactedAt, formats)],
-              ['Next follow-up', formatDateTime(lead.nextFollowupAt, formats)],
+              ['Assigned date', formatDate(lead.assignedDate, formats) || NOT_SET],
+              ['Last contacted', formatDateTime(lead.lastContactedAt, formats) || NOT_SET],
+              ['Next follow-up', formatDateTime(lead.nextFollowupAt, formats) || NOT_SET],
             ]}
           />
         </Card>

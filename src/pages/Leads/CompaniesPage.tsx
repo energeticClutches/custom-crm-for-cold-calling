@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
-import { PAGE_SIZES, type ArchiveFilter } from '@shared/constants/lead';
+import { DEFAULT_PAGE_SIZE, PAGE_SIZES, type ArchiveFilter } from '@shared/constants/lead';
 import type { CompanyListItem } from '@shared/types/leads';
 import { LeadsTabs } from '../../components/leads/LeadsTabs';
 import {
@@ -44,9 +44,14 @@ const columns: Column<CompanyListItem>[] = [
 ];
 
 export function CompaniesPage() {
-  const [query, setQuery] = useState({ search: '', show: 'active' as ArchiveFilter, page: 1 });
-  const pageSize = PAGE_SIZES[0];
-  const list = useAsync(useCallback(() => api.companies.list({ ...query, pageSize }), [query, pageSize]));
+  const [query, setQuery] = useState({
+    search: '',
+    show: 'active' as ArchiveFilter,
+    page: 1,
+    pageSize: DEFAULT_PAGE_SIZE,
+  });
+  const { pageSize } = query;
+  const list = useAsync(useCallback(() => api.companies.list(query), [query]));
   const navigate = useNavigate();
   const search = useCallback((text: string) => setQuery((q) => ({ ...q, search: text, page: 1 })), []);
   const data = list.data;
@@ -104,7 +109,9 @@ export function CompaniesPage() {
                 page={data.page}
                 pageSize={pageSize}
                 total={data.total}
+                pageSizes={PAGE_SIZES}
                 onPageChange={(page) => setQuery((q) => ({ ...q, page }))}
+                onPageSizeChange={(size) => setQuery((q) => ({ ...q, pageSize: size, page: 1 }))}
               />
             )}
           </>

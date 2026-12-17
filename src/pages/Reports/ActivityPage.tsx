@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { PAGE_SIZES } from '@shared/constants/lead';
+import { PAGE_SIZES, toPageSize } from '@shared/constants/lead';
 import { INTERACTION_TYPES } from '@shared/constants/reports';
 import { isCalendarDate } from '@shared/schemas/lead';
 import type { ActivityListQuery } from '@shared/schemas/report';
@@ -32,7 +32,7 @@ function readQuery(params: URLSearchParams): ActivityListQuery {
     from: date('from'),
     to: date('to'),
     page: Math.max(1, Math.floor(Number(get('page'))) || 1),
-    pageSize: PAGE_SIZES.find((s) => s === size) ?? PAGE_SIZES[0],
+    pageSize: toPageSize(size),
   };
 }
 

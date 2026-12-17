@@ -1,5 +1,15 @@
 # Development Progress
 
+## 2026-12-17 - Version 1.1, step 3: lists
+
+**Status:** built and checked by the builder (`leads-builder`). Not yet independently tested; not committed by the builder.
+
+- **Page sizes** are 100, 250, 500 and 1000 everywhere a list pages (Leads, Companies, Calls, Follow-ups, Reminders including the notification centre, Meetings, Activity records); the default is 100 (`PAGE_SIZES`, `DEFAULT_PAGE_SIZE`, `toPageSize` in `shared/constants/lead.ts`). The shared `pageSize` schema now allows 1 to 1000. A saved size that is no longer offered (25, 50, anything else) falls back to 100. Fixed small limits that are not a user choice are unchanged (dashboard top 5, global search, lead picker, a lead's own follow-ups, meetings and reminders).
+- **Lead order = file order.** New sort key `sheetOrder` (`leads.id` ascending) is the default of the Leads list. A line above the table says which order is shown and offers "Back to sheet order" (after sorting by a column) or "Show last row first" / "Show first row first" (reverses the sheet order). Clicking a column heading still sorts by that column. Exports follow the same sort. Calls and the other lists keep their order.
+- **Blank values are blank:** the lead details page and the detail dialogs no longer print "Not set" for an empty value (dates keep "Not set" there, the lists keep "Never" and "None" for the two date columns).
+- **1000 rows:** the list is one count query and one page query, no query per row. `DataTable` rows are memoised and `useDateFormats` returns a stable object, so ticking one box no longer redraws the page (265 ms to 6 ms of script with 1000 rows).
+- Tests: `tests/integration/lead-order.test.ts` (11), a case in `ipc-handlers.test.ts`, and `tests/e2e/lists.spec.ts` (150-row file in order, second upload, hand-added lead last, blanks, sort and way back, bad saved sizes, then 1000 rows: select all, bulk status change, delete 500).
+
 ## 2026-12-11 — KI-20 to KI-22 fixed, installer rebuilt
 
 Restore accepts read-only backup files and a leftover working file can no longer stop the app starting; a failed restore never brings back old data; a rename that would merge two groups of leads is refused. `npm run check` (397/397), `test:e2e`, `dist` and `pack:smoke` pass. The new installer has **not been run**; that still needs the user's OK.

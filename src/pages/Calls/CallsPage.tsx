@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Phone } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { CALL_SORT_KEYS } from '@shared/constants/domain';
-import { PAGE_SIZES } from '@shared/constants/lead';
+import { PAGE_SIZES, toPageSize } from '@shared/constants/lead';
 import type { CallFilter, CallListQuery } from '@shared/schemas/activity';
 import { isCalendarDate } from '@shared/schemas/lead';
 import type { CallListItem } from '@shared/types/calls';
@@ -56,7 +56,7 @@ function readQuery(params: URLSearchParams): CallListQuery {
     },
     sort: { key, direction: get('dir') === 'asc' || (get('dir') === '' && key !== 'at') ? 'asc' : 'desc' },
     page: Math.max(1, Math.floor(Number(get('page'))) || 1),
-    pageSize: PAGE_SIZES.find((s) => s === size) ?? PAGE_SIZES[0],
+    pageSize: toPageSize(size),
   };
 }
 

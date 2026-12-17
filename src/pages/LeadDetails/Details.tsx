@@ -1,16 +1,17 @@
 import type { ReactNode } from 'react';
 import { toWebUrl } from '../../utils/format';
 
-/** Label and value pairs. Empty values are shown as "Not set". */
+/** For a date that has not happened yet: an empty value there would read as missing data. */
+export const NOT_SET = <span className="text-slate-400">Not set</span>;
+
+/** Label and value pairs. An empty value stays blank; pass `NOT_SET` where blank would be unclear. */
 export function Details({ rows }: { rows: [string, ReactNode][] }) {
   return (
     <dl className="grid grid-cols-[9rem_1fr] gap-x-4 gap-y-2 text-sm">
       {rows.map(([label, value]) => (
         <div key={label} className="contents">
           <dt className="text-slate-500">{label}</dt>
-          <dd className="break-words whitespace-pre-line text-slate-900 select-text">
-            {value || <span className="text-slate-400">Not set</span>}
-          </dd>
+          <dd className="min-h-5 break-words whitespace-pre-line text-slate-900 select-text">{value}</dd>
         </div>
       ))}
     </dl>

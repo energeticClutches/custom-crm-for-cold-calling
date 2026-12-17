@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { FOLLOWUP_VIEWS, PRIORITIES, type FollowupView } from '@shared/constants/domain';
-import { PAGE_SIZES } from '@shared/constants/lead';
+import { PAGE_SIZES, toPageSize } from '@shared/constants/lead';
 import type { FollowupListQuery } from '@shared/schemas/followup';
 import { useReminderChanges } from '../../components/followups/changes';
 import { FollowupFormDialog } from '../../components/followups/FollowupFormDialog';
@@ -43,7 +43,7 @@ function readQuery(params: URLSearchParams): FollowupListQuery {
     type: get('type').slice(0, 60),
     priority: PRIORITIES.find((p) => p === get('priority')) ?? '',
     page: Math.max(1, Math.floor(Number(get('page'))) || 1),
-    pageSize: PAGE_SIZES.find((s) => s === size) ?? PAGE_SIZES[0],
+    pageSize: toPageSize(size),
   };
 }
 

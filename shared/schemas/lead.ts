@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { ARCHIVE_FILTERS, EXPORT_FORMATS, LEAD_SORT_KEYS, MAX_BULK_IDS, MAX_NOTES_LENGTH } from '../constants/lead';
+import {
+  ARCHIVE_FILTERS,
+  EXPORT_FORMATS,
+  LEAD_SORT_KEYS,
+  MAX_BULK_IDS,
+  MAX_NOTES_LENGTH,
+  MAX_PAGE_SIZE,
+} from '../constants/lead';
 
 /** Validation shared by the lead and company forms, the importer and the IPC layer. */
 
@@ -71,7 +78,7 @@ export type LeadInput = z.infer<typeof leadInputSchema>;
 
 export const id = z.number().int().positive();
 export const page = z.number().int().min(1).max(100000);
-export const pageSize = z.number().int().min(1).max(100);
+export const pageSize = z.number().int().min(1).max(MAX_PAGE_SIZE);
 
 export const leadFilterSchema = z.strictObject({
   search: z.string().max(200),

@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { sortRows, type SortDirection, type SortValue } from '../../utils/sort';
@@ -45,6 +45,61 @@ export interface DataTableProps<T> {
   };
 }
 
+interface DataRowProps<T> {
+  row: T;
+  id: string | number;
+  columns: readonly Column<T>[];
+  onRowClick: ((row: T) => void) | undefined;
+  /** Present when the table has a checkbox column. */
+  selectable: boolean;
+  selected: boolean;
+  label: string;
+  onToggle: (id: string | number, checked: boolean) => void;
+}
+
+/**
+ * One body row. It is memoised: ticking a checkbox re-renders only the rows whose own
+ * values changed, which keeps a page of 1000 rows quick. Callers should keep `columns`
+ * and `onRowClick` stable between renders to get that benefit.
+ */
+const DataRow = memo(function DataRow<T>({ row, id, columns, onRowClick, selectable, selected, label, onToggle }: DataRowProps<T>) {
+  return (
+    <tr
+      onClick={onRowClick ? () => onRowClick(row) : undefined}
+      className={cn(
+        'border-b border-slate-100 last:border-0',
+        onRowClick && 'cursor-pointer hover:bg-slate-50',
+        selected && 'bg-brand-50/60',
+      )}
+    >
+      {selectable && (
+        // Clicking the checkbox cell selects; it must not also open the row.
+        <td className="w-10 px-4 py-2.5" onClick={(e) => e.stopPropagation()}>
+          <input
+            type="checkbox"
+            aria-label={label}
+            checked={selected}
+            onChange={(e) => onToggle(id, e.target.checked)}
+            className="h-4 w-4 align-middle accent-brand-600"
+          />
+        </td>
+      )}
+      {columns.map((col) => (
+        <td
+          key={col.key}
+          className={cn(
+            'px-4 py-2.5 text-slate-700',
+            col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left',
+            col.className,
+          )}
+        >
+          {col.render ? col.render(row) : String(col.sortValue?.(row) ?? '')}
+        </td>
+      ))}
+    </tr>
+  );
+}) as <T>(props: DataRowProps<T>) => ReactElement;
+
 export function DataTable<T>({
   columns,
   rows,
@@ -76,6 +131,20 @@ export function DataTable<T>({
     if (!isControlled) setLocalSort(next);
     onSortChange?.(next);
   }
+
+  // The latest selection, read by a toggle function that never changes, so rows do not re-render for it.
+  const latestSelection = useRef(selection);
+  useEffect(() => {
+    latestSelection.current = selection;
+  });
+  const toggle = useCallback((key: string | number, checked: boolean) => {
+    const current = latestSelection.current;
+    if (!current) return;
+    const next = new Set(current.selected);
+    if (checked) next.add(key);
+    else next.delete(key);
+    current.onChange(next);
+  }, []);
 
   if (loading) return <LoadingState />;
   if (rows.length === 0) return <EmptyState title={emptyTitle} description={emptyDescription} />;
@@ -147,42 +216,22 @@ export function DataTable<T>({
           </tr>
         </thead>
         <tbody>
-          {sortedRows.map((row) => (
-            <tr
-              key={rowKey(row)}
-              onClick={onRowClick ? () => onRowClick(row) : undefined}
-              className={cn(
-                'border-b border-slate-100 last:border-0',
-                onRowClick && 'cursor-pointer hover:bg-slate-50',
-                selection?.selected.has(rowKey(row)) && 'bg-brand-50/60',
-              )}
-            >
-              {selection && (
-                // Clicking the checkbox cell selects; it must not also open the row.
-                <td className="w-10 px-4 py-2.5" onClick={(e) => e.stopPropagation()}>
-                  <input
-                    type="checkbox"
-                    aria-label={selection.rowLabel(row)}
-                    checked={selection.selected.has(rowKey(row))}
-                    onChange={(e) => select([rowKey(row)], e.target.checked)}
-                    className="h-4 w-4 align-middle accent-brand-600"
-                  />
-                </td>
-              )}
-              {columns.map((col) => (
-                <td
-                  key={col.key}
-                  className={cn(
-                    'px-4 py-2.5 text-slate-700',
-                    col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left',
-                    col.className,
-                  )}
-                >
-                  {col.render ? col.render(row) : String(col.sortValue?.(row) ?? '')}
-                </td>
-              ))}
-            </tr>
-          ))}
+          {sortedRows.map((row) => {
+            const key = rowKey(row);
+            return (
+              <DataRow
+                key={key}
+                row={row}
+                id={key}
+                columns={columns}
+                onRowClick={onRowClick}
+                selectable={selection !== undefined}
+                selected={selection?.selected.has(key) ?? false}
+                label={selection ? selection.rowLabel(row) : ''}
+                onToggle={toggle}
+              />
+            );
+          })}
         </tbody>
       </table>
     </div>
