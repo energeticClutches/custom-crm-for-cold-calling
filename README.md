@@ -2,7 +2,7 @@
 
 A personal, local-first desktop CRM for Windows 11, built for a cold-calling and lead-generation workflow: leads, call logs (including DNP attempts), follow-ups, reminders, meetings, email/WhatsApp templates and end-of-day (EOD) reports.
 
-> **Status: all features built (version 1.0.0).** Leads and companies, Excel/CSV import, calls and DNP, follow-ups, reminders, meetings, templates, dashboard, reports and end-of-day summary, settings, and backup and restore are in place. The Windows installer is built, but installing and uninstalling have **not yet been tested** on a computer. See [docs/DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md) and [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
+> **Status: version 1.1 features are built in the development build.** Leads and companies, Excel/CSV import (any sheet layout, two phone numbers, Remarks saved as notes), upload history, deleting leads and resetting the app, lists of 100 to 1000 rows per page in sheet order, calls and DNP, follow-ups, reminders, meetings, templates, dashboard, reports and end-of-day summary, settings, and backup and restore are in place. The 1.1.0 Windows installer is built and the packaged app starts correctly (smoke test). Installing 1.0.0 was tested on one Windows 11 computer; the 1.1.0 installer has not been run yet, and uninstalling has **not been tested** on any computer. See [docs/DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md) and [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
 
 ## For the user
 
@@ -13,7 +13,7 @@ A personal, local-first desktop CRM for Windows 11, built for a cold-calling and
 ## Principles
 
 - Runs fully offline. All data lives in a local SQLite database in the Windows user-data folder.
-- No paid services, no cloud database, no login, no LLM/API calls. Version 1.0 contains no AI.
+- No paid services, no cloud database, no login, no LLM/API calls. Version 1.1 contains no AI. Remarks from an import are saved as lead notes; nothing reads or judges them. A local AI module is planned for later and is not built.
 - Nothing is sent automatically (no auto email, WhatsApp, LinkedIn, telephony or call recording). Activities are logged manually.
 - Architecture keeps a clean boundary so a local AI module (e.g. Ollama) can be added later without touching core features.
 

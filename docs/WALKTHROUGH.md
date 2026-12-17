@@ -1,5 +1,7 @@
 # AI Lead Desk: walkthrough
 
+> **Note:** the screenshots and the video show version 1.0. Version 1.1 changes the import (any sheet layout, two phone numbers, Remarks saved as notes), adds deleting leads and resetting the app, and offers 100 to 1000 rows per page. The media has not been re-recorded. For how version 1.1 works, see the [user guide](USER_GUIDE.md).
+
 A desktop CRM for cold calling. It runs on your own Windows computer, with no subscription and no cloud.
 
 **Video:** [demo/walkthrough.webm](demo/walkthrough.webm) (about 1.5 minutes, captioned, no sound). Download it and open it in Chrome or Edge.

@@ -1,5 +1,29 @@
 # Development Progress
 
+## Version 1.1 (2026-12-17): summary
+
+**Status:** all five steps of `docs/CHANGES_V1_1.md` are built and tested in the development build. The app version is now 1.1.0. Step 5 (`npm run dist`, `npm run pack:smoke`) is recorded in `docs/SESSION_LOG.md`.
+
+Steps, in the order of `docs/CHANGES_V1_1.md` section 6:
+
+1. **Import checker and upload tracking** (`leads-builder`): the layout checker in `electron/services/import/` finds the heading row and the column for each of ten kept fields (first and last name, company, designation, two phone numbers, LinkedIn URL, email, Remarks as notes), checks the cells as well as the headings, keeps two phone columns, splits two numbers in one cell, repairs spreadsheet damage to phone numbers, merges the same person on several rows, and shows its choices in the Map step. Migration 005 adds `import_batches` and `leads.import_batch_id`. Everything else in a sheet is ignored.
+2. **Delete and reset** (`release-builder`): delete selected leads, the leads of one upload, all leads, and reset the app (keeps settings, lists and templates). Each makes an automatic backup first and stops if it fails. Migration 006 adds a maintenance flag, the only thing that lets the database remove calls and activities, set only inside the delete and reset transaction. Typed confirmation: `DELETE` and `RESET`, checked again in the main process. Uploads tab and Data card in Settings.
+3. **Lists** (`leads-builder`): page sizes 100, 250, 500 and 1000 (default 100) in every paged list; the Leads list opens in sheet order (`sheetOrder`) with a line that says so and a way back; blank cells stay blank.
+4. **Independent test and fix pass** (`phase-tester`, then `leads-builder`): 26 synthetic sheets and 11 bad files through the built app's import wizard, delete and reset, and the lists with 1000 rows. Fixed on the way: KI-25 (wrong column chosen for company and remarks), KI-26 (switchboard number kept over the direct dial), KI-27 (Excel link cells losing their address), KI-28 (Reminders page-size choice vanished), KI-29 ("Not set" shown for blank meeting platform). Fix pass: KI-30 (a number only in the second phone column becomes Mobile), KI-31 (several notes columns joined), KI-32 (phone extensions dropped with a warning), KI-33 (placeholders such as N/A become blank), KI-35a (sheets of a workbook). Details in `KNOWN_ISSUES.md` (Resolved).
+5. **Guides** (`docs-writer`): `README.md`, `docs/USER_GUIDE.md`, `docs/INSTALLATION.md` (backups folder, troubleshooting), a note at the top of `docs/WALKTHROUGH.md` (the screenshots and video still show version 1.0), and this section.
+
+### Checks run
+- `npm run check` (type check, lint, tests) after the fix pass: 48 files, 613 tests pass.
+- Playwright end-to-end specs: all 47 tests passed in the testing round before the fix pass (import through the wizard, sheets, delete and reset, lists); after the fix pass the four affected specs passed. `npm run test:electron` passed in the testing round.
+- Lists with 1000 synthetic leads: 0.4 to 1.4 s to show a page, worst frame 17 to 55 ms while scrolling, no long tasks.
+- 10,000 rows import in about 2 to 3 s; 10,001 rows are refused.
+
+### Open (see `KNOWN_ISSUES.md`)
+- KI-34 (low): two different people sharing one mailbox in one file are listed as duplicates; the default "Skip them" drops the second.
+- KI-35 (b, c) (low): the 10,000-row limit counts blank rows inside the span; a sheet with no heading row cannot have company or title found.
+- Not done on purpose: no AI. Remarks are stored as notes only.
+- Not run: the 1.1 installer (`npm run dist`), the installer checks, and the unpacked and packaged app smoke tests for 1.1.
+
 ## 2026-12-17 - Version 1.1, step 3: lists
 
 **Status:** built and checked by the builder (`leads-builder`). Not yet independently tested; not committed by the builder.

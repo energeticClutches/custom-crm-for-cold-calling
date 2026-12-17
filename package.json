@@ -1,7 +1,7 @@
 {
   "name": "ai-lead-desk",
   "productName": "AI Lead Desk",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Personal, offline desktop CRM for leads, calls, follow-ups, reminders and EOD reports.",
   "author": "AI Lead Desk",

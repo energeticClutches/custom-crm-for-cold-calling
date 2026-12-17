@@ -282,7 +282,7 @@ Automated: `tests/integration/backup.test.ts` (backup, restore round trip, rollb
 
 ## Installer checks (not run yet; need the user's OK)
 
-Installer: `release/AI Lead Desk Setup 1.0.0.exe` (rebuild with `npm run dist`). It is unsigned, so Windows SmartScreen will warn: More info, then Run anyway. Use synthetic data only.
+Installer: `release/AI Lead Desk Setup 1.1.0.exe` (rebuild with `npm run dist`). It is unsigned, so Windows SmartScreen will warn: More info, then Run anyway. Use synthetic data only.
 
 1. Installs for the current user without asking for administrator rights; the folder can be chosen.
 2. Start Menu and desktop shortcuts appear with the app icon; the app launches from the Start Menu.

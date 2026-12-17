@@ -1,18 +1,18 @@
 # Installing AI Lead Desk
 
-> **Status:** the installer is built (version 1.0.0), but **installing and uninstalling have not yet been tested** on a computer. The steps below describe what the installer is set up to do. They will be confirmed once the installer has been run and checked with the owner's permission.
+> **Status:** the installer is built (version 1.1.0). Installing the earlier 1.0.0 installer was tested on one Windows 11 computer (2026-12-11); **uninstalling has not been tested yet**, and the 1.1.0 installer has not been run yet. The steps below describe what the installer is set up to do.
 
 This guide is for the person who will use the app. The developer setup is at the end, in its own section.
 
 ## What you need
 
 - A computer running **Windows 10 or Windows 11**, 64-bit.
-- The installer file: **`AI Lead Desk Setup 1.0.0.exe`**. It is in the `release` folder of the project, or it has been copied to you by whoever built it.
+- The installer file: **`AI Lead Desk Setup 1.1.0.exe`**. It is in the `release` folder of the project, or it has been copied to you by whoever built it.
 - No internet connection is needed to use the app. Nothing is sent over the internet.
 
 ## Install
 
-1. Double-click **`AI Lead Desk Setup 1.0.0.exe`**.
+1. Double-click **`AI Lead Desk Setup 1.1.0.exe`**.
 2. Windows may show a warning that it **protected your PC** (Microsoft SmartScreen). This happens because the installer is not signed with a paid certificate from a known publisher. The app is not harmful, but Windows cannot check who made it. To continue:
    - click **More info**,
    - then click **Run anyway**.
@@ -32,7 +32,7 @@ Inside the folder:
 
 - `ai-lead-desk.db`: your data. This is the file that a backup copies.
 - `logs\main.log`: a log of problems the app has noticed. Useful if you need help.
-- `backups\`: safety copies the app makes before a restore or an upgrade. Never deleted by the app.
+- `backups\`: safety copies the app makes before a restore, before an upgrade, and before leads are deleted or the app is reset. Their names start with `pre-restore-`, `before-delete-`, `before-delete-all-` or `before-reset-`, followed by the date and time. Never deleted by the app. The User Guide (section 15) explains how to restore one.
 
 The data is **not** kept in the program folder. It survives reinstalling and updating the app, and it survives uninstalling (see below).
 
@@ -63,6 +63,10 @@ The uninstaller removes the program and its shortcuts. It **keeps your data** in
 | The Dashboard figures look out of date | Reopen the page. The figures for "today" are set when the page opens and do not update at midnight. |
 | Text I typed was lost | Closing the app window discards a half-filled form without asking. Save a form before closing the window. |
 | Printing does not work as expected | The printing layout was checked on screen. The Windows print window has not yet been tested. Export to Excel or CSV as a fallback. |
+| Deleting leads or resetting the app says the automatic backup could not be made | Nothing was deleted. Check that the disk has free space, then try again. |
+| An import says "Old .xls files are not supported" | Open the file in Excel, choose **Save as**, and save it as **Excel Workbook (.xlsx)**. Then import that file. |
+| An import refuses a row with a phone number that has lost digits (scientific notation, such as `9.19876543210E+11`) | In Excel, select the phone column, format it as **Text**, type the numbers again, save the file, and import it again. |
+| An import says the file is too large, or has more than 10,000 rows or 100 columns | Split the file into smaller files and import each one. The limits are 10 MB, 10,000 rows and 100 columns. |
 
 Where to look for more detail:
 

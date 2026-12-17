@@ -4,7 +4,7 @@ Read this first in every new session. Update "Where we are" and add to the log a
 
 ## Where we are (2026-12-17)
 
-**Version 1.1 in progress (asked by the user 2026-12-17):** smarter import (any sheet layout, two phone columns, Remarks into notes, other columns ignored), delete leads and reset the app, 100-1000 leads per page in sheet order. The full spec is `docs/CHANGES_V1_1.md`; the order of work is in its section 6 and the checklist below. The repository is public and the history shows only `energeticClutches` (2026-12-11/12).
+**Version 1.1 built, tested and pushed (asked by the user 2026-12-17); installer `AI Lead Desk Setup 1.1.0.exe` built, not yet installed on this PC and not yet on the GitHub release (waiting for the user's yes):** smarter import (any sheet layout, two phone columns, Remarks into notes, other columns ignored), delete leads and reset the app, 100-1000 leads per page in sheet order. The full spec is `docs/CHANGES_V1_1.md`; the order of work is in its section 6 and the checklist below. The repository is public and the history shows only `energeticClutches` (2026-12-11/12).
 
 **Earlier state:** All phases built, tested and audited; guides and demo walkthrough (`WALKTHROUGH.md`) done. Committed as "First working version 11 December 2026" (`fed84ad`) and pushed to GitHub on 2026-12-11 at the user's request, with the installer uploaded as pre-release `v1.0.0`. On 2026-12-11 the user asked to install the app on this computer and test it with their own lead sheet; every sheet will be in that format. Import now matches that format automatically. The user also asked that app changes be committed and pushed. Rebuilt, installed and tested.
 
@@ -40,8 +40,8 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - [x] V1.1 step 1: import checker, field changes, upload tracking (`leads-builder`)
 - [x] V1.1 step 2: delete leads and reset the app (`release-builder`)
 - [x] V1.1 step 3: 100-1000 per page, sheet order (`leads-builder`)
-- [ ] V1.1 step 4: test everything (`phase-tester`), guides (`docs-writer`)
-- [ ] V1.1 step 5: `npm run check`, `npm run dist`, `npm run pack:smoke`, commit and push
+- [x] V1.1 step 4: test everything (`phase-tester`), guides (`docs-writer`)
+- [x] V1.1 step 5: `npm run check`, `npm run dist`, `npm run pack:smoke`, commit and push
 
 ## Log (newest at the bottom)
 
@@ -121,3 +121,5 @@ Read this first in every new session. Update "Where we are" and add to the log a
 - 2026-12-17: fix pass code done: lone second phone becomes Mobile (analyse.ts), several notes columns joined (layout.ts `notesColumns`, read-file.ts, analyse.ts), phone extensions dropped with a warning (phones.ts), placeholders blank in Title/LinkedIn/Company/Remarks (analyse.ts), best sheet opened and other sheets named on the Map and Result steps (session.ts, MapStep, ResultStep). New `tests/integration/import-fixes.test.ts`; e2e sheets 02, 03, 08, 11a, 11b, 14, 15 (no longer an expected failure), 17, 18, 20 updated, new case 21. Docs: KNOWN_ISSUES (KI-30 to 33 and 35a moved to Resolved), USER_GUIDE import section.
 - 2026-12-18: fix pass tested: the four e2e specs pass (workflow.spec.ts failed once only because the run crossed midnight, so its end-of-day report was for the next day; it passed when run again). `npm run check` result is in the final report of the fix pass.
 - 2026-12-17: `leads-builder` fix pass done (KI-30 lone second phone becomes Mobile, KI-31 several notes columns joined, KI-32 phone extensions, KI-33 N/A placeholders blank, KI-35a sheet note and best sheet opened). I re-ran `npm run check`: 48 files, 613 tests pass. Committed and pushed. Next: guides with `docs-writer`, then `npm run dist` and `pack:smoke`.
+- 2026-12-17: `docs-writer` (V1.1 guides, step 4) done, not committed: `README.md`, `docs/USER_GUIDE.md` (rewritten for version 1.1: import, duplicates, lists, delete and reset, backups), `docs/INSTALLATION.md` (backups folder and four troubleshooting rows), `docs/WALKTHROUGH.md` (note only; media not touched), `docs/DEVELOPMENT_PROGRESS.md` (Version 1.1 section). `package.json` and the About box still say 1.0.0; the guides say so. Next: `npm run dist` and `pack:smoke`, then commit and push.
+- 2026-12-17: guides updated by `docs-writer`; app version set to 1.1.0; `npm run dist` built `release\AI Lead Desk Setup 1.1.0.exe` (126,278,808 bytes, sha256 0d3fdcae1b4ff613d8817c7201327670f3514a7ddf3540c47eeabc9ff512f4ad); `npm run pack:smoke` SMOKE OK (packaged, schema v6, 15 tables). Committed and pushed. Not done: install the 1.1.0 build on this computer, replace the installer on GitHub release v1.0.0 or add a v1.1.0 release (each needs the user's yes), rebuild the demo video (still shows 1.0).

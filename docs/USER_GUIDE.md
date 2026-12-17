@@ -2,6 +2,8 @@
 
 AI Lead Desk is a program for your Windows computer that keeps track of the people you call: their details, every call you make, follow-ups, reminders and meetings. It works without internet. All your information stays on this computer.
 
+This guide describes version 1.1.
+
 The app never sends anything for you. It does not email, WhatsApp, call or message anyone. When you write an email or WhatsApp message, you copy the text from the app and send it yourself, then record it in the app if you want it in the history.
 
 This guide is organised by task. Use the contents below to find what you need.
@@ -10,7 +12,7 @@ This guide is organised by task. Use the contents below to find what you need.
 
 1. [Getting around the app](#1-getting-around-the-app)
 2. [A simple daily routine](#2-a-simple-daily-routine)
-3. [Adding leads](#3-adding-leads)
+3. [Adding, archiving and deleting leads](#3-adding-archiving-and-deleting-leads)
 4. [Importing leads from Excel or CSV](#4-importing-leads-from-excel-or-csv)
 5. [Duplicates](#5-duplicates)
 6. [Searching and filtering](#6-searching-and-filtering)
@@ -21,7 +23,7 @@ This guide is organised by task. Use the contents below to find what you need.
 11. [Email and WhatsApp templates](#11-email-and-whatsapp-templates)
 12. [Dashboard](#12-dashboard)
 13. [Reports, end of day and exports](#13-reports-end-of-day-and-exports)
-14. [Settings](#14-settings)
+14. [Settings, including deleting data and resetting the app](#14-settings-including-deleting-data-and-resetting-the-app)
 15. [Backup and restore](#15-backup-and-restore)
 16. [Limitations that affect daily use](#16-limitations-that-affect-daily-use)
 
@@ -34,14 +36,14 @@ The left-hand menu has these pages, in this order:
 | Menu item | What it is for |
 |---|---|
 | Dashboard | Today's numbers and what needs attention |
-| My Leads | Your list of people, and the Companies list |
+| My Leads | Your list of people, the Companies list and the Uploads list (the files you imported) |
 | Calls | Every call you have logged |
 | Follow-ups | Things you planned to do later |
 | Reminders | Alerts that come up at a set time |
 | Meetings | Meetings you have arranged |
 | Templates | Email and WhatsApp text you can copy |
 | Reports | Figures for a period, end-of-day summary, activity records |
-| Settings | Date format, notifications, lists, backup and restore |
+| Settings | Date format, notifications, lists, backup and restore, deleting data |
 
 The top bar, across the top of each page, has:
 
@@ -63,7 +65,7 @@ Closing the window closes the app completely. Minimising it keeps the app runnin
 
 ---
 
-## 3. Adding leads
+## 3. Adding, archiving and deleting leads
 
 **Full form:** go to **My Leads** and click **Add lead**. The form has three boxes:
 
@@ -84,7 +86,17 @@ Things the form checks:
 
 **Editing:** open the lead (click its name in the list) and click **Edit**.
 
-**Archiving:** on the lead's page, click **Archive** and confirm. An archived lead is hidden from the active list, but its history is kept. Click **Restore** on the lead's page to bring it back. Leads cannot be deleted; archiving is the way to remove one from your list. An archived lead cannot get new calls or records.
+**Archiving:** on the lead's page, click **Archive** and confirm. An archived lead is hidden from the active list, but its history is kept. Click **Restore** on the lead's page to bring it back. An archived lead cannot get new calls or records. Archiving is the safe way to take a lead off your list, because nothing is removed.
+
+**Deleting:** deleting removes leads for good, together with everything linked to them: their calls, emails, WhatsApp messages, LinkedIn records and notes, follow-ups, reminders and meetings. Companies and your other leads are not affected. A deletion cannot be undone, except by restoring a backup (section 15).
+
+There are three ways to delete:
+
+- **Selected leads:** on **My Leads**, tick the leads you want to remove. A bar appears above the list. Click **Delete selected**.
+- **The leads from one upload:** on **My Leads**, open the **Uploads** tab (section 4). Click **Delete these leads** on that file's row. Leads from other files, and leads you added by hand, stay.
+- **All leads:** in **Settings**, under **Data** (section 14). Type **DELETE** to confirm.
+
+Before anything is deleted, the app shows how many leads, calls, follow-ups, reminders and meetings will go, and says that a backup is saved first. Click the confirm button to go on. If that backup cannot be made, nothing is deleted. Reminders for deleted leads stop alerting.
 
 **Companies:** on the **My Leads** page, click the **Companies** tab to see companies. A company can be archived only when it has no active leads.
 
@@ -96,27 +108,82 @@ Things the form checks:
 
 ## 4. Importing leads from Excel or CSV
 
-Use this to bring in a list you already have.
+Use this to bring in a list you already have. Your sheet can have any headings, in any column order, and columns the app does not need. The app finds the columns it needs and shows you what it chose. Nothing is saved until you say so.
 
 1. Go to **My Leads** and click **Import**.
-2. **Choose file.** Pick an Excel file (`.xlsx`) or a CSV file (`.csv`). Old Excel files (`.xls`) are not supported; save them as `.xlsx` first. The first row must hold the column headings, and one column must hold the contact name.
-3. **Map columns.** The app matches your headings to its fields automatically. Check the preview. For each field, choose which column fills it, or leave it as "Not imported". **Contact name** must be matched. If the file has several sheets, the app opens the first one (or, if the first is a cover page with no names, the one that looks most like a list of leads) and says which sheet it will import and which sheets it will not; choose another sheet above if needed. Click **Check rows** when ready. (**Choose another file** goes back.)
-4. **Check rows.** The app shows how many rows are new, how many look like duplicates, how many have errors and how many are empty. Errors are listed with the reason. For duplicates, choose what should happen (section 5). Click **Continue**.
+2. **Choose file.** Pick an Excel file (`.xlsx`) or a CSV file (`.csv`). Old Excel files (`.xls`) are not supported; save them as `.xlsx` first. The headings do not have to be in the first row: blank rows and title rows above the headings are skipped.
+3. **Map columns.** For each field the app keeps, the step shows the column it chose, why, and how many rows have a value in it. Check the preview. To change a column, pick a different one from the list beside the field, or choose **Not imported**. Each field can have only one column. The contact name needs a column, or a first name column and a last name column. Click **Check rows** when ready. (**Choose another file** goes back.)
+4. **Check rows.** The app shows how many rows are new, possible duplicates, rows with errors, the same person on several rows (merged into one lead) and empty rows. Errors are listed with the reason. For duplicates, choose what should happen (section 5). Click **Continue**.
 5. **Confirm.** The app says how many leads will be added, updated or skipped. Click **Import now**, or **Back** to change something.
-6. **Results.** Each row is listed as Added, Updated, Skipped or Failed. Use **Save error report** to keep a list of the rows that did not import. Click **Go to leads** when done, or **Import another file**.
+6. **Results.** Each row is listed as Added, Updated, Merged, Skipped or Failed. Use **Save error report** to keep a list of the rows that did not import, with their original values so you can fix them. Click **Go to leads** when done, or **Import another file**.
 
-Limits: 10,000 rows, 100 columns, 10 MB, and one sheet at a time.
+Limits: 10,000 rows, 100 columns, 10 MB, and one sheet at a time (see "Workbooks with several sheets" below).
 
-Good to know:
+**What the import keeps**
+
+- First name and last name. A single Name column is also accepted, and is saved as the contact name as it is.
+- Company name.
+- Designation (the job title).
+- Up to two phone numbers: the first becomes the **Mobile number**, the second the **Alternative number**.
+- LinkedIn URL.
+- Email.
+- Remarks, saved as the lead's **notes**.
+
+**What the import ignores**
+
+Website, industry, location, address, company description, status, source, assigned date and every other column. A status in your sheet is ignored: every new lead starts as **New**. The sheet file itself is not changed.
+
+**How the app finds the columns**
+
+- **By heading.** Headings such as First Name, Mobile Phone, Email ID, Job Title, Company and Remarks, and many other common names, are recognised whatever their capitals, spaces or punctuation.
+- **By what is in the cells.** If a heading is not recognised, the app looks at the values. A column of phone numbers, email addresses, LinkedIn links, names or longer text is taken as that kind of field.
+- **When the heading and the values disagree** (a column headed Phone that holds email addresses), the app uses the values and shows a warning. Check the Map step if that is not what you meant.
+
+**Phone numbers**
+
+- The first phone column is the mobile number. The second is the alternative number. A third phone column is not imported, and the Map step names it in a warning.
+- Two numbers in one cell, separated by a comma, semicolon, slash, "or" or a new line, are split into mobile and alternative.
+- If the first phone column is empty and the second is not, the number in the second column is saved as the **Mobile number**, so the lead shows a phone in the list.
+- An extension or a note after the number ("9876543231 ext 12", "(office)") is dropped, and the main number is kept. The row shows a warning.
+- Numbers that Excel has turned into scientific notation (for example `9.19876543210E+11`) are turned back into digits when that can be done safely. If digits were lost, the row is refused with a message. Format that column as Text in Excel, type the numbers again, and import the file again.
+- A leading `+` is kept. The app does not add a country code.
+
+**Remarks and other notes**
+
+- Remarks, Remark, Comments, Feedback, Notes and similar headings are joined into the lead's notes, one per line, in column order. Empty cells and exact repeats are skipped.
+- Text in unnamed columns to the right of the Remarks column is also added to the notes.
+- "Company Notes" describes the company, so it is not imported.
+- The app saves these notes as text. It does not read, score or judge them (section 16).
+
+**Blank cells and placeholders**
+
+- A blank cell stays blank. The app never writes a placeholder into a field.
+- A cell that holds only a placeholder, such as `N/A`, `NA`, `none`, `nil`, `null`, `unknown`, `TBD`, a dash or a question mark, is saved as blank, and the row shows a warning. This applies to phone, email, designation, company, LinkedIn and remarks cells. Names are not checked, because "Na" can be a real surname.
+
+**The same person on several rows**
+
+If the same person is on more than one row of one file, those rows become one lead. The app matches them by the same LinkedIn profile, the same email address (when the names can belong to the same person), or the same name at the same company. The first row is used. Later rows fill in blank details, a different phone number goes into the alternative number if that is free, and remarks are joined on new lines. The Check rows and Results steps show how many rows were merged. Two different people who share one mailbox (for example `info@`) are not merged when their names differ.
+
+**Workbooks with several sheets**
+
+If the Excel file has several sheets, the app opens the first one. If the first is a cover page with no names in it, the app opens the sheet that looks most like a list of leads, and says so. The Map step says which sheet will be imported and which will not. To use another sheet, choose it in the **Sheet to import** box. The result page names the sheet that was imported and the others that were not.
+
+**Rows that are skipped or refused**
+
+- A row with no name, no phone number, no email and no LinkedIn URL is empty and is skipped.
+- A row with a phone number or email but no name is refused and listed in the error report.
+
+**Good to know**
 
 - Nothing is imported until you click **Import now**. Checking the file changes nothing.
-- The results page names the sheet that was imported and the other sheets that were not.
-- If a row has a number only in the second phone column, it is saved as the Mobile number. A phone cell with an extension or a note ("9876543231 ext 12", "(office)") keeps the main number; the extension is dropped and the row shows a warning.
-- If the sheet has several remark columns (Remarks, Remark, Comments, Feedback, Notes), their text is joined into the lead's notes, one per line, in column order. "Company Notes" is not imported. The Map step names the joined columns.
-- Placeholders such as "N/A", "none" or "-" in the title, company, LinkedIn or remarks cells are saved as blank, with a warning on the row.
 - The whole import is saved together, or not at all.
-- Dates in text are read day first: `05/12/2026` means 5 December. This changes only if the date format in Settings is `MM/dd/yyyy`.
+- Each lead created by an import has a "Lead imported" entry in its history, with the file name and the row number.
 - If you have a file exported from this app, its headings match automatically when you import it again.
+- Dates in text are read day first: `05/12/2026` means 5 December. This changes only if the date format in Settings is `MM/dd/yyyy`.
+
+**Your uploads**
+
+Every import is recorded. Open the **Uploads** tab on the **My Leads** page to see each file with the date it was uploaded, the number of leads it created and the number of those leads still in the app. Click **Delete these leads** on a file's row to remove the leads that came from it (section 3). The file stays in the list, showing 0 leads still in the app. Leads you added by hand, and leads from before this list existed, are not shown there.
 
 ---
 
@@ -140,9 +207,9 @@ A lead that has the same phone or email but a different name may be a colleague 
 
 - **Skip them** (the default): the saved lead stays exactly as it is, and the row is not imported.
 - **Import them as new leads:** the rows are added next to the saved leads.
-- **Update the saved lead:** the saved lead is updated from the row. Details in the file that are not empty replace the saved ones (phone, email, LinkedIn, status, source, assigned date, designation). Notes from the file are added to the end of the saved notes. The contact name is never changed, and a lead never moves to another company. Company details are only filled in where they are blank. An update is recorded in the lead's timeline.
+- **Update the saved lead:** the saved lead is updated from the row. Only these details can change: Designation, Mobile number, Alternative number, Email, LinkedIn URL and notes. A detail in the file that is not empty replaces the saved one. Notes from the file are added to the end of the saved notes. An empty cell never removes a saved detail. An import never changes the contact name, the status, the source or the assigned date, and a lead never moves to another company. Company details are only filled in where they are blank. An update is recorded in the lead's timeline.
 
-You can also choose for each row on its own. Choose **Update** only when you are sure it is the same person. When you choose "Update the saved lead" for everything, the app updates only a duplicate whose name matches the saved lead exactly. Other rows are skipped and listed as "Not updated", so you can decide on them one by one.
+You can also choose for each row on its own. Choose **Update** only when you are sure it is the same person. When you choose "Update the saved lead" for everything, the app updates only a duplicate whose name matches the saved lead. Other rows are skipped and listed as "Not updated", so you can decide on them one by one.
 
 ---
 
@@ -164,9 +231,11 @@ You can also choose for each row on its own. Choose **Update** only when you are
   - **Meeting scheduled:** has a meeting still to be held.
 - **Clear filters** removes every filter at once.
 
-Click a column heading to sort the list. Choose 25, 50 or 100 rows per page at the bottom. Filters stay when you go back to the list. Export uses the same filters (section 13).
+The list starts in **sheet order**: the first row of your file is at the top, and leads from a later upload come after those from an earlier one. Leads you added by hand come last. A line above the list says which order is showing. Click a column heading to sort by that column instead. Then use **Back to sheet order** to return, or **Show last row first** to reverse the sheet order.
 
-**Calls page:** filter by date range (From date, To date), outcome, company, lead status, contact (name, phone or email), and tick **Successful connections only**.
+Choose **100, 250, 500 or 1000** rows per page at the bottom. The default is 100. Filters stay when you go back to the list. Export uses the same filters (section 13).
+
+**Calls page:** filter by date range (From date, To date), outcome, company, lead status, contact (name, phone or email), and tick **Successful connections only**. The Calls, Follow-ups, Reminders, Meetings, Companies and Activity records lists also let you choose 100, 250, 500 or 1000 rows per page.
 
 ---
 
@@ -199,7 +268,7 @@ Click **Save call**. The app confirms "Call saved".
 
 **Other records:** on the lead's page, click **Add record** for an email, WhatsApp message, LinkedIn activity or a note. Enter the type, date and time, and a summary. The app records only what you type; it sends nothing. Notes do not count as contact.
 
-**Mistakes:** a saved call cannot be edited or deleted. This keeps the history honest. If you made a mistake, add a note to the lead explaining the correction.
+**Mistakes:** a saved call cannot be edited, and it cannot be deleted on its own. A call is removed only when its lead is deleted (section 3). This keeps the history honest. If you made a mistake, add a note to the lead explaining the correction.
 
 ---
 
@@ -291,7 +360,7 @@ The company and contact come from the lead. Click **Save meeting**.
 - **Reschedule:** a rescheduled meeting is shown as Rescheduled.
 - **Cancel meeting.**
 
-Meetings are never deleted, so their history stays complete. Use **Cancel meeting** instead. A meeting's reminder moves when the meeting is rescheduled. Completing a meeting's reminder does not complete the meeting itself; record the outcome on the meeting.
+Meetings are never deleted on their own, so their history stays complete. Use **Cancel meeting** instead. A meeting is removed only when its lead is deleted (section 3). A meeting's reminder moves when the meeting is rescheduled. Completing a meeting's reminder does not complete the meeting itself; record the outcome on the meeting.
 
 ---
 
@@ -367,7 +436,7 @@ Tips for exports:
 
 ---
 
-## 14. Settings
+## 14. Settings, including deleting data and resetting the app
 
 Settings saves each change as soon as you make it.
 
@@ -396,6 +465,13 @@ For each list you can **Add** a value (type it and click **Add**), **Rename** it
 
 Some values are **built in** and cannot be renamed or removed, because the dashboard and reports count them: the statuses **New**, **Interested** and **Converted**, and the ten standard call outcomes (Connected, DNP, Busy, Switched Off, Number Not Reachable, Wrong Number, Call Back Requested, Interested, Not Interested and Meeting Scheduled). You can add your own beside them.
 
+**Data:** two ways to clear the app. Both show what will be removed, save a backup first, and ask you to type a word to confirm. Type the word exactly as shown, in capitals.
+
+- **Delete all leads** (type **DELETE**): removes every lead with its calls, records, follow-ups, reminders and meetings. Companies, the upload list, settings and message templates stay.
+- **Reset the app** (type **RESET**): starts again from nothing. It removes all leads, companies, calls, records, follow-ups, reminders, meetings, the upload list and the saved end-of-day summaries. It keeps your **settings**, your **lists** (statuses, sources, call outcomes and follow-up categories) and your **message templates**. Use it when you want an empty list but want to keep your set-up.
+
+Before either one removes anything, the app saves a backup of all your data in the `backups` folder (section 15). If that backup cannot be made, nothing is removed. To get deleted data back, see "Getting data back after a deletion or reset" in section 15.
+
 **Backup and restore:** see section 15.
 
 **Application:** shows the version, the data folder and the database file. The **Open data folder** button opens the data folder in Windows Explorer.
@@ -406,7 +482,7 @@ The app has no dark theme.
 
 ## 15. Backup and restore
 
-**Why back up:** every lead, call and follow-up is kept in one file on this computer. If the computer breaks, is lost or is reset, that information is lost unless you have a backup. The app does not back up by itself. Make a backup **once a week**, and before a large import. Keep the backup file somewhere other than this computer, such as a USB memory stick, or a second drive.
+**Why back up:** every lead, call and follow-up is kept in one file on this computer. If the computer breaks, is lost or is reset, that information is lost unless you have a backup. The app does not make regular backups by itself. It does make a backup before any deletion or reset (below). Make a backup **once a week**, and before a large import. Keep the backup file somewhere other than this computer, such as a USB memory stick, or a second drive.
 
 A backup is not encrypted. Anyone who has the file can read the leads in it, so keep it somewhere safe.
 
@@ -418,6 +494,23 @@ A backup is not encrypted. Anyone who has the file can read the leads in it, so 
 4. The app saves the file and checks it. It then shows "Backup saved and checked" with the file's full path. The file is named with the date and time, for example `ai-lead-desk-backup-2026-12-11-101530.db`.
 
 Every backup gets a new name, so an earlier backup is never overwritten. Cancelling the folder choice does nothing.
+
+**Automatic backups before a deletion or reset:** before any leads are deleted, or the app is reset, a backup of all your data is saved in the `backups` folder inside the data folder (INSTALLATION.md says where that is). Its name shows what it was made for and when:
+
+- `before-delete-` followed by the date and time: after deleting selected leads, or the leads of one upload.
+- `before-delete-all-` followed by the date and time: after **Delete all leads**.
+- `before-reset-` followed by the date and time: after **Reset the app**.
+
+For example: `before-reset-2026-12-17-101530.db`. The app never deletes these files. If a backup cannot be made, nothing is deleted.
+
+**Getting data back after a deletion or reset:**
+
+1. Go to **Settings**, then **Backup and restore**, and click **Restore from a backup**.
+2. Choose the file from the `backups` folder. Its name starts with `before-delete` or `before-reset`, and it ends in `.db`. The **Open data folder** button in Settings opens the data folder, where the `backups` folder is.
+3. The app checks the file and shows what it holds. Nothing has changed yet.
+4. Read the warning, then click **Restore backup**.
+
+Restoring replaces everything in the app with what the backup holds, settings included. Anything added or changed after that backup was made is lost. Before replacing anything, the app saves your current data as a `pre-restore-` copy in the same folder. Restore a backup only when you want to go back to it.
 
 **Restoring a backup:**
 
@@ -445,8 +538,10 @@ These are known limits, not bugs we are hiding. Plan around them.
 - **Reminders alert only while the app is open or minimised.** If you close the app, nothing alerts until you open it again. Missed reminders appear when you reopen the app.
 - **Missed reminders get no Windows notification.** They appear in the app only.
 - **Nothing is sent or recorded automatically.** Emails, WhatsApp messages and calls must be logged by you.
-- **Saved calls and records cannot be edited or deleted.** Add a note to correct a mistake.
-- **Leads, meetings and companies cannot be deleted.** Archive or cancel them instead.
+- **Saved calls and records cannot be edited, and cannot be deleted on their own.** They are removed only together with their lead. Add a note to correct a mistake.
+- **Meetings and companies cannot be deleted on their own.** Cancel a meeting, or archive a company. Deleting a lead also removes its meetings.
+- **A deletion or reset cannot be undone**, except by restoring a backup. A restore also removes anything added after that backup was made.
+- **Remarks are saved as notes only.** The app does not read, score or judge them. A local AI that could help with this is planned for later. It is not part of version 1.1.
 - **Closing the window throws away a half-filled form without asking.** Moving to another page in the app asks first. Save forms before you close the window.
 - **Logging a call does not change the lead's status.** Change the status on the lead's page.
 - **Renaming a call outcome or follow-up category does not change the records already saved** with the old name.
@@ -455,7 +550,7 @@ These are known limits, not bugs we are hiding. Plan around them.
 - **Lead status figures show the present.** The Lead status distribution and conversion show the statuses as they are now, whatever period you choose.
 - **An import does not overwrite a company's details.** It only fills in details that are blank.
 - **An import does not add to the "Interested leads" figure** for a period, even if it brings in or changes a lead with that status.
-- **Only one sheet at a time** can be imported, and old `.xls` files are not supported.
+- **Import limits:** 10,000 rows, 100 columns and 10 MB, and one sheet at a time. Old `.xls` files are not supported.
 - **Restoring replaces everything.** Use it only when you mean to go back to the backup.
 - **Printing uses the Windows print window.** The print layout was checked on screen; the real printer dialog has not yet been tested.
 - **Phone numbers can show an apostrophe** in a CSV opened in Excel (section 13).
