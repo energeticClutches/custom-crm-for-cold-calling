@@ -178,6 +178,8 @@ export interface ImportSheetPreview {
   fieldChoices: ImportFieldChoice[];
   /** For every column, how many data rows have something in it. */
   columnFilled: number[];
+  /** Columns whose text is joined into the Remarks (notes), in column order; used while the Remarks column is unchanged. */
+  notesColumns: number[];
   /** Row number of the headings; null when the sheet has none and every row is data. */
   headingRow: number | null;
   warnings: string[];
@@ -190,6 +192,8 @@ export interface ImportFileInfo {
   fileName: string;
   sheets: { name: string; rowCount: number }[];
   preview: ImportSheetPreview;
+  /** Set when the sheet opened first is not the first sheet of the workbook, and why. */
+  openedSheetNote: string | null;
 }
 
 export type ImportRowState = 'new' | 'duplicate' | 'invalid' | 'blank' | 'merged';
@@ -243,6 +247,10 @@ export interface ImportResult {
   /** The upload record these leads belong to. */
   batchId: number;
   rows: ImportRowResult[];
+  /** The sheet of the file that was imported. */
+  sheetName: string;
+  /** The other sheets of the workbook, which were not imported. */
+  otherSheets: string[];
 }
 
 /** One recorded upload, with how many of its leads still exist. */

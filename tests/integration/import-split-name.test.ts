@@ -30,8 +30,10 @@ describe('lead lists with separate first and last names', () => {
       ['Other', 'Person', '', 'Send a mail', ''],
       ['Third', 'Person', 'Busy', '', ''],
     );
-    const notes = result.layout.mapping.notes!;
-    expect(result.rows.map((r) => r.cells[notes])).toEqual(['Called once\nFollow up\n2026-12-31', 'Send a mail', 'Busy']);
+    // The cells are left as they are; the checker lists the columns whose text is joined into the notes
+    // (the import itself is checked in import-fixes.test.ts).
+    expect(result.layout.mapping.notes).toBe(2);
+    expect(result.layout.notesColumns).toEqual([2, 3, 4]);
     expect(result.warnings).toContain('Column D has no heading. Its text is added to the remarks.');
   });
 

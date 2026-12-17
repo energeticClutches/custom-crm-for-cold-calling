@@ -156,18 +156,11 @@ const isBlank = (cells: string[]) => cells.every((c) => c === '');
 const usedWidth = (cells: string[]) => cells.findLastIndex((c) => c !== '') + 1;
 
 /**
- * People jot extra notes in the unheaded cells beside the remarks. Adds them to the
- * remarks, so they are not left behind. Returns the columns that were added.
+ * People jot extra notes in the unheaded cells to the right of the remarks. These columns
+ * are joined into the notes too, so they are not left behind. Returns those columns.
  */
-function keepStrayNotes(notes: number | undefined, rows: ImportRow[], unheaded: number[]): number[] {
-  const stray = notes === undefined ? [] : unheaded.filter((i) => i > notes);
-  for (const row of rows) {
-    const extra = stray.map((i) => row.cells[i]).filter(Boolean);
-    if (notes !== undefined && extra.length > 0) {
-      row.cells[notes] = [row.cells[notes], ...extra].filter(Boolean).join('\n');
-    }
-  }
-  return stray;
+function strayNotesColumns(notes: number | undefined, unheaded: number[]): number[] {
+  return notes === undefined ? [] : unheaded.filter((i) => i > notes);
 }
 
 const rowRange = (rows: number[]) => (rows.length === 1 ? `Row ${rows[0]}` : `Rows ${rows[0]} to ${rows[rows.length - 1]}`);
@@ -185,7 +178,7 @@ export function buildSheet(name: string, grid: ImportRow[]): SheetData {
     rows: [],
     warnings: [],
     problem,
-    layout: { mapping: {}, choices: [], warnings: [] },
+    layout: { mapping: {}, choices: [], warnings: [], notesColumns: [] },
     headingRow: null,
     columnFilled: [],
   });
@@ -245,10 +238,12 @@ export function buildSheet(name: string, grid: ImportRow[]): SheetData {
   const layout = detectLayout(headers, rows);
   const claimed = new Set(Object.values(layout.mapping));
   const strayCandidates = unheaded.filter((i) => !claimed.has(i));
-  for (const i of keepStrayNotes(layout.mapping.notes, rows, strayCandidates)) {
+  const stray = strayNotesColumns(layout.mapping.notes, strayCandidates);
+  for (const i of stray) {
     const at = warnings.indexOf(noHeading(i));
     warnings[at] += ' Its text is added to the remarks.';
   }
+  layout.notesColumns = [...layout.notesColumns, ...stray].sort((a, b) => a - b);
   warnings.push(...layout.warnings);
 
   return {

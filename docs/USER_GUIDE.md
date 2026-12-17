@@ -100,7 +100,7 @@ Use this to bring in a list you already have.
 
 1. Go to **My Leads** and click **Import**.
 2. **Choose file.** Pick an Excel file (`.xlsx`) or a CSV file (`.csv`). Old Excel files (`.xls`) are not supported; save them as `.xlsx` first. The first row must hold the column headings, and one column must hold the contact name.
-3. **Map columns.** The app matches your headings to its fields automatically. Check the preview. For each field, choose which column fills it, or leave it as "Not imported". **Contact name** must be matched. If the file has several sheets, choose the one to import. Click **Check rows** when ready. (**Choose another file** goes back.)
+3. **Map columns.** The app matches your headings to its fields automatically. Check the preview. For each field, choose which column fills it, or leave it as "Not imported". **Contact name** must be matched. If the file has several sheets, the app opens the first one (or, if the first is a cover page with no names, the one that looks most like a list of leads) and says which sheet it will import and which sheets it will not; choose another sheet above if needed. Click **Check rows** when ready. (**Choose another file** goes back.)
 4. **Check rows.** The app shows how many rows are new, how many look like duplicates, how many have errors and how many are empty. Errors are listed with the reason. For duplicates, choose what should happen (section 5). Click **Continue**.
 5. **Confirm.** The app says how many leads will be added, updated or skipped. Click **Import now**, or **Back** to change something.
 6. **Results.** Each row is listed as Added, Updated, Skipped or Failed. Use **Save error report** to keep a list of the rows that did not import. Click **Go to leads** when done, or **Import another file**.
@@ -110,6 +110,10 @@ Limits: 10,000 rows, 100 columns, 10 MB, and one sheet at a time.
 Good to know:
 
 - Nothing is imported until you click **Import now**. Checking the file changes nothing.
+- The results page names the sheet that was imported and the other sheets that were not.
+- If a row has a number only in the second phone column, it is saved as the Mobile number. A phone cell with an extension or a note ("9876543231 ext 12", "(office)") keeps the main number; the extension is dropped and the row shows a warning.
+- If the sheet has several remark columns (Remarks, Remark, Comments, Feedback, Notes), their text is joined into the lead's notes, one per line, in column order. "Company Notes" is not imported. The Map step names the joined columns.
+- Placeholders such as "N/A", "none" or "-" in the title, company, LinkedIn or remarks cells are saved as blank, with a warning on the row.
 - The whole import is saved together, or not at all.
 - Dates in text are read day first: `05/12/2026` means 5 December. This changes only if the date format in Settings is `MM/dd/yyyy`.
 - If you have a file exported from this app, its headings match automatically when you import it again.

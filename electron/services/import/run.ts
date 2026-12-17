@@ -45,7 +45,12 @@ interface Run {
  * is. Existing leads and companies are changed only for rows the user chose to update.
  * Every row of the sheet appears in the result with what happened to it.
  */
-export function runImport(db: Db, sheet: SheetData, choices: Choices, fileName: string): ImportResult {
+export function runImport(
+  db: Db,
+  sheet: SheetData,
+  choices: Choices,
+  fileName: string,
+): Omit<ImportResult, 'sheetName' | 'otherSheets'> {
   return db.transaction(() => {
     const prepared = analyseSheet(db, sheet, choices.mapping);
     const decisions = checkDecisions(prepared, choices.decisions);

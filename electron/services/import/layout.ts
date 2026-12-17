@@ -17,6 +17,11 @@ export interface SheetLayout {
   /** For each field that has a column: which one, and why. */
   choices: ImportFieldChoice[];
   warnings: string[];
+  /**
+   * The columns whose text is joined into the lead's notes, in column order. Holds the
+   * column of `mapping.notes` and every other notes-like column (Remark, Comments, Feedback).
+   */
+  notesColumns: number[];
 }
 
 const LABELS = Object.fromEntries(IMPORT_FIELDS.map((f) => [f.key, f.label])) as Record<ImportFieldKey, string>;
@@ -337,13 +342,29 @@ export function detectLayout(headers: string[], rows: ImportRow[]): SheetLayout 
   /* 3. One column per field; the best claim wins and the others are reported. */
   const phoneClaims = claims.filter((c) => c.field === 'mobileNumber' || c.field === 'alternativeMobile');
   const chosen: Claim[] = [];
+  let notesColumns: number[] = [];
+  // "Company Notes" describes the company, not the call, so it is never joined into the lead's notes.
+  const aboutCompany = (column: number) => /\b(company|organi[sz]ation|firm|business)\b/.test(normalizeName(headers[column]!) ?? '');
   for (const field of IMPORT_FIELDS.map((f) => f.key)) {
     if (field === 'mobileNumber' || field === 'alternativeMobile') continue;
     const candidates = claims
       .filter((c) => c.field === field)
       .sort((a, b) => RANK[b.source] - RANK[a.source] || Number(b.exact ?? false) - Number(a.exact ?? false) || a.column - b.column);
-    const [winner, ...losers] = candidates;
-    if (!winner) continue;
+    const [first, ...others] = candidates;
+    if (!first) continue;
+    let winner = first;
+    let losers = others;
+    if (field === 'notes') {
+      // Several notes-like columns are all kept: their text is joined, in column order.
+      const joined = others.filter((c) => profiles[c.column]!.filled > 0 && !aboutCompany(c.column));
+      notesColumns = [first, ...joined].map((c) => c.column).sort((a, b) => a - b);
+      losers = others.filter((c) => !joined.includes(c));
+      if (joined.length > 0) {
+        const names = notesColumns.map((c) => quote(headers[c]!)).join(', ');
+        warnings.push(`${names} are all joined into ${LABELS.notes}, in column order, one per line. Empty cells and exact repeats are skipped.`);
+        winner = { ...first, reason: `${first.reason} Joined with the other notes columns: ${names}.` };
+      }
+    }
     chosen.push(winner);
     for (const loser of losers) {
       if (profiles[loser.column]!.filled === 0) continue;
@@ -381,5 +402,5 @@ export function detectLayout(headers: string[], rows: ImportRow[]): SheetLayout 
     mapping[key] = c.column;
     choices.push({ key, column: c.column, source: c.source, reason: c.reason });
   }
-  return { mapping, choices, warnings };
+  return { mapping, choices, warnings, notesColumns };
 }

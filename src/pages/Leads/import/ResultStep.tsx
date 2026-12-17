@@ -40,6 +40,15 @@ export function ResultStep({
 
   return (
     <div className="flex flex-col gap-4">
+      {result.otherSheets.length > 0 && (
+        <Card>
+          <p className="text-sm text-slate-700">
+            Imported the sheet "{result.sheetName}". The other {result.otherSheets.length === 1 ? 'sheet was' : 'sheets were'} not imported:{' '}
+            {result.otherSheets.map((name) => `"${name}"`).join(', ')}. To import {result.otherSheets.length === 1 ? 'it' : 'one of them'},
+            choose the file again and pick that sheet.
+          </p>
+        </Card>
+      )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
         <StatCard label="Rows in file" value={result.total} />
         <StatCard label="Added" value={result.created} />

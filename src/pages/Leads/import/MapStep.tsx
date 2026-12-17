@@ -26,6 +26,9 @@ export function MapStep({
   onNext: () => void;
 }) {
   const used = new Set(Object.values(mapping).filter((v) => v !== undefined));
+  // Other notes-like columns are joined into the Remarks while the Remarks column is the one that was found.
+  if (mapping.notes !== undefined && preview.notesColumns.includes(mapping.notes)) preview.notesColumns.forEach((c) => used.add(c));
+  const otherSheets = file.sheets.filter((_, i) => i !== preview.sheet).map((s) => `"${s.name}"`);
   // Blank columns with no heading are simply ignored; they are not worth mentioning.
   const unused = preview.headers.filter((h, i) => !used.has(i) && !(preview.columnFilled[i] === 0 && /^Column [A-Z]+$/.test(h)));
   const needsName = mapping.contactName === undefined && mapping.firstName === undefined && mapping.lastName === undefined;
@@ -51,6 +54,13 @@ export function MapStep({
             disabled={busy}
             onChange={(e) => onSheet(Number(e.target.value))}
           />
+          {file.openedSheetNote !== null && file.preview.sheet === preview.sheet && (
+            <p className="mt-3 text-xs text-slate-700">{file.openedSheetNote}</p>
+          )}
+          <p className="mt-3 text-xs text-slate-700">
+            This file has {file.sheets.length} sheets. Only the sheet "{file.sheets[preview.sheet]?.name}" will be imported. Not imported:{' '}
+            {otherSheets.join(', ')}. To import another sheet, choose it above and import again afterwards.
+          </p>
         </Card>
       )}
 

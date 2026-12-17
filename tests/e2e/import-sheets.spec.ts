@@ -174,6 +174,7 @@ async function runCase(app: RunningApp, c: SheetCase): Promise<{ seen: Seen; che
   await expect(page.getByRole('button', { name: 'Check rows' })).toBeVisible();
   const mapMs = Date.now() - t0;
   const firstView = c.sheet !== undefined ? await scrapeMap(page) : null;
+  if (c.mapText) for (const pattern of c.mapText) await expect(page.locator('main')).toContainText(pattern);
   if (c.sheet !== undefined) {
     await page.getByLabel('Sheet to import').selectOption(String(c.sheet));
     await page.waitForTimeout(300);
@@ -196,6 +197,7 @@ async function runCase(app: RunningApp, c: SheetCase): Promise<{ seen: Seen; che
   await expect(page.getByRole('button', { name: 'Go to leads' })).toBeVisible({ timeout: 120_000 });
   ms['import'] = Date.now() - t;
   const result = await mainText(page);
+  if (c.resultText) for (const pattern of c.resultText) expect(result.replace(/\s+/g, ' ')).toMatch(pattern);
   const diffs = c.bigFile ? await checkBig(page) : !c.expected ? [] : compare(c.expected, await savedLeads(page));
   return { seen, check, confirm, result, diffs, ms };
 }

@@ -33,14 +33,25 @@ export interface PreparedRow {
   note: string;
 }
 
-/** Text people type to mean "nothing" in a phone or email cell. */
-const PLACEHOLDER = /^(n\.?\/?a\.?|nil|none|null|-+|\.+)$/i;
+/**
+ * Text people type to mean "nothing" in a cell: N/A, NA, nil, none, null, unknown, dashes,
+ * dots, "?". Only a cell that is nothing but this counts, so "Nano Co" and "Nilgiri Foods" stay.
+ */
+const PLACEHOLDER = /^(#?n\.?\/?a\.?|nil|none|null|unknown|not (?:available|applicable)|tbd|tba|[-\u2010-\u2015_.]+|\?+)$/i;
 
 const SCHEMA_FIELDS: Record<string, ImportFieldKey> = { 'company.name': 'companyName' };
 
 interface Context {
   mapping: ColumnMapping;
   defaultStatus: string;
+  /** Columns whose text is joined into the notes, in column order. */
+  notesColumns: number[];
+}
+
+/** The columns joined into the notes: the detected ones, or just the one the user chose instead. */
+function notesColumnsFor(sheet: SheetData, mapping: ColumnMapping): number[] {
+  if (mapping.notes === undefined) return [];
+  return sheet.layout.notesColumns.includes(mapping.notes) ? sheet.layout.notesColumns : [mapping.notes];
 }
 
 /** The lead form values for a person. The lead status is the app's default, never sheet data. */
@@ -96,13 +107,23 @@ function readRow(row: ImportRow, context: Context): RowRead {
     return column === undefined ? '' : unguardCsvCell(row.cells[column] ?? '').trim();
   };
   const text = (key: ImportFieldKey) => cell(key).replace(/\s*\r?\n\s*/g, ' ').replace(/\s+/g, ' ');
-  const withoutPlaceholder = (key: ImportFieldKey) => {
-    const value = cell(key);
-    if (PLACEHOLDER.test(value)) {
-      warnings.push(`${FIELD_LABELS[key]} "${value}" was treated as empty.`);
-      return '';
+  /** A placeholder such as "N/A" or "-" becomes blank, with a warning on the row. */
+  const blankIfPlaceholder = (key: ImportFieldKey, value: string) => {
+    if (!PLACEHOLDER.test(value)) return value;
+    const warning = `${FIELD_LABELS[key]} "${value}" was treated as empty.`;
+    if (!warnings.includes(warning)) warnings.push(warning);
+    return '';
+  };
+  const withoutPlaceholder = (key: ImportFieldKey) => blankIfPlaceholder(key, cell(key));
+  const textWithoutPlaceholder = (key: ImportFieldKey) => blankIfPlaceholder(key, text(key));
+  /** The text of every notes column, in column order, one per line; empty cells and exact repeats are skipped. */
+  const notes = () => {
+    const lines: string[] = [];
+    for (const column of context.notesColumns) {
+      const value = blankIfPlaceholder('notes', unguardCsvCell(row.cells[column] ?? '').trim());
+      if (value !== '' && !lines.includes(value)) lines.push(value);
     }
-    return value;
+    return lines.join('\n');
   };
 
   const contactName = text('contactName') || [text('firstName'), text('lastName')].filter(Boolean).join(' ');
@@ -110,6 +131,11 @@ function readRow(row: ImportRow, context: Context): RowRead {
   /** The numbers in one phone cell, repaired and split; digits lost to scientific notation are an error. */
   const numbersIn = (key: 'mobileNumber' | 'alternativeMobile'): string[] => {
     const numbers = splitNumbers(withoutPlaceholder(key));
+    for (const n of numbers) {
+      if (n.dropped !== undefined) {
+        warnings.push(`${FIELD_LABELS[key]}: "${n.dropped}" was dropped from the number. The main number ${n.text} was kept.`);
+      }
+    }
     const lost = numbers.find((n) => n.lost);
     if (lost) {
       fail(key, `${FIELD_LABELS[key]} is in scientific notation (${lost.text}), so digits are lost. Format the column as Text in Excel.`);
@@ -120,8 +146,13 @@ function readRow(row: ImportRow, context: Context): RowRead {
   const first = numbersIn('mobileNumber');
   const second = numbersIn('alternativeMobile');
   // Two numbers in the mobile cell become mobile and alternative, unless the alternative column has its own.
-  const mobileNumber = first[0] ?? '';
+  let mobileNumber = first[0] ?? '';
   let alternativeMobile = second[0] ?? first[1] ?? '';
+  // A number only in the second column is the mobile number, so the lead shows a phone in the list.
+  if (mobileNumber === '' && alternativeMobile !== '') {
+    mobileNumber = alternativeMobile;
+    alternativeMobile = second[1] ?? '';
+  }
   if (alternativeMobile !== '' && mobileNumber !== '' && samePhone(alternativeMobile, mobileNumber)) alternativeMobile = '';
   const dropped = [...(second[0] === undefined ? first.slice(2) : first.slice(1)), ...second.slice(1)].filter(
     (n) => !samePhone(n, mobileNumber) && !samePhone(n, alternativeMobile),
@@ -130,13 +161,13 @@ function readRow(row: ImportRow, context: Context): RowRead {
 
   const person: Person = {
     contactName,
-    companyName: text('companyName'),
-    designation: text('designation'),
+    companyName: textWithoutPlaceholder('companyName'),
+    designation: textWithoutPlaceholder('designation'),
     mobileNumber: failed.has('mobileNumber') ? cell('mobileNumber') : mobileNumber,
     alternativeMobile: failed.has('alternativeMobile') ? cell('alternativeMobile') : alternativeMobile,
     email: withoutPlaceholder('email'),
-    linkedinUrl: text('linkedinUrl'),
-    notes: cell('notes'),
+    linkedinUrl: textWithoutPlaceholder('linkedinUrl'),
+    notes: notes(),
   };
   const provided = providedOf(person);
 
@@ -189,7 +220,11 @@ export function assertMapping(sheet: SheetData, mapping: ColumnMapping): void {
 export function analyseSheet(db: Db, sheet: SheetData, mapping: ColumnMapping): PreparedRow[] {
   assertMapping(sheet, mapping);
   const statuses = getSetting(db, 'lead_statuses');
-  const context: Context = { mapping, defaultStatus: statuses.find((s) => s.toLowerCase() === 'new') ?? statuses[0]! };
+  const context: Context = {
+    mapping,
+    defaultStatus: statuses.find((s) => s.toLowerCase() === 'new') ?? statuses[0]!,
+    notesColumns: notesColumnsFor(sheet, mapping),
+  };
   const saved = buildLeadIndex(db);
   const inFile = new DuplicateIndex<number>();
   const companies = companiesByName(db);

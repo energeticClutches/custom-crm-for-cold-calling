@@ -28,6 +28,9 @@ export interface SheetCase {
   expected?: Expected[];
   /** Which sheet of the workbook to import (default: the one the app opens). */
   sheet?: number;
+  /** Text the Map step must show (after the sheet is opened) and the result page must show. */
+  mapText?: RegExp[];
+  resultText?: RegExp[];
   /** True when the app is expected to refuse the file at the Map step. */
   refuse?: RegExp;
   /** A known, reported defect: the check is expected to fail until it is fixed (see KNOWN_ISSUES.md). */
@@ -121,12 +124,12 @@ export const CASES: SheetCase[] = [
       ]);
     },
     // The person's own numbers (direct dial, then mobile) are kept; the company switchboard is the third column and is not.
-    // Where a row has nothing in the first phone column, its second number stays in the alternative number (KI-30).
+    // Where a row has nothing in the first phone column, its second number becomes the mobile number (KI-30).
     expected: [
       { name: 'Anil Mehta', company: 'Mehta Mills', title: 'VP Sales', email: 'anil@mehta.example', mobile: '+91 22 4000 0001', alt: '+91 98200 00001', linkedin: 'https://www.linkedin.com/in/anil-mehta' },
       { name: 'Bina Joshi', company: 'Joshi Fabrics', title: 'Buyer', email: 'bina@joshi.example', mobile: '+91 22 4000 0002', linkedin: 'https://www.linkedin.com/in/bina-joshi' },
       { name: 'Carl Dsouza', company: 'Dsouza Dyes', title: 'Owner', email: 'carl@dsouza.example', linkedin: 'https://www.linkedin.com/in/carl-dsouza' },
-      { name: 'Dia Nair', company: 'Nair Knits', title: 'Manager', email: 'dia@nair.example', alt: '+91 98200 00004', linkedin: 'https://www.linkedin.com/in/dia-nair' },
+      { name: 'Dia Nair', company: 'Nair Knits', title: 'Manager', email: 'dia@nair.example', mobile: '+91 98200 00004', linkedin: 'https://www.linkedin.com/in/dia-nair' },
       { name: 'Esha Pillai', company: 'Pillai Prints', title: 'Director', email: 'esha@pillai.example', mobile: '+91 22 4000 0005', alt: '+91 98200 00005', linkedin: 'https://www.linkedin.com/in/esha-pillai' },
     ],
   },
@@ -144,8 +147,8 @@ export const CASES: SheetCase[] = [
     },
     expected: [
       { name: 'Farid Khan', company: 'Khan Exports', title: 'MD', email: 'farid@khan.example', mobile: '9811100001', alt: '9811100002' },
-      // Phone 1 empty: Phone 2 stays the alternative number (KI-30). "Alternate" is a third phone column and is not imported (spec 2.4).
-      { name: 'Gita Rane', company: 'Rane Co', alt: '9811100012' },
+      // Phone 1 empty: Phone 2 becomes the mobile number and Alternative stays blank (KI-30). "Alternate" is a third phone column and is not imported (spec 2.4).
+      { name: 'Gita Rane', company: 'Rane Co', mobile: '9811100012' },
       { name: 'Hari Om', company: 'Om Traders', mobile: '9811100021' },
       { name: 'Indu Sen', company: 'Sen Co', mobile: '9811100031' },
     ],
@@ -280,10 +283,11 @@ export const CASES: SheetCase[] = [
       { name: 'Case p same in alt', mobile: '9876543230' },
       { name: 'Case q or', mobile: '+91-98765-43227', alt: '+91-98765-43228' },
       // Case r: digits are gone for good; the row is reported as an error and not imported.
-      // Case s (an extension in the number) is an error row: see KI-32.
+      // Case s: the extension is dropped with a warning and the main number is kept (KI-32).
+      { name: 'Case s extension', mobile: '9876543231' },
       { name: 'Case t both columns', mobile: '9876543232', alt: '98765 43233' },
       { name: 'Case u semicolon', mobile: '9876543234', alt: '9876543235' },
-      { name: 'Case v number 2 in alt as float', alt: '9876543236' },
+      { name: 'Case v number 2 in alt as float', mobile: '9876543236' },
       { name: 'Case w long scientific real number', mobile: '919876543237' },
     ],
   },
@@ -370,7 +374,9 @@ export const CASES: SheetCase[] = [
         { name: 'Archive', rows: [['Name', 'Company', 'Mobile'], ['Old Person', 'Old Co', '9866600099']] },
       ]);
     },
-    sheet: 1,
+    // No manual choice: the app opens the Leads sheet by itself and says so (KI-35a).
+    mapText: [/The first sheet "Read me" has no column that holds contact names, so "Leads"/, /Only the sheet "Leads" will be imported\. Not imported: "Read me", "Archive"/],
+    resultText: [/Imported the sheet "Leads"\. The other sheets were not imported: "Read me", "Archive"/],
     expected: [
       { name: 'Sana Qureshi', company: 'Qureshi Co', mobile: '9866600001' },
       { name: 'Tara Bhat', company: 'Bhat Co', mobile: '9866600002' },
@@ -385,6 +391,8 @@ export const CASES: SheetCase[] = [
         { name: 'South', rows: [['Name', 'Company', 'Mobile'], ['Vani South', 'South Co', '9877700002']] },
       ]);
     },
+    mapText: [/This file has 2 sheets\. Only the sheet "North" will be imported\. Not imported: "South"/],
+    resultText: [/Imported the sheet "North"\. The other sheet was not imported: "South"/],
     expected: [{ name: 'Uday North', company: 'North Co', mobile: '9877700001' }],
   },
   {
@@ -419,13 +427,12 @@ export const CASES: SheetCase[] = [
     },
     expected: [
       { name: 'Aarav Singh', company: 'Singh Steel', title: 'GM', email: 'aarav@singh.example', mobile: '+91 11 4000 0001', alt: '+91 98100 00001', notes: 'prefers evenings' },
-      { name: 'Bhavna Sethi', company: 'Sethi Silks', title: 'Owner', email: 'bhavna@sethi.example', alt: '+91 98100 00002' },
+      { name: 'Bhavna Sethi', company: 'Sethi Silks', title: 'Owner', email: 'bhavna@sethi.example', mobile: '+91 98100 00002' },
     ],
   },
   {
     id: '15-blanks-and-placeholders',
     title: 'Blank cells, placeholders, invalid rows, whitespace',
-    knownFailure: 'KI-33: "N/A" and "-" typed into the title or LinkedIn cells are saved as they are',
     async build(dir) {
       return writeXlsx(at(dir, '15-blanks.xlsx'), [
         {
@@ -449,7 +456,8 @@ export const CASES: SheetCase[] = [
     expected: [
       { name: 'Blank Cells', mobile: '9899900001' },
       { name: 'Whitespace Cells', mobile: '9899900002' },
-      { name: 'Placeholder Email', company: 'Ph Co', mobile: '9899900003', notes: 'none' },
+      // "N/A", "-" and "none" in the title, LinkedIn and remarks cells are blank too (KI-33).
+      { name: 'Placeholder Email', company: 'Ph Co', mobile: '9899900003' },
       { name: 'Dash Phone', company: 'Dash Co', email: 'dash@example.com' },
       { name: 'No Contact Info', company: 'Nada Co' },
       { name: 'Linkedin No Scheme', company: 'Li Co', mobile: '9899900010', linkedin: 'linkedin.com/in/no-scheme' },
@@ -486,8 +494,8 @@ export const CASES: SheetCase[] = [
       ]);
     },
     expected: [
-      // "Feedback" is a second notes column: only "Remark" is kept, and the sheet says so (KI-31).
-      { name: 'Rajesh Kumar', company: 'Kumar Industries', title: 'Purchase Head', mobile: '0141-2345678', alt: '9414000001', email: 'rajesh@kumar.example', notes: 'Interested' },
+      // "Remark" and "Feedback" are both notes columns: their text is joined, in column order (KI-31).
+      { name: 'Rajesh Kumar', company: 'Kumar Industries', title: 'Purchase Head', mobile: '0141-2345678', alt: '9414000001', email: 'rajesh@kumar.example', notes: 'Interested\nSend price list' },
       { name: 'Sunita Devi', company: 'Devi Handicrafts', title: 'Owner', mobile: '0141-2345679', alt: '9414000002' },
     ],
   },
@@ -503,7 +511,7 @@ export const CASES: SheetCase[] = [
     },
     expected: [
       { name: 'Cleo Patra', company: 'Nile Corp', title: 'VP', email: 'cleo@nile.example', mobile: '+20 2 1000 0001', alt: '+20 100 000 0001', linkedin: 'https://www.linkedin.com/in/cleo-patra' },
-      { name: 'Dario Rossi', company: 'Roma Spa', title: 'CTO', email: 'dario@roma.example', alt: '+39 333 000 0002' },
+      { name: 'Dario Rossi', company: 'Roma Spa', title: 'CTO', email: 'dario@roma.example', mobile: '+39 333 000 0002' },
     ],
   },
   {
@@ -530,7 +538,26 @@ export const CASES: SheetCase[] = [
         ['Gus Hall', 'Big account, handle with care', 'Hall Ltd', 'Rita Rep', '9966600001', 'Remark text', 'Comment text'],
       ]);
     },
-    expected: [{ name: 'Gus Hall', company: 'Hall Ltd', mobile: '9966600001', notes: 'Remark text' }],
+    // "Company Notes" stays ignored; Remarks and Comments are joined (KI-31).
+    expected: [{ name: 'Gus Hall', company: 'Hall Ltd', mobile: '9966600001', notes: 'Remark text\nComment text' }],
+  },
+  {
+    id: '21-fix-pass-mixed',
+    title: 'Several notes columns, extensions, placeholders and a lone second phone in one sheet',
+    async build(dir) {
+      return writeCsv(at(dir, '21-fix-pass.csv'), [
+        ['Name', 'Company', 'Title', 'Phone 1', 'Phone 2', 'Remark', 'Feedback', 'Comments', 'LinkedIn'],
+        ['Ann Ext', 'Ext Co', 'Buyer', '9770000001 ext 12', '', 'Called', 'Called', 'Call back', 'N/A'],
+        ['Ben Second', 'Second Co', 'n/a', '', '9770000012', '', 'Wants a quote', '', '--'],
+        ['Cat Real', 'Nano Co', 'Nilgiri Head', '9770000021', '9770000022 (office)', 'None', '', '', 'linkedin.com/in/cat-real'],
+      ]);
+    },
+    mapText: [/"Remark", "Feedback", "Comments" are all joined into Remarks, in column order/],
+    expected: [
+      { name: 'Ann Ext', company: 'Ext Co', title: 'Buyer', mobile: '9770000001', notes: 'Called\nCall back' },
+      { name: 'Ben Second', company: 'Second Co', mobile: '9770000012', notes: 'Wants a quote' },
+      { name: 'Cat Real', company: 'Nano Co', title: 'Nilgiri Head', mobile: '9770000021', alt: '9770000022', linkedin: 'linkedin.com/in/cat-real' },
+    ],
   },
 ];
 

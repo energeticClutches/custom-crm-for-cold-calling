@@ -27,9 +27,41 @@ function preview(sheet: SheetData, index: number): ImportSheetPreview {
     suggestedMapping: sheet.layout.mapping,
     fieldChoices: sheet.layout.choices,
     columnFilled: sheet.columnFilled,
+    notesColumns: sheet.layout.notesColumns,
     headingRow: sheet.headingRow,
     warnings: sheet.warnings,
     problem: sheet.problem,
+  };
+}
+
+/** True when the sheet can be imported and has a column that can hold the contact name. */
+function isLeadList(sheet: SheetData): boolean {
+  const { mapping } = sheet.layout;
+  return !sheet.problem && (mapping.contactName !== undefined || mapping.firstName !== undefined || mapping.lastName !== undefined);
+}
+
+/**
+ * The sheet to open first: the first one, unless it is a cover page with no usable
+ * columns and another sheet looks like a lead list. Then the best-looking sheet (the most
+ * recognised headings, then the most rows) is opened, and the reason is returned.
+ */
+export function chooseFirstSheet(sheets: SheetData[]): { index: number; note: string | null } {
+  const fallback = Math.max(0, sheets.findIndex((s) => !s.problem));
+  if (sheets.length < 2 || isLeadList(sheets[0]!)) return { index: sheets.length < 2 ? fallback : 0, note: null };
+  let best = -1;
+  sheets.forEach((sheet, i) => {
+    if (!isLeadList(sheet)) return;
+    const better = (other: SheetData) =>
+      sheet.layout.choices.length > other.layout.choices.length ||
+      (sheet.layout.choices.length === other.layout.choices.length && sheet.rows.length > other.rows.length);
+    if (best < 0 || better(sheets[best]!)) best = i;
+  });
+  if (best < 0) return { index: fallback, note: null };
+  const first = sheets[0]!;
+  const why = first.problem ? `cannot be imported (${first.problem.replace(/\.$/, '')})` : 'has no column that holds contact names';
+  return {
+    index: best,
+    note: `The first sheet "${first.name}" ${why}, so "${sheets[best]!.name}", the sheet that looks most like a list of leads, was opened instead. Choose another sheet below if that is wrong.`,
   };
 }
 
@@ -57,12 +89,13 @@ export function createImportSessions() {
     async open(filePath: string): Promise<ImportFileInfo> {
       const sheets = await readImportFile(filePath);
       current = { token: randomUUID(), fileName: path.basename(filePath), sheets, imported: null };
-      const first = Math.max(0, sheets.findIndex((s) => !s.problem));
+      const first = chooseFirstSheet(sheets);
       return {
         token: current.token,
         fileName: current.fileName,
         sheets: sheets.map((s) => ({ name: s.name, rowCount: s.rows.length })),
-        preview: preview(sheets[first]!, first),
+        preview: preview(sheets[first.index]!, first.index),
+        openedSheetNote: first.note,
       };
     },
 
@@ -78,7 +111,8 @@ export function createImportSessions() {
       const s = session(input.token);
       if (s.imported) throw new AppError('CONFLICT', 'This file has already been imported. Choose it again to repeat.');
       const sheet = sheetOf(s, input.sheet);
-      const result = runImport(db, sheet, input, s.fileName);
+      const otherSheets = s.sheets.filter((other) => other !== sheet).map((other) => other.name);
+      const result = { ...runImport(db, sheet, input, s.fileName), sheetName: sheet.name, otherSheets };
       s.imported = { sheet, result };
       return result;
     },

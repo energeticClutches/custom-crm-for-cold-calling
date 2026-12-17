@@ -9,6 +9,8 @@
 export interface RepairedNumber {
   text: string;
   lost: boolean;
+  /** An extension or trailing text that was cut off to keep the main number ("ext 12", "(office)"). */
+  dropped?: string;
 }
 
 const SCIENTIFIC = /^(\+?)(\d+)(?:\.(\d+))?e([+-]?\d+)$/i;
@@ -39,20 +41,50 @@ export function repairNumber(value: string): RepairedNumber {
   return { text, lost: false };
 }
 
+const DIGITS_ONLY_NUMBER = /^[\s(]*\+?[\d\s().-]+$/;
+/** Trailing parts that are not part of a number: "(office)", "ext 12", "x12", "ext. 12", "office". */
+const TRAILING = [
+  /\s*\([^()]*\p{L}[^()]*\)\s*$/u,
+  /[\s,;-]*(?:ext(?:ension|n)?\.?|x|#)\s*:?\s*\d{1,6}\s*$/i,
+  /[\s,;-]+\p{L}[\p{L}\s.]*$/u,
+];
+
+/**
+ * Cuts an extension or trailing text off a phone cell and keeps the main number. Only done
+ * when what is left reads as a whole phone number (7 to 15 digits); otherwise the cell is
+ * returned unchanged so the caller can refuse it.
+ */
+function withoutTrailingText(part: string): { text: string; dropped?: string } {
+  let text = part.trim();
+  const removed: string[] = [];
+  for (let round = 0; round < 4; round++) {
+    const rule = TRAILING.find((r) => r.test(text));
+    if (!rule) break;
+    removed.unshift(text.slice(text.search(rule)).replace(/^[\s,;-]+/, '').trim());
+    text = text.replace(rule, '').trim();
+  }
+  const digits = text.replace(/\D/g, '').length;
+  if (removed.length === 0 || !DIGITS_ONLY_NUMBER.test(text) || digits < 7 || digits > 15) return { text: part };
+  return { text, dropped: removed.join(' ') };
+}
+
 const SEPARATORS = /[,;|\r\n]+|\s*\/\s*|\s+or\s+|\s+&\s+/i;
 const digitCount = (text: string) => text.replace(/\D/g, '').length;
 
 /**
  * The numbers in one cell. Two numbers separated by a comma, semicolon, slash, "or",
  * "&" or a new line are returned separately. A cell is only split when every part has
- * at least 7 digits, so "022/2345" or a number with a stray slash stays whole.
+ * at least 7 digits, so "022/2345" or a number with a stray slash stays whole. An
+ * extension or trailing text ("ext 12", "(office)") is cut off and reported in `dropped`.
  */
 export function splitNumbers(cell: string): RepairedNumber[] {
   const trimmed = cell.trim();
   if (trimmed === '') return [];
   const parts = trimmed.split(SEPARATORS).map((p) => p.trim()).filter((p) => p !== '');
-  const usable = parts.length > 1 && parts.every((p) => digitCount(repairNumber(p).text) >= 7 || SCIENTIFIC.test(p));
-  return (usable ? parts : [trimmed]).map(repairNumber);
+  const cleaned = parts.map(withoutTrailingText);
+  const usable = parts.length > 1 && cleaned.every((p) => digitCount(repairNumber(p.text).text) >= 7 || SCIENTIFIC.test(p.text));
+  const chosen = usable ? cleaned : [withoutTrailingText(trimmed)];
+  return chosen.map(({ text, dropped }) => ({ ...repairNumber(text), ...(dropped === undefined ? {} : { dropped }) }));
 }
 
 /** True for a cell that holds one or more phone numbers, however the spreadsheet wrote them. */
@@ -62,7 +94,7 @@ export function looksLikePhone(cell: string): boolean {
   return numbers.every(({ text, lost }) => {
     if (lost) return true;
     if (LOOKS_LIKE_DATE.test(text) || text.includes('@')) return false;
-    if (!/^[\s(]*\+?[\d\s().-]+$/.test(text)) return false;
+    if (!DIGITS_ONLY_NUMBER.test(text)) return false;
     const digits = digitCount(text);
     return digits >= 7 && digits <= 15;
   });
