@@ -125,7 +125,7 @@ export function ReminderBrowser({
           />
         )}
       </div>
-      {data && data.total > data.pageSize && (
+      {data && data.total > PAGE_SIZES[0] && (
         <Pagination
           page={data.page}
           pageSize={pageSize}

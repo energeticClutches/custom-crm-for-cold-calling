@@ -352,3 +352,22 @@ Audited at `1fceac4` on 2026-12-11 against section 19 of the specification, the 
 | Tests | `npm run check` (398 pass), `npm run test:e2e` (2 pass), `npm run dist`, `pack:smoke` after the fixes | PASS |
 | Installer and uninstaller, clean-machine install, Start Menu, real Windows notification and print dialog | Not run, by instruction | NOT TESTED |
 | Documentation | User guide is a stub (18 lines); `docs-writer` has not run yet | FAIL (pending) |
+
+## Independent test of Version 1.1 (2026-12-17)
+
+All with synthetic files in temporary folders, the built app, `AI_LEAD_DESK_DATA_DIR` set to a temporary folder (`tests/e2e/app.ts` refuses anything else) and the file dialogs faked. Nothing outside the project and the temporary folders was opened.
+
+| Area | Check | Result |
+|---|---|---|
+| Import | 26 sheets (and 11 unusable files) through the wizard, every saved lead compared field by field (`import-sheets.spec.ts`): old nine columns with notes in unheaded columns, sales-database export, Phone 1/2/Alternate, Full Name, banner and blank rows, messy headings, no heading row, 22 phone formats, same person on several rows, CSV with BOM/semicolon/accents/non-Latin/quotes/line breaks (also Windows-1252 and UTF-16), two-sheet workbooks, link cells, CRM export, camelCase, local-style headings, two emails and HQ phone, blanks and placeholders | PASS after KI-25, KI-26, KI-27 were fixed; KI-30 to KI-35 open |
+| Import limits | 10,000 rows (CSV and xlsx) import in order, all fields right, in about 2-3 s; 10,001 refused with the limit message; empty, headings-only, text renamed .xlsx, binary renamed .csv, 150 columns, over 10 MB, .xls, .txt each refused with a plain message | PASS |
+| Import again | The same file again changes nothing; "Update" fills a blank alternative number and a blank email only | PASS |
+| Delete selected / one upload / all / reset | Counts in the dialog equal what is removed; a backup is made first and holds the old data; restoring it returns leads, calls, follow-ups, reminders and meetings; wrong words keep the button disabled; deleting the last lead of the last page shows the remaining page | PASS |
+| Reminders of deleted leads | A reminder 22 s away for a deleted lead never alerts; the same for a kept lead does (one notification) | PASS |
+| Single call | `window.api.calls` has only create, list and filterOptions; the call dialog has no delete or edit; the Delete key does nothing | PASS |
+| Reset | Settings (including a new status) and templates survive; import, call, dashboard, reports and end of day work straight after | PASS |
+| Lists | 100 by default, 100/250/500/1000 on Leads, Calls, Follow-ups, Reminders, Meetings; file order across pages and sizes; sorting by name and back to sheet order; blank cells blank | PASS after KI-28 and KI-29 |
+| 1000 rows | Leads 0.4 s, Calls 0.4-0.5 s, Reminders 0.5 s, Follow-ups 1.2 s, Meetings 1.4 s to show; worst frame while scrolling 17-55 ms, no long tasks | PASS |
+| Not tested | Real Windows file dialogs and print dialog (by the rules); the installed app and installer | NOT TESTED |
+
+Tests added: `tests/unit/import-qa.test.ts` (9), `tests/e2e/import-sheets.spec.ts` with `import-sheets.ts` (38 tests; case 15 is expected to fail until KI-33 is fixed), `tests/e2e/delete-reset-qa.spec.ts` (2), `tests/e2e/lists-qa.spec.ts` (2). `npm run check`: 47 files, 576 tests pass. All 47 Playwright tests pass, and so does `npm run test:electron`.

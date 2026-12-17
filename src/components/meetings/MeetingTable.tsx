@@ -104,7 +104,7 @@ export function MeetingTable({
         </span>
       ),
     },
-    { key: 'platform', header: 'Platform', render: (m) => m.platform || <span className="text-xs text-slate-400">Not set</span> },
+    { key: 'platform', header: 'Platform', render: (m) => m.platform },
     { key: 'status', header: 'Status', render: (m) => <StatusBadge status={m.status} /> },
     {
       key: 'reminder',

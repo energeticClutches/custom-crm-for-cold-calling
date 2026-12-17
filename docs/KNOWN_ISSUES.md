@@ -65,6 +65,12 @@
 - **Dates in imported text are read day first** (05/12/2026 is 5 December) unless the date format setting is `MM/dd/yyyy`.
 - **An import does not overwrite saved company details.** Updating a lead only fills a company's blank fields; differences are listed as warnings in the results.
 - **Closing the app window discards a half-filled form without asking.** Moving to another page inside the app does ask.
+- **KI-30 (medium, open): when a row has nothing in the first phone column, its second column's number stays in the Alternative number and Mobile is blank.** Spec 2.4 says first column = mobile, second = alternative, and that is what is built, but a lead with a number only in the second column then shows no phone in the list. Sheets: `03-phones.csv` (Gita Rane), `14-crm-export.csv`, a lead-tool export with Direct Phone / Mobile Phone. Decision for the user: move a lone second number into Mobile.
+- **KI-31 (medium, open): only one notes column is kept.** A sheet with both "Remark" and "Feedback" (or "Remarks" and "Comments") imports the first one; the other is only named in a warning ("also looks like Remarks"), so its text is lost. Spec 2.2 lists them as aliases of one field.
+- **KI-32 (low, open): a phone cell with an extension ("9876543231 ext 12") fails the whole row.** The lead is listed as an error and not imported, although name and company are good. Same for any phone cell with letters.
+- **KI-33 (low, open): "N/A" or "-" typed in the Title, LinkedIn or Company cells is saved as that text.** Phone and email placeholders are already treated as empty (with a warning); the other cells are not. Repro and expected-fail test: `tests/e2e/import-sheets.ts` case `15-blanks-and-placeholders`.
+- **KI-34 (low, open): two different people sharing one mailbox in one file ("info@") are listed as duplicates, and the default "Skip them" drops the second.** They are not merged; the user can choose "Import as new" per row in the Check step. Sheet: `09-same-person.csv` (Tom Lee).
+- **KI-35 (low, open): sheet and row-limit details.** (a) A workbook whose first sheet is a cover page opens that sheet with a red "Choose the column with the contact name" message; the sheet chooser is the only hint that others exist, and after an import nothing says other sheets were not imported. (b) The 10,000-row limit counts the span from the first to the last row, blank rows included, so 9,000 rows spread over 10,500 spreadsheet rows are refused with "10,500 rows". (c) A sheet with no heading row cannot have company or title found (nothing to tell them from other text); the Map step says no heading row was found.
 
 ### Settings, backup and restore
 
@@ -82,6 +88,14 @@
 - **Low free memory** on the development machine (about 2 GB free of 15.8 GB at inspection). Builds and packaging worked, but closing other apps during Phase 10 E2E runs is advisable.
 
 ## Resolved
+
+Found by the independent test of Version 1.1 (2026-12-17) and fixed by the tester, each with a test:
+
+- **KI-25 (high): the wrong column was chosen when two columns matched the same field.** A heading that only contained the words of a field ("Account Owner", "Company Domain Name", "Company Notes") beat the real "Company Name" or "Remarks" when it stood further left, so every lead got the sales rep's name as its company or someone else's note as its remarks. A heading that is one of the listed names now wins; owner, domain and manager headings are ignored. Tests: `tests/unit/import-qa.test.ts`, e2e cases `14` and `20`.
+- **KI-26 (medium): the company switchboard was kept and the person's direct dial dropped.** With "Work Direct Phone", "Mobile Phone" and "Corporate Phone" the checker treated "work" as a second-number word and ranked Corporate Phone above Work Direct Phone. Company, corporate, HQ and main-line columns now come last; "direct", "mobile" and "cell" are never second-number words. Tests: `import-qa.test.ts`, e2e case `02`.
+- **KI-27 (medium): a link cell with a different display text lost its address.** In Excel a cell showing "View profile" or "Email Zara" over a link was imported as that text, so the LinkedIn URL was wrong and the row was refused for an invalid email. The address of the link is now used unless the shown text already is the address. Tests: `import-qa.test.ts`, e2e case `13`.
+- **KI-28 (low): on the Reminders page the "Rows per page" choice vanished once the chosen size covered the list** (choose 250 with 150 reminders and 100 could not be chosen again). It now stays while the list has more than 100 rows. Test: `tests/e2e/lists-qa.spec.ts`.
+- **KI-29 (low): the Meetings list showed "Not set" for a blank platform**, against the rule that blank values stay blank. Test: `lists-qa.spec.ts`.
 
 Found and fixed by the final audit on 2026-12-11:
 

@@ -39,6 +39,7 @@ const IGNORED = new Set(IGNORED_HEADINGS.map(squash));
 const SECONDARY_WORDS = ['alt', 'alternate', 'alternative', 'secondary', 'second', 'other', 'landline', 'office', 'work', 'home', 'two'];
 const PHONE_WORDS = ['phone', 'phones', 'mobile', 'mobiles', 'cell', 'cellphone', 'telephone', 'tel', 'whatsapp', 'landline'];
 const IGNORED_WORDS = [
+  'owner', 'domain', 'manager',
   'website', 'web', 'url', 'site', 'industry', 'sector', 'location', 'city', 'state', 'country', 'region',
   'address', 'description', 'status', 'source', 'date', 'employees', 'size', 'revenue',
 ];
@@ -54,7 +55,10 @@ function partialHeading(normalized: string): HeadingClass | null {
   if (has(...PHONE_WORDS) || (has('contact') && has('number', 'no', 'num'))) {
     // "Phone 2" is the second number, "Phone 3" a later one, "Alternate phone" the second.
     const number = Number(words[words.length - 1]);
-    return field('mobileNumber', number >= 3 ? 2 : number === 2 || has(...SECONDARY_WORDS) ? 1 : 0);
+    // A company or head-office number is the last choice; a person's own direct dial or mobile is not "secondary".
+    const companyLine = has('company', 'corporate', 'hq', 'headquarters', 'switchboard', 'main', 'reception');
+    const own = has('direct', 'mobile', 'cell', 'personal');
+    return field('mobileNumber', number >= 3 || companyLine ? 2 : number === 2 || (has(...SECONDARY_WORDS) && !own) ? 1 : 0);
   }
   if (has(...IGNORED_WORDS)) return { kind: 'ignored' };
   if (has('remarks', 'remark', 'notes', 'note', 'comments', 'comment', 'feedback')) return field('notes');
@@ -213,6 +217,8 @@ interface Claim {
   source: Source;
   /** Phone columns only: 0 is the first number, 1 the second, 2 a later one. */
   rank: number;
+  /** The heading is one of the listed names for the field, not only a heading that contains its words. */
+  exact?: boolean;
   reason: string;
 }
 
@@ -276,6 +282,7 @@ export function detectLayout(headers: string[], rows: ImportRow[]): SheetLayout 
       field,
       source: confirmed ? 'both' : 'heading',
       rank: heading.rank,
+      exact: heading.exact,
       reason: confirmed
         ? `Heading ${quote(header)} and its values (${percent(profile.share)} look like ${KIND_TEXT[profile.kind]}).`
         : `Heading ${quote(header)}.`,
@@ -334,7 +341,7 @@ export function detectLayout(headers: string[], rows: ImportRow[]): SheetLayout 
     if (field === 'mobileNumber' || field === 'alternativeMobile') continue;
     const candidates = claims
       .filter((c) => c.field === field)
-      .sort((a, b) => RANK[b.source] - RANK[a.source] || a.column - b.column);
+      .sort((a, b) => RANK[b.source] - RANK[a.source] || Number(b.exact ?? false) - Number(a.exact ?? false) || a.column - b.column);
     const [winner, ...losers] = candidates;
     if (!winner) continue;
     chosen.push(winner);

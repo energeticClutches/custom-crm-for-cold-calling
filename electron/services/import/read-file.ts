@@ -128,7 +128,14 @@ export function cellText(value: unknown): string {
     const v = value as { richText?: { text?: string }[]; result?: unknown; text?: unknown; hyperlink?: unknown; error?: unknown };
     if (Array.isArray(v.richText)) return v.richText.map((part) => part.text ?? '').join('').trim();
     if ('formula' in value || 'sharedFormula' in value) return cellText(v.result);
-    if ('hyperlink' in value) return cellText(v.text) || cellText(v.hyperlink);
+    if ('hyperlink' in value) {
+      const text = cellText(v.text);
+      const link = cellText(v.hyperlink);
+      // "Email Anna" or "View profile" shown over a link: the address is what the lead needs.
+      if (/^mailto:/i.test(link) && !text.includes('@')) return link.replace(/^mailto:/i, '').replace(/\?.*$/, '');
+      if (/linkedin\.com\//i.test(link) && !/linkedin\.com\//i.test(text)) return link;
+      return text || link.replace(/^mailto:/i, '');
+    }
     if ('error' in value) return String(v.error);
   }
   return '';
